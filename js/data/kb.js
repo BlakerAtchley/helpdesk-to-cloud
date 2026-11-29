@@ -9,7 +9,7 @@
       title: "Verify identity before any account change",
       area: "Access",
       body: `<p>Never reset a password, unlock an account or reset MFA until the caller proves who they are. Attackers call help desks pretending to be employees; this is called <strong>vishing</strong> or social engineering.</p>
-<ol><li>Open the user in <strong>Directory</strong>.</li><li>Compare what the caller gave you (employee ID and manager) with the record.</li><li>Both match: choose <strong>Identity verified</strong>. Anything doesn't match: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
+<ol><li>In <strong>Chat</strong>, ask the caller for their employee ID and their manager's name. Never read the details to them; they have to tell you.</li><li>Open the user in <strong>Directory</strong> and compare their answers with the record.</li><li>Both match: choose <strong>Identity verified</strong>. Anything doesn't match: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
 <p class="muted small">A+ 220-1202 Security: social engineering. Security+: identity proofing.</p>`,
     },
     {
@@ -36,7 +36,7 @@
       area: "ITIL",
       body: `<p>An <strong>incident</strong> is something broken or degraded: \"I can't print\", \"no internet\", \"the file server is down\".</p>
 <p>A <strong>service request</strong> is asking for something normal that's already approved or routine: \"reset my password\", \"add me to a group\", \"install approved software\", \"new hire setup\".</p>
-<p>Tip: a forgotten password is a request; a lockout the user didn't cause is often logged as an incident. In this simulator, follow the label in the ticket's checklist hints when in doubt.</p>`,
+<p>Tip: a forgotten password is a request; a lockout is logged as an incident because the user can't work. Each ticket's standard operating procedure (Policies and procedures page) says which one to use.</p>`,
     },
     {
       id: "kb-remote",

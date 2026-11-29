@@ -24,14 +24,19 @@ Tickets live in `js/data/tickets.js`. Copy an existing template and change it. E
 - `check(world)`: returns a score from 0 to 1 and feedback notes
 - `hints`, `solution`, `kb` (related knowledge base articles), `obj` (exam objectives) and `kw` (keywords good notes would mention)
 
+Then add the caller's facts to `FACTS` in `js/sim/caller.js` and a standard operating procedure to `HTC.data.sops` in `js/data/policies.js`.
+
 Keep scenarios realistic, and never include real people, companies, passwords or internal hostnames.
 
 ## Adding a lesson
 
-Lessons live in `js/data/lessons.js`.
+Courses live in `js/data/course-linux.js`, `course-python.js` and `course-ccna.js`. Each lesson has a **Learn** part and a **Practice** part; every few lessons, add a **project** that combines them. Assume the learner knows nothing.
 
-- **Linux and CCNA lessons**: an intro and a list of steps. Each step has a `check(sim, ctx)` that looks at the simulator's state or the last command (`ctx.cmd`).
-- **Python lessons**: a task, starter code, and `tests` (Python asserts run after the learner's code; `__out__` holds what they printed).
+- **Linux and CCNA lessons**: `learn` (HTML) and a list of `steps`. Each step has a `check(sim, last)` that looks at the simulator's state or the last command (`last.cmd`, `last.out`). Check the result, not the exact typing.
+- **Python lessons**: `learn`, a `task`, `starter` code, and `tests` (Python asserts run after the learner's code; `__out__` holds what they printed and `__src__` their code).
+- **Projects**: `kind: "project"` and a `brief` describing a realistic work scenario instead of `learn`.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full format.
 
 ## Exam objectives
 

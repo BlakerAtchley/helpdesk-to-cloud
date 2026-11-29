@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HelpDesk to Cloud</title>
-<meta name="description" content="A free IT career simulator: work help desk tickets, then climb toward cloud security, with Linux, Python and Cisco CCNA practice.">
+<meta name="description" content="A free IT career simulator: work help desk tickets, then climb toward cloud security, with Linux, Python and Cisco CCNA courses.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -13,18 +13,27 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <a class="brand" href="#career" aria-label="HelpDesk to Cloud, career map">
-      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="5" y="4" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="13" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="22" width="22" height="7" rx="1.5" fill="currentColor"/><circle cx="9" cy="7.5" r="1.3" fill="currentColor"/><circle cx="9" cy="16.5" r="1.3" fill="currentColor"/></svg>
+    <a class="brand" href="#start" aria-label="HelpDesk to Cloud, start page">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="5" y="4" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="13" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="22" width="22" height="7" rx="1.5" fill="currentColor"/><circle cx="9" cy="7.5" r="1.3" fill="currentColor"/><circle cx="9" cy="16.5" r="1.3" fill="currentColor"/></svg>
       <span>HelpDesk to Cloud</span>
     </a>
     <div class="who" id="who"></div>
   </header>
   <nav class="rail" aria-label="Main">
+    <p class="rail-group">Get started</p>
+    <a href="#start" data-view="start">Start here</a>
     <a href="#career" data-view="career">Career map</a>
+    <p class="rail-group">Work</p>
     <a href="#helpdesk" data-view="helpdesk">Help Desk queue</a>
-    <a href="#tracks" data-view="tracks">Practice tracks</a>
+    <a href="#records" data-view="records">Ticket records</a>
+    <p class="rail-group">Learn</p>
+    <a href="#linux" data-view="linux">Linux</a>
+    <a href="#python" data-view="python">Python</a>
+    <a href="#ccna" data-view="ccna">Cisco CCNA</a>
+    <p class="rail-group">Reference</p>
+    <a href="#procedures" data-view="procedures">Policies and procedures</a>
+    <p class="rail-group">You</p>
     <a href="#profile" data-view="profile">Profile</a>
-    <a href="#help" data-view="help">Help</a>
     <a href="#options" data-view="options">Settings</a>
   </nav>
   <main id="main" tabindex="-1"></main>
@@ -36,17 +45,25 @@
 <script src="js/ai.js"></script>
 <script src="js/data/career.js"></script>
 <script src="js/data/kb.js"></script>
+<script src="js/data/policies.js"></script>
 <script src="js/data/tickets.js"></script>
 <script src="js/data/quiz.js"></script>
-<script src="js/data/lessons.js"></script>
+<script src="js/data/course-linux.js"></script>
+<script src="js/data/course-python.js"></script>
+<script src="js/data/course-ccna.js"></script>
+<script src="js/sim/terminal.js"></script>
 <script src="js/sim/linux.js"></script>
 <script src="js/sim/ios.js"></script>
+<script src="js/sim/windows.js"></script>
 <script src="js/sim/python.js"></script>
+<script src="js/sim/caller.js"></script>
+<script src="js/views/start.js"></script>
 <script src="js/views/career.js"></script>
 <script src="js/views/helpdesk.js"></script>
-<script src="js/views/tracks.js"></script>
+<script src="js/views/records.js"></script>
+<script src="js/views/learn.js"></script>
+<script src="js/views/procedures.js"></script>
 <script src="js/views/profile.js"></script>
-<script src="js/views/help.js"></script>
 <script src="js/views/options.js"></script>
 <script src="js/app.js"></script>
 </body>

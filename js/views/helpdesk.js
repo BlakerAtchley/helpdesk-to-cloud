@@ -13,7 +13,7 @@
 
   /** Numbers for the profile, top bar and mastery check. */
   HTC.hdStats = () => {
-    const h = HTC.state.helpdesk.history;
+    const h = HTC.state.helpdesk.history.filter((x) => !x.training);
     const passed = h.filter((x) => x.passed);
     const last = h.slice(-MASTERY.tickets);
     const avg = last.length ? Math.round(last.reduce((s, x) => s + x.score, 0) / last.length) : 0;
@@ -39,6 +39,28 @@
   function fillQueue() {
     while (S.queue.length < 3) S.queue.push(HTC.newTicket());
   }
+  /** Make a ticket the active one and set up its working state. */
+  function openTicket(tk) {
+    S.active = tk;
+    tk.res = tk.res || { type: "", priority: "", action: "resolve", team: "", notes: "" };
+    tk.ui = tk.ui || { tab: "chat", dirQ: "", dirSel: null, pc: null, pane: "system", cmdLog: [], showHints: 0 };
+    HTC.caller.start(tk);
+    S.view = "ticket";
+  }
+  HTC.startTraining = () => { openTicket(HTC.newTrainingTicket()); location.hash = "#helpdesk"; HTC.views.helpdesk(document.getElementById("main")); };
+
+  /** The guided training ticket's checklist. Each step checks the live ticket. */
+  const GUIDE = [
+    ["Read the ticket, then go to the Chat tab and say hello.", (tk) => tk.chat.msgs.some((m) => m.from === "me")],
+    ["Ask the caller for their employee ID and their manager (tap the suggested questions or type your own).", (tk) => tk.chat.learned.empId && tk.chat.learned.manager],
+    ["Open Directory and select the caller's account.", (tk) => tk.ui.dirSel === tk.tpl.target],
+    ["Click Verify identity and compare what they told you with the record. Both match? Choose Identity verified.", (tk) => tk.world.log.some((a) => a.t === "verify" && a.ok)],
+    ["The status says Locked out and they know their password, so click Unlock (no reset needed).", (tk) => { const u = tk.world.users.find((x) => x.username === tk.tpl.target); return u && !u.locked; }],
+    ["Back in Chat, ask them to try signing in again.", (tk) => tk.chat.confirmed],
+    ["Classify it: it's broken, so Incident. One person who can't work = P3.", (tk) => tk.res.type === "incident" && tk.res.priority === "P3"],
+    ["Write work notes: what was wrong, how you verified, what you did, how you confirmed.", (tk) => (tk.res.notes || "").trim().length >= 40],
+    ["Click Resolve ticket.", () => false],
+  ];
 
   // ---------- queue view ----------
   function renderQueue(main) {
@@ -46,37 +68,39 @@
     const st = HTC.hdStats();
     const hist = HTC.state.helpdesk.history.slice(-8).reverse();
     main.innerHTML = `
-<h1>Help Desk queue</h1>
-<p class="muted">You're Tier 1 at a mid-sized organization. Work tickets the way you would on the job: identify the user, fix it or escalate it, classify it, and write notes.</p>
+<div class="pagehead"><div><h1>Help Desk queue</h1>
+<p class="lead">You're Tier 1 at a mid-sized organization. Chat with the user, fix it or escalate it, classify it, and write notes.</p></div>
+<a class="btn" href="#records">Ticket records</a></div>
 <div class="hd-top">
   <section>
-    <h2>Waiting for you</h2>
+    ${HTC.state.helpdesk.trainingDone ? "" : `<button class="qitem training" data-act="train"><span class="pill accent">Start here</span><span><span class="t">Guided training ticket</span><br><span class="m">A locked-out user. A checklist walks you through every step and checks it as you go.</span></span><span class="pill">5 min</span></button><h2>Waiting for you</h2>`}
     <div class="queue">${S.queue.map((t, i) => queueItem(t, i)).join("")}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" data-act="refresh">Get different tickets</button><button class="btn" data-act="quiz">Take the knowledge check</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="refresh">Get different tickets</button><button class="btn" data-act="quiz">Take the knowledge check</button>${HTC.state.helpdesk.trainingDone ? `<button class="btn ghost" data-act="train">Redo the training ticket</button>` : ""}</div>
     <h2>Recent tickets</h2>
-    ${hist.length ? `<div class="scroll"><table><thead><tr><th>Ticket</th><th>Category</th><th class="num">Score</th><th>Date</th></tr></thead><tbody>${hist.map((h) => `<tr><td>${esc(h.title)}</td><td>${esc(h.cat)}</td><td class="num">${h.score}</td><td>${esc(HTC.fmtDate(h.date))}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No tickets yet. Open the first one above: they get harder to fake as you go.</p>`}
+    ${hist.length ? `<div class="scroll"><table><thead><tr><th>Ticket</th><th>Category</th><th class="num">Score</th><th>Date</th></tr></thead><tbody>${hist.map((h) => `<tr><td><a href="#records" data-rec="${esc(h.id || "")}">${esc(h.title)}</a></td><td>${esc(h.cat)}</td><td class="num">${h.score}</td><td>${esc(HTC.fmtDate(h.date))}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No tickets yet. Open one above. Every ticket you close is saved in Ticket records with the official procedure next to what you did.</p>`}
   </section>
   <aside class="panel">
     <h3 style="margin-top:0">${esc(st.rank)}</h3>
     <p class="small muted">${st.passed} passed · ${st.total} worked · average ${st.avg || "—"}</p>
     <h3>Mastery for this stage</h3>
     <ul class="mastery">${st.checks.map((c) => `<li class="${c.ok ? "ok" : ""}">${esc(c.text)}</li>`).join("")}</ul>
-    ${st.mastered ? `<p class="status-ok">Stage mastered. The Systems Administrator stage is next on your career map.</p>` : `<p class="small muted">Master this stage to unlock Systems Administrator.</p>`}
+    ${st.mastered ? `<p class="ok-t">Stage mastered. The Systems Administrator stage is next on your career map.</p>` : `<p class="small muted">Master this stage to unlock Systems Administrator.</p>`}
   </aside>
 </div>`;
     $$("[data-open]", main).forEach((b) =>
       b.addEventListener("click", () => {
-        S.active = S.queue.splice(Number(b.dataset.open), 1)[0];
-        S.active.res = { type: "", priority: "", action: "resolve", team: "", notes: "" };
-        S.active.ui = { tab: "directory", dirQ: "", dirSel: null, pc: null, pane: "system", cmdOut: [], showHints: 0 };
-        S.view = "ticket";
+        openTicket(S.queue.splice(Number(b.dataset.open), 1)[0]);
         render(main);
+        main.focus();
       })
     );
     $("[data-act=refresh]", main).addEventListener("click", () => { S.queue = []; render(main); });
+    $$("[data-act=train]", main).forEach((b) => b.addEventListener("click", () => { openTicket(HTC.newTrainingTicket()); render(main); main.focus(); }));
+    $$("[data-rec]", main).forEach((a) => a.addEventListener("click", () => { HTC.recordsOpen = a.dataset.rec; }));
     $("[data-act=quiz]", main).addEventListener("click", () => { S.view = "quiz"; S.quiz = null; render(main); });
   }
   function queueItem(t, i) {
+    const p = t.expected.priorities[0];
     return `<button class="qitem" data-open="${i}">
       <span class="pill">${esc(t.text.channel)}</span>
       <span><span class="t">${esc(t.text.title)}</span><br><span class="m">${esc(t.id)} · ${esc(t.text.requester.name)}, ${esc(t.text.requester.dept)}</span></span>
@@ -85,40 +109,59 @@
 
   // ---------- ticket workstation ----------
   function renderTicket(main) {
-    const tk = S.active, w = tk.world, ui = tk.ui, res = tk.res;
+    const tk = S.active, ui = tk.ui, res = tk.res;
     const r = tk.text.requester;
+    const TABS = [["chat", "Chat"], ["directory", "Directory"], ["remote", "Remote Desktop"], ["kb", "Knowledge base"], ["help", "Hints"]];
     main.innerHTML = `
-<div class="row" style="justify-content:space-between"><button class="btn small" data-act="back">Back to queue</button><span class="muted small">${esc(tk.id)} · opened ${esc(new Date(tk.opened).toLocaleTimeString())}</span></div>
+<div class="row spread"><button class="btn small" data-act="back">${tk.training ? "Leave training" : "Back to queue"}</button><span class="muted small">${esc(tk.id)} · opened ${esc(new Date(tk.opened).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</span></div>
 <div class="ws" style="margin-top:14px">
   <section>
     <article class="ticket-card">
+      ${tk.training ? `<p class="pill accent" style="margin-bottom:8px">Training ticket</p>` : ""}
       <h1 style="font-size:28px">${esc(tk.text.title)}</h1>
       <div class="meta"><span>From <strong>${esc(r.name)}</strong> (${esc(r.username)})</span><span>${esc(r.title)}, ${esc(r.dept)}</span><span>Via ${esc(tk.text.channel)}</span></div>
-      <blockquote>${esc(tk.text.body)}</blockquote>
+      <p style="white-space:pre-wrap;margin:12px 0 0">${esc(tk.text.body)}</p>
     </article>
     <div class="tabs" role="tablist">
-      ${["directory:Directory", "remote:Remote Desktop", "kb:Knowledge base", "help:Hints"].map((x) => { const [k, l] = x.split(":"); return `<button role="tab" aria-selected="${ui.tab === k}" data-tab="${k}">${l}</button>`; }).join("")}
+      ${TABS.map(([k, l]) => `<button role="tab" aria-selected="${ui.tab === k}" data-tab="${k}">${l}</button>`).join("")}
     </div>
     <div class="tabpanel" id="tool"></div>
   </section>
-  <aside class="resolve panel">
+  <aside class="side">
+    ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
+    <div class="resolve panel" style="display:grid;gap:14px">
     <h3 style="margin:0">Classify and close</h3>
     <div><div class="small muted" style="margin-bottom:6px">Ticket type</div>
       <div class="seg">${radio("type", "incident", "Incident", res.type)}${radio("type", "request", "Service request", res.type)}</div></div>
-    <div><div class="small muted" style="margin-bottom:6px">Priority <a href="#" data-kb="kb-priority" class="small">(matrix)</a></div>
+    <div><div class="small muted" style="margin-bottom:6px">Priority <a href="#" data-kb="POL-05" class="small">(see the matrix)</a></div>
       <div class="seg">${["P1", "P2", "P3", "P4"].map((p) => radio("priority", p, p, res.priority)).join("")}</div></div>
     <div><div class="small muted" style="margin-bottom:6px">Outcome</div>
       <div class="seg">${radio("action", "resolve", "Resolve", res.action)}${radio("action", "escalate", "Escalate", res.action)}</div></div>
     <label class="field" ${res.action === "escalate" ? "" : "hidden"} id="teamWrap">Escalate to
       <select id="team"><option value="">Choose a team</option>${HTC.data.TEAMS.map((t) => `<option ${res.team === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-    <label class="field">Work notes<textarea id="notes" placeholder="What you found, what you did, how you confirmed it.">${esc(res.notes)}</textarea></label>
+    <label class="field">Work notes<textarea id="notes" placeholder="What was reported, what you checked, what you did, how you confirmed it.">${esc(res.notes)}</textarea></label>
     <button class="btn primary" data-act="submit">${res.action === "escalate" ? "Escalate ticket" : "Resolve ticket"}</button>
-    <p class="small muted" id="formMsg" role="alert"></p>
+    <p class="small bad-t" id="formMsg" role="alert" style="margin:0"></p>
+    </div>
   </aside>
 </div>`;
 
+    const refreshGuide = () => {
+      const g = $("#guide", main);
+      if (!g) return;
+      let current = -1;
+      const items = GUIDE.map(([text, ok], i) => {
+        const done = current === -1 && ok(tk) ? true : false;
+        if (!done && current === -1) current = i;
+        return `<li class="${done ? "ok" : i === current ? "now" : ""}">${esc(text)}</li>`;
+      });
+      g.innerHTML = `<h3 style="margin-top:0">Your checklist</h3><p class="small muted" style="margin:0">Steps tick themselves off as you do them.</p><ol class="checklist">${items.join("")}</ol>`;
+    };
+    S.changed = () => refreshGuide();
+
     $("[data-act=back]", main).addEventListener("click", () => {
-      S.queue.unshift(S.active); S.queue = S.queue.slice(0, 3); S.active = null; S.view = "queue"; render(main);
+      if (!tk.training) { S.queue.unshift(S.active); S.queue = S.queue.slice(0, 3); }
+      S.active = null; S.view = "queue"; render(main);
     });
     $$("[data-tab]", main).forEach((b) => b.addEventListener("click", () => { ui.tab = b.dataset.tab; renderTool(); $$("[data-tab]", main).forEach((x) => x.setAttribute("aria-selected", x === b)); }));
     $$(".resolve input[type=radio]", main).forEach((inp) => inp.addEventListener("change", () => {
@@ -127,17 +170,20 @@
         $("#teamWrap", main).hidden = inp.value !== "escalate";
         $("[data-act=submit]", main).textContent = inp.value === "escalate" ? "Escalate ticket" : "Resolve ticket";
       }
+      refreshGuide();
     }));
     $("#team", main).addEventListener("change", (e) => (res.team = e.target.value));
-    $("#notes", main).addEventListener("input", (e) => (res.notes = e.target.value));
-    $("[data-kb=kb-priority]", main).addEventListener("click", (e) => { e.preventDefault(); ui.tab = "kb"; ui.kb = "kb-priority"; renderTool(); $$("[data-tab]", main).forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === "kb")); });
+    $("#notes", main).addEventListener("input", (e) => { res.notes = e.target.value; refreshGuide(); });
+    $("[data-kb=POL-05]", main).addEventListener("click", (e) => { e.preventDefault(); ui.tab = "kb"; ui.kb = "POL-05"; renderTool(); $$("[data-tab]", main).forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === "kb")); });
     $("[data-act=submit]", main).addEventListener("click", () => {
       const msg = $("#formMsg", main);
       if (!res.type || !res.priority) { msg.textContent = "Pick a ticket type and a priority first."; return; }
       if (res.action === "escalate" && !res.team) { msg.textContent = "Choose the team to escalate to."; return; }
       if (!res.notes.trim()) { msg.textContent = "Add work notes before closing: the next technician depends on them."; return; }
       const g = HTC.gradeTicket(tk, res);
-      HTC.state.helpdesk.history.push({ tpl: tk.tpl.id, cat: tk.tpl.cat, title: tk.text.title, score: g.total, passed: g.passed, date: new Date().toISOString() });
+      HTC.state.helpdesk.history.push(makeRecord(tk, res, g));
+      if (HTC.state.helpdesk.history.length > 200) HTC.state.helpdesk.history.splice(0, HTC.state.helpdesk.history.length - 200);
+      if (tk.training) HTC.state.helpdesk.trainingDone = true;
       HTC.save();
       HTC.renderWho();
       S.result = { tk, g };
@@ -149,12 +195,76 @@
 
     function renderTool() {
       const el = $("#tool", main);
-      if (ui.tab === "directory") return renderDirectory(el, tk);
-      if (ui.tab === "remote") return renderRemote(el, tk);
-      if (ui.tab === "kb") return renderKb(el, tk);
-      return renderHints(el, tk);
+      if (ui.tab === "chat") renderChat(el, tk);
+      else if (ui.tab === "directory") renderDirectory(el, tk);
+      else if (ui.tab === "remote") renderRemote(el, tk);
+      else if (ui.tab === "kb") renderKb(el, tk);
+      else renderHints(el, tk);
+      refreshGuide();
     }
     renderTool();
+  }
+  const changed = () => S.changed && S.changed();
+
+  /** What gets saved for Ticket records: enough to replay what happened. */
+  function makeRecord(tk, res, g) {
+    const sum = (a) => {
+      const T = { verify: a.ok ? "Identity verified" : "Identity check failed", reset: "Password reset" + (a.must ? " (must change at next sign-in)" : ""), unlock: "Account unlocked", mfa: "MFA registration reset", enable: "Account enabled", disable: "Account disabled", groupAdd: "Added to group " + a.g, groupRemove: "Removed from group " + a.g, connect: "Remote session to " + a.host + (a.consent ? " (with permission)" : " (without asking)"), cmd: "Ran: " + a.cmd, tz: "Time zone set to " + a.v, net: "Network adapter set to " + (a.dhcp ? "automatic (DHCP)" : "static"), addprinter: "Printer added", defprinter: "Default printer changed", map: "Drive mapped", display: "Display mode changed", install: "Installed " + a.app, cleanup: "Ran Disk Cleanup" };
+      return (T[a.t] || a.t) + (a.u ? " · " + a.u : "");
+    };
+    return {
+      id: tk.id, tpl: tk.tpl.id, cat: tk.tpl.cat, title: tk.text.title, training: !!tk.training,
+      requester: tk.text.requester.name + " (" + tk.text.requester.dept + ")", channel: tk.text.channel, body: tk.text.body,
+      score: g.total, passed: g.passed, date: new Date().toISOString(),
+      yours: { type: res.type, priority: res.priority, action: res.action, team: res.team, notes: res.notes },
+      expected: { type: tk.expected.type, priorities: tk.expected.priorities, escalate: tk.expected.escalate },
+      actions: tk.world.log.filter((a) => a.t !== "cmd" || a.cmd).map(sum).slice(0, 60),
+      chat: (tk.chat ? tk.chat.msgs : []).slice(0, 60).map((m) => ({ from: m.from, text: tk.tempPw ? m.text.split(tk.tempPw).join("[temporary password]") : m.text })),
+      fb: g.fb, lines: g.lines, hints: tk.hintsUsed, solution: tk.solutionShown,
+    };
+  }
+
+  // ---------- Chat with the caller ----------
+  function renderChat(el, tk) {
+    const ch = tk.chat;
+    el.innerHTML = `
+<div class="chat">
+  <div class="chat-head"><span><span class="dot"></span>${esc(tk.text.requester.name)} · ${esc(tk.text.requester.title)}</span><span class="small muted" data-mode></span></div>
+  <div class="chat-log" id="clog" aria-live="polite"></div>
+  <div class="typing" id="typing" hidden>${esc(tk.text.requester.first)} is typing…</div>
+  <div class="chat-input">
+    <div class="quick">${HTC.callerQuick.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <form id="cform" autocomplete="off"><input type="text" id="cmsg" aria-label="Message to the caller" placeholder="Type a message to ${esc(tk.text.requester.first)}…"><button class="btn primary" type="submit">Send</button></form>
+  </div>
+</div>
+<p class="small muted">Prefer typing to talking on the phone? Every ticket is worked by chat here. ${tk.tempPw ? "To give the user their temporary password, paste it into the chat." : ""}</p>`;
+    HTC.caller.mode().then((m) => { const x = $("[data-mode]", el); if (x) x.textContent = m === "ai" ? "AI caller: ask anything" : "Scripted caller (turn on AI in Settings for free-form chat)"; });
+    const log = $("#clog", el);
+    const paint = () => {
+      log.innerHTML = ch.msgs.map((m) => m.from === "sys" ? `<div class="msg sys">${esc(m.text)}</div>` : `<div class="msg ${m.from}"><span class="from">${m.from === "me" ? "You" : esc(tk.text.requester.first)}</span>${esc(m.text)}</div>`).join("");
+      log.scrollTop = log.scrollHeight;
+    };
+    paint();
+    const input = $("#cmsg", el);
+    let sending = false;
+    async function send(text) {
+      text = text.trim();
+      if (!text || sending) return;
+      sending = true;
+      input.value = "";
+      const p = HTC.caller.send(tk, text);
+      paint();
+      $("#typing", el).hidden = false;
+      await Promise.all([p, new Promise((r) => setTimeout(r, 500))]);
+      const t = $("#typing", el);
+      if (t) t.hidden = true;
+      sending = false;
+      paint();
+      changed();
+      input.focus();
+    }
+    $("#cform", el).addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+    $$("[data-q]", el).forEach((b) => b.addEventListener("click", () => send(b.dataset.q)));
   }
   const radio = (name, val, label, cur) => `<label><input type="radio" name="${name}" value="${val}" ${cur === val ? "checked" : ""}>${esc(label)}</label>`;
 
@@ -174,14 +284,22 @@
 </div>`;
     const qi = $("#dirQ", el);
     qi.addEventListener("input", () => { ui.dirQ = qi.value; const pos = qi.selectionStart; renderDirectory(el, tk); const n = $("#dirQ", el); n.focus(); n.setSelectionRange(pos, pos); });
-    $$("[data-u]", el).forEach((b) => b.addEventListener("click", () => { ui.dirSel = b.dataset.u; ui.verifyOpen = false; ui.resetOpen = false; renderDirectory(el, tk); }));
+    $$("[data-u]", el).forEach((b) => b.addEventListener("click", () => { ui.dirSel = b.dataset.u; ui.verifyOpen = false; ui.resetOpen = false; renderDirectory(el, tk); changed(); }));
     if (u) wireUser(el, u, tk);
   }
 
   function userCard(u, tk) {
     const ui = tk.ui;
     const verified = tk.world.log.filter((a) => a.t === "verify" && a.u === u.username).pop();
-    const status = !u.enabled ? `<span class="status-bad">Disabled</span>` : u.locked ? `<span class="status-bad">Locked out</span>` : `<span class="status-ok">Active</span>`;
+    const status = !u.enabled ? `<span class="bad-t">Disabled</span>` : u.locked ? `<span class="bad-t">Locked out</span>` : `<span class="ok-t">Active</span>`;
+    const isCaller = u.username === tk.text.requester.username;
+    const said = tk.claim && isCaller ? tk.claim : isCaller ? { empId: tk.text.requester.empId, manager: tk.text.requester.manager } : null;
+    const L = (tk.chat && tk.chat.learned) || {};
+    const callerLine = !isCaller ? `<p class="small">This person isn't the one you're talking to. Verify the caller instead.</p>`
+      : `<table><thead><tr><th></th><th>Caller told you</th><th>Directory record</th></tr></thead><tbody>
+<tr><td>Employee ID</td><td>${L.empId ? esc(said.empId) : `<span class="muted">Not asked yet</span>`}</td><td>${esc(u.empId)}</td></tr>
+<tr><td>Manager</td><td>${L.manager ? esc(said.manager) : `<span class="muted">Not asked yet</span>`}</td><td>${esc(u.manager)}</td></tr></tbody></table>
+${L.empId && L.manager ? "" : `<p class="small">Ask the caller in <strong>Chat</strong> for anything marked "Not asked yet" before you decide.</p>`}`;
     return `<div class="panel">
   <h3 style="margin-top:0">${esc(u.name)}</h3>
   <dl class="kv">
@@ -190,7 +308,7 @@
     <dt>Status</dt><dd>${status}</dd><dt>MFA</dt><dd>${esc(u.mfa)}</dd>
     <dt>Password</dt><dd>${u.mustChange ? "Temporary (must change at next sign-in)" : "Last changed " + u.pwdChangedDaysAgo + " days ago"}</dd>
     <dt>Groups</dt><dd>${u.groups.map(esc).join(", ")}</dd>
-    <dt>Identity check</dt><dd>${verified ? (verified.ok ? `<span class="status-ok">Verified</span>` : `<span class="status-bad">Failed</span>`) : "Not done this call"}</dd>
+    <dt>Identity check</dt><dd>${verified ? (verified.ok ? `<span class="ok-t">Verified</span>` : `<span class="bad-t">Failed</span>`) : "Not done yet"}</dd>
   </dl>
   <div class="row">
     <button class="btn small" data-a="verify">Verify identity</button>
@@ -199,8 +317,9 @@
     <button class="btn small" data-a="mfa">Reset MFA</button>
     <button class="btn small" data-a="${u.enabled ? "disable" : "enable"}">${u.enabled ? "Disable" : "Enable"}</button>
   </div>
-  ${ui.verifyOpen ? `<div class="hint" style="margin-top:12px"><p><strong>Compare</strong> what the caller told you (in the ticket) with this record: employee ID <strong>${esc(u.empId)}</strong>, manager <strong>${esc(u.manager)}</strong>.</p><div class="row"><button class="btn small primary" data-v="1">Identity verified</button><button class="btn small danger" data-v="0">Identity failed</button></div></div>` : ""}
-  ${ui.resetOpen ? `<div class="hint" style="margin-top:12px"><label class="field">Temporary password (12+ characters, mixed types)<input type="text" id="tmpPw" autocomplete="off" value="${esc(ui.tmpPw || "")}"></label><label class="row small" style="margin:8px 0"><input type="checkbox" id="mustChange" ${ui.mustChange !== false ? "checked" : ""}> User must change password at next sign-in</label><div class="row"><button class="btn small primary" data-a="doReset">Set password</button><button class="btn small" data-a="cancelReset">Cancel</button></div><p class="small" id="pwMsg" role="alert"></p></div>` : ""}
+  ${ui.verifyOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:8px"><strong>Compare</strong> what the caller said with the record. Both must match exactly.</p>${callerLine}<div class="row" style="margin-top:10px"><button class="btn small primary" data-v="1">Identity verified</button><button class="btn small danger" data-v="0">Identity failed</button></div></div>` : ""}
+  ${ui.resetOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:6px">Temporary password, generated for you:</p><div class="row"><span class="pw" id="tmpPw">${esc(ui.tmpPw)}</span><button class="btn small" data-a="newPw">New one</button><button class="btn small" data-a="copyPw">Copy</button></div><label class="row small" style="margin:10px 0"><input type="checkbox" id="mustChange" ${ui.mustChange !== false ? "checked" : ""}> User must change password at next sign-in</label><div class="row"><button class="btn small primary" data-a="doReset">Set password</button><button class="btn small" data-a="cancelReset">Cancel</button></div></div>` : ""}
+  ${tk.tempPw && tk.tempPwUser === u.username && !ui.resetOpen ? `<p class="small" style="margin-top:10px">Temporary password set: <span class="pw" style="font-size:14px;padding:2px 8px">${esc(tk.tempPw)}</span> Give it to the verified user in Chat. Don't put it in your notes.</p>` : ""}
   <h3>Groups</h3>
   <div class="row"><select id="grp" style="max-width:240px">${HTC.data.GROUPS.filter((g) => !u.groups.includes(g)).map((g) => `<option>${esc(g)}</option>`).join("")}</select><button class="btn small" data-a="gadd">Add to group</button></div>
   <div class="row" style="margin-top:8px">${u.groups.filter((g) => g !== "All-Staff").map((g) => `<button class="btn small" data-grem="${esc(g)}">Remove ${esc(g)}</button>`).join("")}</div>
@@ -210,19 +329,19 @@
   function wireUser(el, u, tk) {
     const w = tk.world, ui = tk.ui;
     const log = (a) => w.log.push(Object.assign({ u: u.username, at: Date.now() }, a));
-    const again = () => renderDirectory(el, tk);
+    const again = () => { renderDirectory(el, tk); changed(); };
     $$("[data-a]", el).forEach((b) => b.addEventListener("click", () => {
       const a = b.dataset.a;
       if (a === "verify") { ui.verifyOpen = true; ui.resetOpen = false; return again(); }
       if (a === "unlock") { u.locked = false; log({ t: "unlock" }); HTC.toast("Account unlocked"); return again(); }
-      if (a === "reset") { ui.resetOpen = true; ui.verifyOpen = false; return again(); }
+      if (a === "reset") { ui.resetOpen = true; ui.verifyOpen = false; ui.tmpPw = HTC.tempPassword(); return again(); }
+      if (a === "newPw") { ui.tmpPw = HTC.tempPassword(); return again(); }
+      if (a === "copyPw") { HTC.copy(ui.tmpPw); return; }
       if (a === "cancelReset") { ui.resetOpen = false; return again(); }
       if (a === "doReset") {
-        const pw = $("#tmpPw", el).value;
         const must = $("#mustChange", el).checked;
-        const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
-        if (pw.length < 12 || kinds < 3) { $("#pwMsg", el).textContent = "That doesn't meet policy: 12+ characters with at least three of upper, lower, number, symbol."; return; }
         u.mustChange = must; u.locked = false; u.pwdChangedDaysAgo = 0;
+        tk.tempPw = ui.tmpPw; tk.tempPwUser = u.username;
         log({ t: "reset", must });
         ui.resetOpen = false; ui.tmpPw = "";
         HTC.toast("Password reset");
@@ -235,8 +354,6 @@
     }));
     $$("[data-v]", el).forEach((b) => b.addEventListener("click", () => { log({ t: "verify", ok: b.dataset.v === "1" }); ui.verifyOpen = false; again(); }));
     $$("[data-grem]", el).forEach((b) => b.addEventListener("click", () => { const g = b.dataset.grem; u.groups = u.groups.filter((x) => x !== g); log({ t: "groupRemove", g }); again(); }));
-    const tp = $("#tmpPw", el);
-    if (tp) tp.addEventListener("input", () => (ui.tmpPw = tp.value));
   }
 
   // ---------- Remote Desktop ----------
@@ -249,21 +366,22 @@
 <div class="scroll"><table><thead><tr><th>Computer</th><th>Assigned to</th><th></th></tr></thead><tbody>
 ${w.pcs.map((p) => { const o = w.users.find((u) => u.username === p.owner); return `<tr><td>${esc(p.host)}</td><td>${esc(o.name)}</td><td><button class="btn small" data-pc="${esc(p.host)}">Connect</button></td></tr>`; }).join("")}
 </tbody></table></div>
-${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)}</strong>. The user will see your session.</p><div class="row"><button class="btn small primary" data-c="1">Connect with the user's permission</button><button class="btn small" data-c="0">Connect without asking</button></div></div>` : ""}`;
+${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)}</strong>. The user will see your session. ${tk.chat && tk.chat.learned.consent ? "You asked permission in Chat." : "Policy POL-03: ask the user first (in Chat)."}</p><div class="row"><button class="btn small primary" data-c="1">Connect with the user's permission</button><button class="btn small" data-c="0">Connect without asking</button></div></div>` : ""}`;
       $$("[data-pc]", el).forEach((b) => b.addEventListener("click", () => { ui.pendingPc = b.dataset.pc; renderRemote(el, tk); }));
       $$("[data-c]", el).forEach((b) => b.addEventListener("click", () => {
         const consent = b.dataset.c === "1";
         w.log.push({ t: "connect", host: ui.pendingPc, consent, at: Date.now() });
         w.remote = { host: ui.pendingPc, consent };
-        ui.pc = ui.pendingPc; ui.pendingPc = null;
+        ui.pc = ui.pendingPc; ui.pendingPc = null; ui.cmdLog = [];
         renderRemote(el, tk);
+        changed();
       }));
       return;
     }
     const panes = [["system", "System"], ["network", "Network"], ["cmd", "Command Prompt"], ["printers", "Printers"], ["drives", "Drives"], ["display", "Display"], ["software", "Software Center"], ["storage", "Storage"]];
     el.innerHTML = `
 <div class="desk">
-  <div class="desk-bar"><span>Remote session: <strong>${esc(pc.host)}</strong></span><button class="btn small" data-act="disc" style="min-height:28px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff6">Disconnect</button></div>
+  <div class="desk-bar"><span>Remote session: <strong>${esc(pc.host)}</strong></span><button class="btn small ghost" data-act="disc" style="min-height:30px;padding:2px 10px">Disconnect</button></div>
   <div class="desk-body">
     <nav class="desk-nav">${panes.map(([k, l]) => `<button aria-pressed="${ui.pane === k}" data-pane="${k}">${l}</button>`).join("")}</nav>
     <div class="desk-pane" id="pane"></div>
@@ -271,7 +389,7 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
 </div>`;
     $("[data-act=disc]", el).addEventListener("click", () => { w.remote = { host: null, consent: null }; ui.pc = null; renderRemote(el, tk); });
     $$("[data-pane]", el).forEach((b) => b.addEventListener("click", () => { ui.pane = b.dataset.pane; renderRemote(el, tk); }));
-    renderPane($("#pane", el), pc, tk, () => renderRemote(el, tk));
+    renderPane($("#pane", el), pc, tk, () => { renderRemote(el, tk); changed(); });
   }
 
   function renderPane(el, pc, tk, again) {
@@ -305,24 +423,24 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
         break;
       }
       case "cmd": {
-        ui.cmdOut = ui.cmdOut || [];
-        el.innerHTML = `<div class="term" id="term"><div class="out" id="cout"></div><form id="cform" autocomplete="off"><span>C:\\Users\\${esc(owner.username)}&gt;</span><input id="cin" aria-label="Command" spellcheck="false"></form></div><p class="small muted">Try <code>ipconfig</code>, <code>ipconfig /all</code>, <code>ping 8.8.8.8</code>, <code>nslookup intranet.corp.local</code>, <code>help</code>.</p>`;
-        const out = $("#cout", el);
-        const paint = () => { out.innerHTML = ui.cmdOut.map((l) => `<div class="${l.c || ""}">${esc(l.t)}</div>`).join(""); $("#term", el).scrollTop = 1e9; };
-        paint();
-        $("#cform", el).addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = $("#cin", el);
-          const cmd = inp.value;
-          inp.value = "";
-          ui.cmdOut.push({ t: "C:\\Users\\" + owner.username + ">" + cmd, c: "dim" });
-          const r = winCmd(cmd, pc, tk);
-          if (r === "__cls") ui.cmdOut = [];
-          else if (r) ui.cmdOut.push({ t: r });
-          paint();
+        el.innerHTML = `<div id="wterm"></div><p class="small muted">Try <code>ipconfig</code>, <code>ipconfig /all</code>, <code>ping 8.8.8.8</code>, <code>nslookup intranet.corp.local</code>, <code>help</code>. Tab completes commands; ↑ repeats them.</p>`;
+        const win = HTC.sim.windows;
+        const term = HTC.term($("#wterm", el), {
+          title: "Command Prompt · " + pc.host,
+          prompt: () => win.prompt(pc),
+          banner: win.banner,
+          complete: (line) => win.complete(line),
+          onCommand: (line) => {
+            const r = win.run(line, pc, tk);
+            ui.cmdLog.push(win.prompt(pc) + line);
+            if (r && r.clear) ui.cmdLog = [];
+            else if (r) ui.cmdLog.push(typeof r === "object" ? "\x1b[31m" + r.err + "\x1b[0m" : r);
+            changed();
+            return r;
+          },
         });
-        $("#term", el).addEventListener("click", () => $("#cin", el).focus());
-        $("#cin", el).focus();
+        ui.cmdLog.forEach((l) => term.write(l));
+        term.focus();
         break;
       }
       case "printers":
@@ -357,7 +475,7 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
       case "storage": {
         const d = pc.disk;
         const usedPct = Math.round(((d.total - d.free) / d.total) * 100);
-        el.innerHTML = `<p>Local disk (C:) · ${d.free} GB free of ${d.total} GB</p><div class="meter"><i style="width:${usedPct}%;background:${usedPct > 95 ? "var(--bad)" : "var(--cobalt)"}"></i></div>
+        el.innerHTML = `<p>Local disk (C:) · ${d.free} GB free of ${d.total} GB</p><div class="meter"><i style="width:${usedPct}%;background:${usedPct > 95 ? "var(--bad)" : "var(--accent)"}"></i></div>
 <p class="small muted">Temporary files, Windows Update cleanup and Recycle Bin: ${d.cleaned ? 0 : d.cleanable} GB can be cleaned.</p>
 <div><button class="btn small primary" data-x="clean">Run Disk Cleanup</button></div>`;
         $("[data-x=clean]", el).addEventListener("click", () => { if (!d.cleaned) { d.free += d.cleanable; d.cleaned = true; } w.log.push({ t: "cleanup", host: pc.host }); HTC.toast("Disk Cleanup finished"); again(); });
@@ -366,72 +484,19 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
     }
   }
 
-  /** Simulated Windows command prompt on the remote PC. */
-  function winCmd(raw, pc, tk) {
-    const line = raw.trim();
-    const low = line.toLowerCase().replace(/\s+/g, " ");
-    const n = pc.net;
-    const w = tk.world;
-    w.log.push({ t: "cmd", host: pc.host, cmd: low });
-    const ok = n.ip && !n.ip.startsWith("169.254") && n.ip !== "0.0.0.0";
-    const officeIp = () => "10.40." + n.subnet + "." + HTC.randInt(20, 220);
-    if (!low) return "";
-    if (low === "cls" || low === "clear") return "__cls";
-    if (low === "help") return "ipconfig [/all | /release | /renew | /flushdns]\nping <host>\nnslookup <name>\ngpupdate /force\nnet use [<letter> <\\\\server\\share>]\nhostname\nwhoami\ncls";
-    if (low === "hostname") return pc.host;
-    if (low === "whoami") return "corp\\" + pc.owner;
-    if (low === "ipconfig" || low === "ipconfig /all") {
-      let s = "Windows IP Configuration\n\nEthernet adapter Ethernet:\n";
-      if (low.endsWith("/all")) s += "   DHCP Enabled. . . . . . . . . . . : " + (n.dhcp ? "Yes" : "No") + "\n";
-      s += "   IPv4 Address. . . . . . . . . . . : " + n.ip + (n.ip.startsWith("169.254") ? "(Preferred)  [Autoconfiguration]" : "") + "\n   Subnet Mask . . . . . . . . . . . : " + n.mask + "\n   Default Gateway . . . . . . . . . : " + (n.gw || "");
-      if (low.endsWith("/all")) s += "\n   DNS Servers . . . . . . . . . . . : " + n.dns.join("\n                                       ");
-      return s;
-    }
-    if (low === "ipconfig /release") {
-      if (!n.dhcp) return "The operation failed as no adapter is in the state permissible for this operation.\n(This adapter uses a static address. DHCP isn't enabled.)";
-      n.ip = "0.0.0.0"; n.mask = "0.0.0.0"; n.gw = "";
-      return "Ethernet adapter Ethernet:\n   IPv4 Address. . . . . . . . . . . : 0.0.0.0";
-    }
-    if (low === "ipconfig /renew") {
-      if (!n.dhcp) return "The operation failed as no adapter is in the state permissible for this operation.\n(This adapter uses a static address. DHCP isn't enabled.)";
-      n.ip = officeIp(); n.mask = "255.255.255.0"; n.gw = "10.40." + n.subnet + ".1"; n.apipa = false; n.dns = ["10.0.0.10", "10.0.0.11"];
-      return "Ethernet adapter Ethernet:\n   IPv4 Address. . . . . . . . . . . : " + n.ip + "\n   Subnet Mask . . . . . . . . . . . : " + n.mask + "\n   Default Gateway . . . . . . . . . : " + n.gw;
-    }
-    if (low === "ipconfig /flushdns") { n.dnsStale = false; return "Windows IP Configuration\n\nSuccessfully flushed the DNS Resolver Cache."; }
-    if (low.startsWith("ping ")) {
-      const host = low.slice(5).trim();
-      const office = ok && n.ip.startsWith("10.40.");
-      if (!office) return "Pinging " + host + " with 32 bytes of data:\nPING: transmit failed. General failure.\n(4 sent, 0 received, 100% loss)";
-      if (host.includes("intranet") && n.dnsStale) return "Pinging intranet.corp.local [10.0.5.20] with 32 bytes of data:\nRequest timed out.\nRequest timed out.\n(4 sent, 0 received, 100% loss)";
-      const ip = host.includes("intranet") ? "10.0.8.40" : /^\d/.test(host) ? host : "10.0.0." + HTC.randInt(20, 90);
-      return "Pinging " + host + (ip !== host ? " [" + ip + "]" : "") + " with 32 bytes of data:\nReply from " + ip + ": bytes=32 time=3ms TTL=118\nReply from " + ip + ": bytes=32 time=2ms TTL=118\n(4 sent, 4 received, 0% loss)";
-    }
-    if (low.startsWith("nslookup")) {
-      const name = low.split(" ")[1] || "intranet.corp.local";
-      if (!ok || !n.ip.startsWith("10.40.")) return "DNS request timed out.\n*** Can't find server name for address " + (n.dns[0] || "") + ": Timed out";
-      const ip = name.includes("intranet") ? (n.dnsStale ? "10.0.5.20" : "10.0.8.40") : "10.0.0." + HTC.randInt(20, 90);
-      return "Server:  dc01.corp.local\nAddress:  10.0.0.10\n\nName:    " + name + "\nAddress:  " + ip + (name.includes("intranet") && n.dnsStale ? "\n\n(Cached answer. The intranet moved to 10.0.8.40 yesterday.)" : "");
-    }
-    if (low === "gpupdate /force" || low === "gpupdate") {
-      if (pc.gpoPending) { pc.gpoItems.forEach((p) => { if (!pc.printers.includes(p)) pc.printers.push(p); }); pc.gpoPending = false; }
-      return "Updating policy...\n\nComputer Policy update has completed successfully.\nUser Policy update has completed successfully.";
-    }
-    if (low === "net use") return "New connections will be remembered.\n\nStatus       Local     Remote\n" + pc.drives.map((d) => "OK           " + d.letter + "        " + d.path).join("\n") + "\nThe command completed successfully.";
-    const m = line.match(/^net use\s+([a-zA-Z]:)\s+(\\\\\S+)/i);
-    if (m) {
-      const letter = m[1].toUpperCase();
-      pc.drives = pc.drives.filter((d) => d.letter !== letter).concat([{ letter, path: m[2] }]);
-      w.log.push({ t: "map", host: pc.host });
-      return "The command completed successfully.";
-    }
-    return "'" + line.split(" ")[0] + "' is not recognized as an internal or external command,\noperable program or batch file. (type help)";
-  }
 
-  // ---------- Knowledge base + hints ----------
+  // ---------- Knowledge base (policies + how-to articles) + hints ----------
   function renderKb(el, tk) {
     const ui = tk.ui;
-    const art = HTC.kbById(ui.kb);
-    el.innerHTML = `<div class="grid2"><div><p class="small muted">Articles related to this ticket are listed first.</p><ul class="lessons">${kbOrder(tk).map((a) => `<li><button data-kb="${a.id}"><span>${esc(a.title)}</span><span class="muted small">${esc(a.area)}</span></button></li>`).join("")}</ul></div><div>${art ? `<article class="panel"><h3 style="margin-top:0">${esc(art.title)}</h3>${art.body}</article>` : `<p class="muted">Pick an article.</p>`}</div></div>`;
+    const items = kbOrder(tk);
+    const pol = HTC.policyById(ui.kb);
+    const art = pol ? null : HTC.kbById(ui.kb);
+    el.innerHTML = `<div class="grid2"><div>
+<p class="small muted" style="margin:0 0 6px">Policies</p>
+<div class="userlist" style="max-height:none">${HTC.data.policies.map((p) => `<button aria-pressed="${ui.kb === p.id}" data-kb="${p.id}"><span>${esc(p.title)}</span><span class="muted small">${esc(p.id)}</span></button>`).join("")}</div>
+<p class="small muted" style="margin:14px 0 6px">How-to articles (related ones first)</p>
+<div class="userlist" style="max-height:none">${items.map((a) => `<button aria-pressed="${ui.kb === a.id}" data-kb="${a.id}"><span>${esc(a.title)}</span><span class="muted small">${esc(a.area)}</span></button>`).join("")}</div>
+</div><div>${pol ? `<article class="panel"><p class="sop-code">${esc(pol.id)}</p><h3 style="margin-top:0">${esc(pol.title)}</h3>${pol.body}</article>` : art ? `<article class="panel"><h3 style="margin-top:0">${esc(art.title)}</h3>${art.body}</article>` : `<p class="muted">Pick a policy or an article. The step-by-step procedure for this ticket type is shown after you close it (or under Hints, for a cost).</p>`}</div></div>`;
     $$("[data-kb]", el).forEach((b) => b.addEventListener("click", () => { ui.kb = b.dataset.kb; renderKb(el, tk); }));
   }
   const kbOrder = (tk) => {
@@ -443,10 +508,10 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
     const ui = tk.ui, t = tk.tpl;
     el.innerHTML = `
 <p>Stuck? Hints cost 3 points each and the full solution costs 20, so try the knowledge base first.</p>
-<ol>${t.hints.slice(0, ui.showHints).map((h) => `<li class="hint">${esc(h)}</li>`).join("")}</ol>
+<ol class="hintlist">${t.hints.slice(0, ui.showHints).map((h) => `<li class="hint">${esc(h)}</li>`).join("")}</ol>
 <div class="row">${ui.showHints < t.hints.length ? `<button class="btn small" data-h="hint">Show hint ${ui.showHints + 1} of ${t.hints.length}</button>` : ""}
 ${tk.solutionShown ? "" : `<button class="btn small" data-h="sol">Show the solution</button>`}</div>
-${tk.solutionShown ? `<div class="hint"><strong>Solution:</strong> ${esc(t.solution)}</div>` : ""}
+${tk.solutionShown ? `<div class="hint"><strong>Solution:</strong> ${esc(t.solution)}</div><div class="panel" style="margin-top:10px">${HTC.sopHtml(HTC.sopFor(t.id))}</div>` : ""}
 <p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>
 <div id="ai"></div>`;
     const b = $("[data-h=hint]", el);
@@ -456,6 +521,7 @@ ${tk.solutionShown ? `<div class="hint"><strong>Solution:</strong> ${esc(t.solut
     HTC.aiBox($("#ai", el), () => {
       const acts = tk.world.log.map((a) => a.t + (a.cmd ? " " + a.cmd : "") + (a.u ? " " + a.u : "")).join("; ") || "nothing yet";
       return "Ticket: " + tk.text.title + "\nUser's message: " + tk.text.body + "\nActions the trainee has taken so far: " + acts +
+        "\nThe trainee talks to the user in a Chat tab (they must ask for employee ID and manager to verify identity)." +
         "\nTools available: Directory (verify identity, unlock, reset password, reset MFA, enable, groups), Remote Desktop (system time zone, network adapter, command prompt, printers, drives, display, Software Center, storage), escalation teams: " + HTC.data.TEAMS.join(", ") + ".";
     });
   }
@@ -463,31 +529,27 @@ ${tk.solutionShown ? `<div class="hint"><strong>Solution:</strong> ${esc(t.solut
   // ---------- result ----------
   function renderResult(main) {
     const { tk, g } = S.result;
+    const sop = HTC.sopFor(tk.tpl.id);
     main.innerHTML = `
 <div class="result ${g.passed ? "pass" : "fail"}">
-  <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><p class="muted" style="margin:0">${esc(tk.id)} · ${esc(tk.text.title)}</p><h1 style="margin-top:6px">${g.passed ? "Ticket closed" : "Ticket reopened by your lead"}</h1></div>
+  <div class="row spread" style="align-items:flex-start">
+    <div><p class="muted" style="margin:0">${esc(tk.id)} · ${esc(tk.text.title)}</p><h1 style="margin-top:6px">${tk.training ? "Training ticket done" : g.passed ? "Ticket closed" : "Ticket reopened by your lead"}</h1></div>
     <div class="score" aria-label="Score">${g.total}<span class="muted" style="font-size:20px">/100</span></div>
   </div>
   <div class="grid2" style="margin-top:12px">
-    <div><table class="breakdown"><tbody>${g.lines.map((l) => `<tr><td>${esc(l[0])}</td><td>${l[2] ? l[1] + " / " + l[2] : l[1]}</td></tr>`).join("")}</tbody></table></div>
+    <div><table><tbody>${g.lines.map((l) => `<tr><td>${esc(l[0])}</td><td class="num">${l[2] ? l[1] + " / " + l[2] : l[1]}</td></tr>`).join("")}</tbody></table></div>
     <ul class="fb">${g.fb.map(([k, t]) => `<li class="${k}">${k === "ok" ? "✓" : "✗"} ${esc(t)}</li>`).join("")}</ul>
   </div>
 </div>
-<h2>How a senior tech would work it</h2>
-<p>${esc(tk.tpl.solution)}</p>
+${tk.training ? `<div class="callout good"><p style="margin:0"><strong>That's the whole job, start to finish.</strong> Real tickets won't have a checklist. If you get stuck, use the Knowledge base tab, then Hints. Every ticket is saved in Ticket records.</p></div>` : ""}
+<h2>How it's supposed to be done</h2>
+<div class="panel">${HTC.sopHtml(sop)}</div>
 <p class="small muted">Exam objectives: ${tk.tpl.obj.map(esc).join(" · ")}</p>
-<h3>Read more</h3>
-<div class="row">${(tk.tpl.kb || []).map((id) => `<button class="btn small" data-kb="${id}">${esc(HTC.kbById(id).title)}</button>`).join("")}</div>
-<div id="kbView"></div>
-<div class="row" style="margin-top:24px"><button class="btn primary" data-act="next">Next ticket</button><button class="btn" data-act="queue">Back to queue</button></div>`;
-    $$("[data-kb]", main).forEach((b) => b.addEventListener("click", () => { const a = HTC.kbById(b.dataset.kb); $("#kbView", main).innerHTML = `<article class="panel" style="margin-top:12px"><h3 style="margin-top:0">${esc(a.title)}</h3>${a.body}</article>`; }));
+<div class="row" style="margin-top:24px"><button class="btn primary" data-act="next">Next ticket</button><a class="btn" href="#records">Open ticket records</a><button class="btn" data-act="queue">Back to queue</button></div>`;
     $("[data-act=next]", main).addEventListener("click", () => {
       fillQueue();
-      S.active = S.queue.shift();
-      S.active.res = { type: "", priority: "", action: "resolve", team: "", notes: "" };
-      S.active.ui = { tab: "directory", dirQ: "", dirSel: null, pc: null, pane: "system", cmdOut: [], showHints: 0 };
-      S.view = "ticket"; render(main); main.focus();
+      openTicket(S.queue.shift());
+      render(main); main.focus();
     });
     $("[data-act=queue]", main).addEventListener("click", () => { S.view = "queue"; render(main); });
   }
@@ -511,7 +573,7 @@ ${tk.solutionShown ? `<div class="hint"><strong>Solution:</strong> ${esc(t.solut
     const q = Q.qs[Q.i];
     main.innerHTML = `<p class="muted">Help Desk knowledge check · question ${Q.i + 1} of ${Q.qs.length}</p><h1 style="font-size:26px">${esc(q.q)}</h1>
 <div>${q.a.map((a, i) => `<button class="quiz-opt ${Q.picked == null ? "" : i === q.c ? "right" : i === Q.picked ? "wrong" : ""}" data-i="${i}" ${Q.picked == null ? "" : "disabled"}>${esc(a)}</button>`).join("")}</div>
-${Q.picked == null ? "" : `<div class="hint"><strong>${Q.picked === q.c ? "Correct." : "Not quite."}</strong> ${esc(q.why)} <span class="muted small">(${esc(q.obj)})</span></div><button class="btn primary" data-act="next">${Q.i + 1 === Q.qs.length ? "See my score" : "Next question"}</button>`}
+${Q.picked == null ? "" : `<div class="hint" style="margin:12px 0"><strong>${Q.picked === q.c ? "Correct." : "Not quite."}</strong> ${esc(q.why)} <span class="muted small">(${esc(q.obj)})</span></div><button class="btn primary" data-act="next">${Q.i + 1 === Q.qs.length ? "See my score" : "Next question"}</button>`}
 <p style="margin-top:20px"><button class="btn small" data-act="quit">Quit the check</button></p>`;
     $$("[data-i]", main).forEach((b) => b.addEventListener("click", () => { Q.picked = Number(b.dataset.i); if (Q.picked === q.c) Q.right++; renderQuiz(main); }));
     const n = $("[data-act=next]", main);

@@ -40,6 +40,7 @@
     }
     if (!tests) return { out: out.join("\n"), passed: null };
     ns.set("__out__", out.join("\n"));
+    ns.set("__src__", code);
     try {
       py.runPython(tests, { globals: ns });
       return { out: out.join("\n"), passed: true };
@@ -51,5 +52,27 @@
     }
   }
 
-  HTC.sim.python = { load, run };
+  // Interactive Python (>>> prompt). One namespace that lasts until reset.
+  let replNs = null;
+  async function repl(line) {
+    const py = await load();
+    if (!replNs) replNs = py.globals.get("dict")();
+    const out = [];
+    py.setStdout({ batched: (t) => out.push(t) });
+    py.setStderr({ batched: (t) => out.push(t) });
+    replNs.set("__src__", line);
+    try {
+      // compile in "single" mode so a bare expression prints its value, like the real REPL
+      py.runPython("exec(compile(__src__, '<stdin>', 'single'))", { globals: replNs });
+      return { out: out.join("\n") };
+    } catch (e) {
+      return { out: out.join("\n"), error: lastLine(e.message) };
+    }
+  }
+  function resetRepl() {
+    if (replNs && replNs.destroy) replNs.destroy();
+    replNs = null;
+  }
+
+  HTC.sim.python = { load, run, repl, resetRepl, ready: () => !!loading };
 })(window.HTC);

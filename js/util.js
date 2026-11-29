@@ -32,6 +32,15 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     }
   };
 
+  const WORDS = ["Amber", "Basil", "Cedar", "Comet", "Delta", "Ember", "Falcon", "Harbor", "Juniper", "Lantern", "Maple", "Meadow", "Nimbus", "Orbit", "Pepper", "Quartz", "Raven", "Sierra", "Summit", "Timber", "Velvet", "Willow"];
+  /** A temporary password that meets policy: 14+ characters, upper, lower, number and symbol. */
+  HTC.tempPassword = () => {
+    const r = new Uint32Array(4);
+    (window.crypto || window.msCrypto).getRandomValues(r);
+    const w1 = WORDS[r[0] % WORDS.length], w2 = WORDS[r[1] % WORDS.length];
+    return w1 + "-" + w2 + "-" + String(r[2] % 90 + 10) + "!#$%?"[r[3] % 5];
+  };
+
   let toastTimer = null;
   HTC.toast = (msg) => {
     const t = document.getElementById("toast");

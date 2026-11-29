@@ -7,7 +7,7 @@
     const st = HTC.hdStats();
     const name = HTC.state.name || "Technician";
     const tr = HTC.state.tracks;
-    const lessons = HTC.data.lessons;
+    const courses = HTC.data.courses;
     const cats = Object.entries(st.byCat);
     main.innerHTML = `
 <h1>${esc(name)}</h1>
@@ -23,10 +23,11 @@
     <h3>By category</h3>
     ${cats.map(([c, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${esc(c)}</span><span class="small muted">${v.passed} passed · avg ${v.avg || "—"}</span></div><div class="meter ${v.avg >= 85 ? "good" : ""}"><i style="width:${v.avg}%"></i></div></div>`).join("")}
   </section>
-  <section class="panel"><h2 style="margin-top:0">Practice tracks</h2>
-    ${Object.entries(lessons).map(([k, ls]) => {
+  <section class="panel"><h2 style="margin-top:0">Courses</h2>
+    ${Object.entries(courses).map(([k, c]) => {
+      const ls = c.units.flatMap((u) => u.items);
       const n = ls.filter((l) => tr[k] && tr[k][l.id]).length;
-      return `<div style="margin:12px 0"><div class="row" style="justify-content:space-between"><span>${esc(HTC.data.trackInfo[k].title)}</span><span class="small muted">${n} of ${ls.length}</span></div><div class="meter good"><i style="width:${Math.round((n / ls.length) * 100)}%"></i></div></div>`;
+      return `<div style="margin:12px 0"><div class="row spread"><a href="#${k}">${esc(c.title)}</a><span class="small muted">${n} of ${ls.length} (${ls.filter((l) => l.kind === "project" && tr[k] && tr[k][l.id]).length} projects)</span></div><div class="meter good"><i style="width:${Math.round((n / ls.length) * 100)}%"></i></div></div>`;
     }).join("")}
     <h2>Stage certificates</h2>
     ${st.mastered

@@ -163,8 +163,8 @@
   ];
 
   HTC.data.trackInfo = {
-    linux: { title: "Linux", blurb: "A real-feeling Bash terminal. Learn to move around, manage files and read logs.", cert: "LPI Linux Essentials, Network+, Security+" },
-    python: { title: "Python", blurb: "Write and run real Python in your browser to automate IT chores.", cert: "WGU Python for IT Automation, AZ-104 scripting" },
-    ccna: { title: "Cisco CCNA", blurb: "A Cisco IOS command line: modes, interfaces, addressing and show commands.", cert: "Cisco CCNA 200-301" },
+    linux: { title: "Linux", blurb: "From never having opened a terminal to investigating a real-looking security alert on a server.", cert: "CompTIA A+ (Linux commands), LPI Linux Essentials, Linux+, Security+ log review" },
+    python: { title: "Python", blurb: "From your first line of code to small scripts that automate IT chores. Runs real Python in your browser.", cert: "PCEP (Certified Entry-Level Python Programmer), AZ-104 and cloud automation" },
+    ccna: { title: "Cisco CCNA", blurb: "From what a router is to setting one up, securing it and reaching it over SSH, on a Cisco console.", cert: "Cisco CCNA 200-301" },
   };
 })(window.HTC);
