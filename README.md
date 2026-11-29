@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 2. The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 3. The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -13,9 +13,10 @@ Built by a career changer, for anyone breaking into tech who wants practice that
   - With AI turned on, the caller is role-played by AI and you can ask anything.
   - Without AI, the caller recognizes common questions and answers in character.
 - **Use real-feeling tools.**
-  - A **Directory** with identity checks, unlocks, MFA resets, groups, and password resets that generate a temporary password for you.
+  - A **Directory** with identity checks (employee ID, manager, and a one-time code texted to the phone on file), unlocks, MFA resets, groups, and password resets that generate a temporary password and send it to the user for you.
   - A **Remote Desktop** with system, network, printers, drives, display, Software Center and storage panels, plus a realistic Windows command prompt.
   - A **Knowledge base** of policies and how-to articles.
+- **Classify tickets without memorizing a matrix**: answer two plain questions (how many people? can they work?) and the priority fills in.
 - **Get graded like a lead would grade you**: classification, the fix or the right escalation, security (verification, consent, least privilege, no passwords in notes) and documentation.
 - **Review every ticket in Ticket records**: your chat, actions and notes side by side with the standard operating procedure for that ticket type.
 - **Read the Policies and procedures**: 8 IT policies and 20 standard operating procedures.
