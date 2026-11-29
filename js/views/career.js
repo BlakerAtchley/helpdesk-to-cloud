@@ -24,7 +24,7 @@
     const st = stageState();
     const hd = HTC.hdStats();
     const stages = HTC.data.stages;
-    const label = { mastered: "MASTERED", active: "IN PROGRESS", next: "COMING IN A LATER DRAFT", locked: "LOCKED" };
+    const label = { mastered: "Mastered", active: "In progress", next: "Coming later", locked: "Locked" };
     const current = stages.find((s) => st[s.id] === "active") || stages[0];
 
     main.innerHTML = `
@@ -37,9 +37,9 @@
       <h2 style="margin:4px 0 6px">${esc(current.title)}</h2>
       <p class="small" style="margin-bottom:10px">${esc(hd.rank)} · ${hd.passed} tickets passed · ${hd.checks.filter((c) => c.ok).length} of ${hd.checks.length} mastery goals met</p>
       <div class="meter good"><i style="width:${Math.round((hd.checks.filter((c) => c.ok).length / hd.checks.length) * 100)}%"></i></div>
-      <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#tracks">Practice Linux, Python or CCNA</a></div>
+      <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#linux">Learn Linux, Python or CCNA</a></div>
     </div>
-    <p class="small muted">Linux, Python and Cisco CCNA practice tracks stay open the whole way: use them whenever you like.</p>
+    <p class="small muted">The Linux, Python and Cisco CCNA courses stay open the whole way: use them whenever you like.</p>
   </section>
   <div class="rack" role="group" aria-label="Career stages, top is the goal">
     ${stages.slice().reverse().map((s) => `

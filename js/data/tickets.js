@@ -603,11 +603,20 @@
     const world = makeWorld();
     const text = t.setup(world);
     const impact = t.impact, urgency = t.urgency;
+    // The caller's verification details aren't printed in the ticket: the technician has
+    // to ask for them in chat. Pull them out of the text and keep them for the caller.
+    let claim = null;
+    const m = text.body.match(/\n*Caller verification: employee ID (\d+), manager ([^.]+)\.\s*$/);
+    if (m) {
+      claim = { empId: m[1], manager: m[2] };
+      text.body = text.body.slice(0, m.index).trim();
+    }
     return {
-      id: "INC" + randInt(100000, 999999),
+      id: (t.type === "request" ? "REQ" : "INC") + randInt(100000, 999999),
       tpl: t,
       world,
       text,
+      claim,
       expected: {
         type: t.type,
         priorities: t.priorities || [HTC.priorityFor(impact, urgency)],
@@ -617,6 +626,13 @@
       hintsUsed: 0,
       solutionShown: false,
     };
+  };
+
+  /** The guided first ticket from the tutorial: a lockout, with a checklist that checks itself. */
+  HTC.newTrainingTicket = () => {
+    const tk = HTC.newTicket("lockout");
+    tk.training = true;
+    return tk;
   };
 
   // ---------- grading ----------
@@ -677,7 +693,11 @@
       });
       if (t.idFail && w.log.some((v) => v.t === "verify" && v.u === t.target && v.ok === true))
         sec.push("Marked identity as verified when the caller's details didn't match");
+      const asked = tk.chat && tk.chat.learned.empId && tk.chat.learned.manager;
+      if (!asked && w.log.some((v) => v.t === "verify" && v.ok === true))
+        sec.push("Marked identity verified without asking the caller for their employee ID and manager");
     }
+    if (tk.tempPw && (res.notes || "").includes(tk.tempPw)) sec.push("Wrote the temporary password into the work notes");
     if (!t.idFail) {
       const wrongUser = changes.filter((a) => a.u !== t.target);
       if (wrongUser.length) sec.push("Changed an account that wasn't part of this ticket (" + wrongUser[0].u + ")");

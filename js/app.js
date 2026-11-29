@@ -1,7 +1,7 @@
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["career", "helpdesk", "tracks", "profile", "help", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "linux", "python", "ccna", "procedures", "profile", "options"];
   const main = document.getElementById("main");
 
   HTC.renderWho = () => {
@@ -13,7 +13,7 @@
 
   function route() {
     const name = (location.hash || "").replace("#", "");
-    const view = ROUTES.includes(name) ? name : "career";
+    const view = ROUTES.includes(name) ? name : "start";
     document.querySelectorAll(".rail a").forEach((a) => {
       if (a.dataset.view === view) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -21,7 +21,7 @@
     try {
       HTC.views[view](main);
     } catch (e) {
-      main.innerHTML = '<h1>Something broke on this screen</h1><p>' + HTC.esc(e.message) + '</p><p><a class="btn" href="#career">Back to the career map</a></p>';
+      main.innerHTML = '<h1>Something broke on this screen</h1><p>' + HTC.esc(e.message) + '</p><p><a class="btn" href="#start">Back to Start here</a></p>';
       console.error(e);
     }
   }
@@ -33,4 +33,6 @@
   HTC.renderWho();
   route();
   HTC.connectRemote();
+  // first visit: offer the short tour
+  if (!HTC.state.tourSeen && !HTC.state.helpdesk.history.length && (location.hash || "#start") === "#start") HTC.showTour(0);
 })(window.HTC);

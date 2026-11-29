@@ -1,27 +1,31 @@
 # Roadmap
 
-The simulator follows one career path: six stages, each a job, each unlocked by mastering the one before. Linux, Python and CCNA practice tracks stay open the whole way.
+The simulator follows one career path: six stages, each a job, each unlocked by mastering the one before. Linux, Python and CCNA courses stay open the whole way.
 
 ## Stage plan
 
 | Stage | Simulator content | Mastery idea | Status |
 | --- | --- | --- | --- |
-| 1. Help Desk Technician | Ticket queue: Directory, Remote Desktop, command prompt, knowledge base | 20 passed tickets, 85 average, all categories, 80% quiz | Draft 1 |
+| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 2) |
 | 2. Systems Administrator | Active Directory OUs and Group Policy, Windows Server roles, DNS/DHCP scopes, patching, backups and restores, Linux servers (users, permissions, services, cron) | Scenario projects plus a Network+ / Linux Essentials check | Planned |
 | 3. Network Technician | Multi-device Cisco labs: VLANs, trunks, inter-VLAN routing, static routes, OSPF, ACLs, NAT, DHCP; subnetting drills | Lab challenges with graded configs plus a CCNA check | Planned |
 | 4. Security Analyst | SOC alert queue: phishing triage, sign-in log review, malware response, hardening (STIG/CIS), incident reports | Alert queue score plus a Security+ check | Planned |
 | 5. Cloud Administrator (Azure) | Simulated Azure portal and CLI: Entra ID, RBAC, VNets/NSGs, VMs, storage, budgets, Monitor | Build tasks plus AZ-900 / AZ-104 checks | Planned |
 | 6. Cloud Security Engineer | Conditional Access, PIM, Defender for Cloud Secure Score, Sentinel KQL rules, Azure Policy | Security projects plus SC-500 / SC-200 checks | Planned |
 
-## Practice tracks
+## Courses
 
-- **Linux**: next lessons cover permissions (`chmod`, `chown`), processes, packages, users and groups, and services with `systemctl`.
-- **Python**: next lessons cover files and CSVs, dictionaries, error handling, a log parser, and calling a REST API.
-- **CCNA**: next lessons cover subnetting drills, a switch with VLANs and trunks, static routes, and OSPF.
+Each unit is a few Learn → Practice lessons followed by a project.
+
+- **Linux** (Units 1-2 done): next, users and groups (`sudo`, `chown`), processes, packages with `apt`, services with `systemctl`, and a "harden a new server" project.
+- **Python** (Units 1-2 done): next, files and CSVs, error handling, a log parser project, and calling a REST API.
+- **CCNA** (Units 1-2 done): next, subnetting drills, a switch with VLANs and trunks, static routes, OSPF, and a two-site lab project.
 
 ## Features
 
-- [ ] AI-generated tickets and AI "callers" you can chat with (optional, bring your own key)
+- [x] AI "callers" you can chat with (Draft 2; optional, bring your own key)
+- [ ] AI-generated tickets
+- [ ] Several chats at once, like a real chat queue
 - [ ] Ticket channels: voicemail and live chat transcripts
 - [ ] Timed shifts: a queue that fills while you work, with SLA timers
 - [ ] Printable practice certificates

@@ -3,6 +3,35 @@
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
 This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0.0; drafts are numbered 0.x.
 
+## [0.2.0] - 2026-11-29: Draft 2
+
+### Added
+
+- Start here page: a first-visit tour, a guided training ticket with a self-checking checklist, a map of every page, and a plain-English "How it's built" section.
+- Chat with the caller on every ticket (instead of a phone call). AI-played callers when AI is on; scripted callers with suggested questions when it isn't. Callers only give their employee ID and manager when asked.
+- Automatic temporary passwords on reset, given to the user in chat.
+- Ticket records: every closed ticket with the chat log, actions, notes, score and feedback, next to the standard operating procedure for that ticket type.
+- Policies and procedures page: 8 IT policies and 20 standard operating procedures, plus how-to articles and how scoring works.
+- A shared realistic terminal for every simulator: window chrome, block cursor, history, Tab completion, Ctrl+C, Ctrl+L and colors.
+- Linux shell: pipes, `>`/`>>` on any command, `sort`, `uniq`, `awk '{print $N}'`, `chmod`, `man`, `date`, `grep -v`, colored `ls`.
+- Cisco console: boot banner and "Press RETURN", `banner motd`, `ip domain-name`, `crypto key generate rsa`, `username ... secret`, `login local`, `transport input ssh`, `ip ssh version 2`, `show ip ssh`, `show clock`, Tab completion.
+- Python: an editor with line numbers and auto-indent, a terminal that runs `python3 main.py`, and an interactive `python3` prompt.
+- Courses rebuilt from absolute basics, each lesson as Learn then Practice, with projects: Linux (9 lessons, 2 projects), Python (9 lessons, 2 projects), Cisco CCNA (8 lessons, 2 projects).
+- `docs/ARCHITECTURE.md`.
+
+### Changed
+
+- Dark theme only, with a charcoal background and copper accent. No blue anywhere.
+- Menu grouped into Get started, Work, Learn, Reference and You. Help moved into Start here and Policies and procedures.
+- Ticket text no longer prints the caller's verification details; you ask for them in chat. Marking identity verified without asking now counts as a security finding, as does writing the temporary password in your notes.
+- Python course no longer lists a specific school's course as a supported credential.
+
+### Removed
+
+- The separate Help page and the old 3-lesson practice tracks (replaced by the courses).
+
+Details: [docs/devlog/2026-11-29-draft-2.md](docs/devlog/2026-11-29-draft-2.md)
+
 ## [0.1.0] - 2026-11-29: Draft 1
 
 ### Added

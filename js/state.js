@@ -14,7 +14,8 @@
     name: "",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    helpdesk: { history: [], quizBest: 0, quizHistory: [] },
+    tourSeen: false,
+    helpdesk: { history: [], quizBest: 0, quizHistory: [], trainingDone: false },
     tracks: { linux: {}, python: {}, ccna: {} },
   });
 
@@ -46,7 +47,7 @@
   }
 
   HTC.state = normalize(readLocal(KEY));
-  HTC.settings = Object.assign({ aiKey: "", aiModel: "claude-haiku-5-5" }, readLocal(SETTINGS_KEY) || {});
+  HTC.settings = Object.assign({ aiKey: "", aiModel: "claude-haiku-5-5", chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
 
   // ---- optional cloud copy (Claude artifact only) ----
   let remote = null; // { ref } once connected
