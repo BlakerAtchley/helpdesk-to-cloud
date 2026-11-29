@@ -1,0 +1,38 @@
+// Profile: rank, stats by category, track progress, stage certificates.
+(function (HTC) {
+  "use strict";
+  const { esc } = HTC;
+
+  HTC.views.profile = (main) => {
+    const st = HTC.hdStats();
+    const name = HTC.state.name || "Technician";
+    const tr = HTC.state.tracks;
+    const lessons = HTC.data.lessons;
+    const cats = Object.entries(st.byCat);
+    main.innerHTML = `
+<h1>${esc(name)}</h1>
+<p class="muted">${esc(st.rank)} · started ${esc(HTC.fmtDate(HTC.state.createdAt))} · progress saved ${HTC.syncStatus === "account" ? "to your Claude account" : "in this browser"}</p>
+<div class="grid2" style="margin-top:16px">
+  <section class="panel"><h2 style="margin-top:0">Help Desk</h2>
+    <table><tbody>
+      <tr><td>Tickets worked</td><td class="num">${st.total}</td></tr>
+      <tr><td>Tickets passed</td><td class="num">${st.passed}</td></tr>
+      <tr><td>Average, last 20</td><td class="num">${st.avg || "—"}</td></tr>
+      <tr><td>Best knowledge check</td><td class="num">${HTC.state.helpdesk.quizBest}%</td></tr>
+    </tbody></table>
+    <h3>By category</h3>
+    ${cats.map(([c, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${esc(c)}</span><span class="small muted">${v.passed} passed · avg ${v.avg || "—"}</span></div><div class="meter ${v.avg >= 85 ? "good" : ""}"><i style="width:${v.avg}%"></i></div></div>`).join("")}
+  </section>
+  <section class="panel"><h2 style="margin-top:0">Practice tracks</h2>
+    ${Object.entries(lessons).map(([k, ls]) => {
+      const n = ls.filter((l) => tr[k] && tr[k][l.id]).length;
+      return `<div style="margin:12px 0"><div class="row" style="justify-content:space-between"><span>${esc(HTC.data.trackInfo[k].title)}</span><span class="small muted">${n} of ${ls.length}</span></div><div class="meter good"><i style="width:${Math.round((n / ls.length) * 100)}%"></i></div></div>`;
+    }).join("")}
+    <h2>Stage certificates</h2>
+    ${st.mastered
+      ? `<div class="cert-card"><p class="muted small" style="margin:0">HelpDesk to Cloud · practice certificate</p><h3 style="margin:8px 0">Help Desk Technician: stage mastered</h3><p style="margin:0">${esc(name)}</p><p class="small muted" style="margin:8px 0 0">${st.passed} tickets passed · average ${st.avg} · knowledge check ${HTC.state.helpdesk.quizBest}%</p></div><p class="small muted">A practice milestone from this free simulator, not an industry certification.</p>`
+      : `<p class="muted">Master a stage to earn its practice certificate here.</p>`}
+  </section>
+</div>`;
+  };
+})(window.HTC);
