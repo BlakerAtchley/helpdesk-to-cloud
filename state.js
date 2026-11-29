@@ -1,0 +1,135 @@
+// Progress storage.
+// - Everywhere: the browser's localStorage (one person, one browser).
+// - When opened as a Claude artifact: also the artifact's private per-person
+//   database, so progress follows the owner across devices.
+// Settings (including any AI key) stay in localStorage only and never sync.
+(function (HTC) {
+  "use strict";
+
+  const KEY = "htc.progress.v1";
+  const SETTINGS_KEY = "htc.settings.v1";
+
+  const fresh = () => ({
+    v: 1,
+    name: "",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    tourSeen: false,
+    xp: 0,
+    streak: { days: 0, last: "" },
+    helpdesk: { history: [], quizBest: 0, quizHistory: [], trainingDone: false },
+    tracks: { linux: {}, python: {}, ccna: {} },
+  });
+
+  function readLocal(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function writeLocal(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      /* storage unavailable: progress lasts for this visit only */
+    }
+  }
+
+  /** Fill in any fields a stored copy is missing (older versions, partial imports). */
+  function normalize(s) {
+    const base = fresh();
+    if (!s || typeof s !== "object") return base;
+    const out = Object.assign(base, s);
+    out.helpdesk = Object.assign(fresh().helpdesk, s.helpdesk || {});
+    out.tracks = Object.assign(fresh().tracks, s.tracks || {});
+    if (!Array.isArray(out.helpdesk.history)) out.helpdesk.history = [];
+    if (!out.streak || typeof out.streak !== "object") out.streak = { days: 0, last: "" };
+    if (typeof out.xp !== "number") out.xp = 0;
+    return out;
+  }
+
+  HTC.state = normalize(readLocal(KEY));
+  HTC.settings = Object.assign({ aiKey: "", aiModel: "claude-haiku-5-5", chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
+
+  // ---- optional cloud copy (Claude artifact only) ----
+  let remote = null; // { ref } once connected
+  let pushTimer = null;
+
+  HTC.syncStatus = "local"; // "local" | "account"
+
+  async function connectRemote() {
+    if (!window.claude || typeof window.claude.use !== "function") return;
+    try {
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const ref = db.collection("data/users/" + id).doc("progress");
+      const snap = await ref.get();
+      const theirs = snap && (typeof snap.data === "function" ? snap.data() : snap.data || snap);
+      if (theirs && theirs.updatedAt && (!HTC.state.updatedAt || theirs.updatedAt > HTC.state.updatedAt)) {
+        HTC.state = normalize(theirs);
+        writeLocal(KEY, HTC.state);
+        HTC.emit && HTC.emit("state");
+      }
+      remote = { ref };
+      HTC.syncStatus = "account";
+      HTC.emit && HTC.emit("sync");
+      schedulePush();
+    } catch (e) {
+      remote = null;
+      HTC.syncStatus = "local";
+    }
+  }
+
+  function schedulePush() {
+    if (!remote) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(async () => {
+      try {
+        await remote.ref.set(JSON.parse(JSON.stringify(HTC.state)));
+      } catch (e) {
+        /* keep the local copy; try again on the next save */
+      }
+    }, 1200);
+  }
+
+  HTC.save = () => {
+    HTC.state.updatedAt = new Date().toISOString();
+    writeLocal(KEY, HTC.state);
+    schedulePush();
+  };
+  HTC.saveSettings = () => writeLocal(SETTINGS_KEY, HTC.settings);
+
+  /** Award XP and keep the day streak: a day with any finished lesson extends it. */
+  HTC.award = (xp) => {
+    HTC.state.xp += xp;
+    const day = (d) => new Date(d).toISOString().slice(0, 10);
+    const today = day(Date.now()), yesterday = day(Date.now() - 864e5);
+    const st = HTC.state.streak;
+    if (st.last !== today) { st.days = st.last === yesterday ? st.days + 1 : 1; st.last = today; }
+    HTC.save();
+  };
+
+  HTC.resetAll = () => {
+    HTC.state = fresh();
+    HTC.save();
+  };
+
+  HTC.exportProgress = () => JSON.stringify(HTC.state, null, 2);
+  HTC.importProgress = (text) => {
+    const parsed = JSON.parse(text); // throws on bad JSON; caller shows the error
+    if (!parsed || parsed.v !== 1) throw new Error("This doesn't look like a HelpDesk to Cloud progress file.");
+    HTC.state = normalize(parsed);
+    HTC.save();
+  };
+
+  // tiny event bus so views can re-render when sync replaces state
+  const listeners = {};
+  HTC.on = (ev, fn) => (listeners[ev] = listeners[ev] || []).push(fn);
+  HTC.emit = (ev) => (listeners[ev] || []).forEach((fn) => fn());
+
+  HTC.connectRemote = connectRemote;
+})(window.HTC);

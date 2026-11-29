@@ -1,0 +1,40 @@
+# Roadmap
+
+The simulator follows one career path: six stages, each a job, each unlocked by mastering the one before. Linux, Python and CCNA courses stay open the whole way.
+
+## Stage plan
+
+| Stage | Simulator content | Mastery idea | Status |
+| --- | --- | --- | --- |
+| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 4) |
+| 2. Systems Administrator | Active Directory OUs and Group Policy, Windows Server roles, DNS/DHCP scopes, patching, backups and restores, Linux servers (users, permissions, services, cron) | Scenario projects plus a Network+ / Linux Essentials check | Planned |
+| 3. Network Technician | Multi-device Cisco labs: VLANs, trunks, inter-VLAN routing, static routes, OSPF, ACLs, NAT, DHCP; subnetting drills | Lab challenges with graded configs plus a CCNA check | Planned |
+| 4. Security Analyst | SOC alert queue: phishing triage, sign-in log review, malware response, hardening (STIG/CIS), incident reports | Alert queue score plus a Security+ check | Planned |
+| 5. Cloud Administrator (Azure) | Simulated Azure portal and CLI: Entra ID, RBAC, VNets/NSGs, VMs, storage, budgets, Monitor | Build tasks plus AZ-900 / AZ-104 checks | Planned |
+| 6. Cloud Security Engineer | Conditional Access, PIM, Defender for Cloud Secure Score, Sentinel KQL rules, Azure Policy | Security projects plus SC-500 / SC-200 checks | Planned |
+
+## Courses
+
+Each unit is a few Learn → Practice lessons followed by a project.
+
+- **Linux** (Units 1-2 done): next, users and groups (`sudo`, `chown`), processes, packages with `apt`, services with `systemctl`, and a "harden a new server" project.
+- **Python** (Units 1-2 done): next, files and CSVs, error handling, a log parser project, and calling a REST API.
+- **CCNA** (Units 1-5 done: routers, SSH, VLANs, trunks, subnetting, router on a stick, static routes): next, Unit 6 DHCP, ACLs and NAT; Unit 7 OSPF and IPv6; Unit 8 Layer 2 security and STP. Mapped to the CCNA 200-301 v2.0 domains.
+
+## Features
+
+- [x] AI "callers" you can chat with (Draft 2; optional, bring your own key)
+- [ ] AI-generated tickets
+- [x] Several chats at once, like a real chat queue (Draft 4)
+- [x] Server Room, PC Shelf, Asset Management, Mail Admin and Mail Security tools (Draft 4)
+- [ ] Voicemail inbox and a timed shift with SLA timers
+- [ ] Ticket channels: voicemail and live chat transcripts
+- [ ] Timed shifts: a queue that fills while you work, with SLA timers
+- [ ] Printable practice certificates
+- [ ] Accessibility audit (screen reader pass, keyboard-only pass)
+- [ ] Automated tests (Playwright) run in GitHub Actions
+- [ ] **React + Vite edition**: the same content and engine as typed modules with components, routing and a build step, for a more professional codebase. The plain edition stays as the beginner-friendly version.
+
+## Release history
+
+See the [development log](devlog/) and [CHANGELOG](../CHANGELOG.md).

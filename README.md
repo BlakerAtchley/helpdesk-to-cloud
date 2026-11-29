@@ -4,25 +4,20 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 2. The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 4. The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
 - **Start with a guided training ticket.** A short tour and a first ticket with a checklist that ticks itself off as you work.
-- **Work Help Desk tickets by chat.** 20 ticket types with randomized people and computers, so you can repeat them. You talk to the user in a chat window instead of on the phone: ask what's wrong, verify who they are, and confirm the fix.
-  - With AI turned on, the caller is role-played by AI and you can ask anything.
-  - Without AI, the caller recognizes common questions and answers in character.
-- **Use real-feeling tools.**
-  - A **Directory** with identity checks, unlocks, MFA resets, groups, and password resets that generate a temporary password for you.
-  - A **Remote Desktop** with system, network, printers, drives, display, Software Center and storage panels, plus a realistic Windows command prompt.
-  - A **Knowledge base** of policies and how-to articles.
-- **Get graded like a lead would grade you**: classification, the fix or the right escalation, security (verification, consent, least privilege, no passwords in notes) and documentation.
-- **Review every ticket in Ticket records**: your chat, actions and notes side by side with the standard operating procedure for that ticket type.
-- **Read the Policies and procedures**: 8 IT policies and 20 standard operating procedures.
-- **Learn Linux, Python and Cisco CCNA from zero.** Each lesson is *Learn* (a short explanation with examples) followed right away by *Practice* in a realistic terminal or code editor, checked live. Every few lessons, a *Project* scenario ties it together.
-  - **Linux** (9 lessons, 2 projects): from "what is a terminal?" to investigating a brute-force alert with pipes and permissions.
-  - **Python** (9 lessons, 2 projects): from `print()` to a disk-space alert script. Real Python in the browser through Pyodide, with an interactive `python3` prompt.
-  - **Cisco CCNA** (8 lessons, 2 projects): from what a router does to a branch router secured and reachable over SSH.
+- **Work a help desk shift.** A workstation with a tool bar (Ticket Queue, Company Chat, Directory, Remote Desktop, Server Room, PC Shelf, Asset Management, Mail Admin, Mail Security, Documentation) and the ticket you're working on beside it. Hold up to four tickets at once.
+  - 24 ticket types with randomized people and computers: passwords, lockouts, MFA, access, networking, DNS, printers, drives, Group Policy, displays, software, disk space, a stopped print server, a dead laptop under warranty, a full mailbox, quarantined email, phishing and outages.
+  - Talk to users in chat. Verify identity with employee ID, manager and a one-time code sent to their phone. Temporary passwords are generated and sent for you.
+  - Classify with two plain questions (how many people? can they work?) instead of memorizing a matrix.
+- **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
+- **Learn Linux, Python and Cisco CCNA from zero**, on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
+  - **Linux** (2 units, 13 items): from "what is a terminal?" to investigating a brute-force alert with pipes and permissions.
+  - **Python** (2 units, 13 items): from `print()` to a disk-space alert script. Real Python in the browser, with Run, Check and numbered tests.
+  - **Cisco CCNA** (5 units, 27 items): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
 - **Master the stage**: 20 passed tickets, an 85 average, every category covered, and 80% on a knowledge check.
 
 ## Career pathway
@@ -62,9 +57,10 @@ js/util.js            helpers (escaping, toast, temporary passwords)
 js/state.js           progress storage (localStorage, optional Claude account sync)
 js/ai.js              optional AI (hint coach and AI caller)
 js/data/              content: career stages, tickets + grading, policies + procedures,
-                      how-to articles, quiz, and the three courses
-js/sim/               simulators: shared terminal, Linux shell, Cisco IOS,
-                      Windows command prompt, Python (Pyodide), caller chat
+                      how-to articles, quiz, subnetting drills, and the three courses
+js/sim/               simulators: shared terminal, Linux shell, Cisco router and
+                      switch, network lab, Windows command prompt, Python (Pyodide),
+                      caller chat
 js/views/             one file per screen
 js/app.js             menu and page switching
 docs/                 architecture, roadmap, development log
