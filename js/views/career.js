@@ -37,7 +37,7 @@
       <h2 style="margin:4px 0 6px">${esc(current.title)}</h2>
       <p class="small" style="margin-bottom:10px">${esc(hd.rank)} · ${hd.passed} tickets passed · ${hd.checks.filter((c) => c.ok).length} of ${hd.checks.length} mastery goals met</p>
       <div class="meter good"><i style="width:${Math.round((hd.checks.filter((c) => c.ok).length / hd.checks.length) * 100)}%"></i></div>
-      <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#linux">Learn Linux, Python or CCNA</a></div>
+      <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#learn">Browse the courses</a></div>
     </div>
     <p class="small muted">The Linux, Python and Cisco CCNA courses stay open the whole way: use them whenever you like.</p>
   </section>

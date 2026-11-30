@@ -37,11 +37,20 @@ js/
     course-linux.js   Linux course, units 1-2
     course-linux-2.js Linux course, units 3-8
     course-python.js  Python course, units 1-2
+    course-python-3.js Python unit 9 capstone (weekly service desk report)
+    course-git.js, course-macos.js, course-windows.js, course-docker.js, course-kubernetes.js
     course-python-2.js Python course, units 3-8
     course-ccna.js    Cisco CCNA course
   sim/
     terminal.js       the shared terminal window used by every simulator
-    linux.js          An Ubuntu server: files with owners, users and sudo, services, apt, network, ufw, scripts, tar, cron
+    linux.js          An Ubuntu server: files with owners, users and sudo, services, apt, network, ufw, scripts, tar, cron.
+                      Other simulators add commands to it with HTC.sim.linux.register(name, { run, profiles, man })
+    macos.js          The "mac" profile: a MacBook with zsh, Homebrew, open, pbcopy, defaults, softwareupdate
+    git.js            git and gh: commits, branches, merges and conflicts, remotes, a small GitHub with pull requests
+    docker.js         docker and docker compose: images, Dockerfile builds, ports, volumes, networks, registries
+    kube.js           kubectl and az: two clusters (lab and AKS), Deployments, Services, rollouts, failure states
+    yaml.js           A small YAML reader for compose.yaml and Kubernetes manifests
+    powershell.js     PowerShell 7 on a Windows laptop: an object pipeline, services, users, event logs, scripts
     ios.js            Cisco IOS router: modes, interfaces, subinterfaces, static routes, SSH
     switch.js         Cisco Catalyst switch: VLANs, access ports, trunks, MAC table
     netlab.js         CCNA network labs: diagram, consoles, PCs, Layer 2/3 forwarding
@@ -102,6 +111,9 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 - The challenge shows finished steps and the current one only. A step can add `why` (a short note shown under the current step) and `file: { path, content, root }` for steps done in the nano editor; with hints on, a button fills the editor for you.
 - Linux checks can read the server's state: `sim.users`, `sim.groupIds`, `sim.services`, `sim.procs`, `sim.pkgs`, `sim.fw`, `sim.crontab`, `sim.vars`, plus files through `HTC.sim.linux.stat()`. `setup` helpers in `course-linux-2.js` add you to sudo, install packages or start a rogue process.
 - Python items use `starter` and either one task (`task`, `tests`, `hints`, `answer`) or `parts`: a list of those, done one at a time in the same `main.py`. Each part's `answer` is the whole program so far. `tests` is Python code run after the learner's code; it can read `__out__` (what was printed) and `__src__` (their code). Each top-level `assert` is one numbered test.
+- A course sets `sim` to `"linux"` (optionally with `profile: "mac"`), `"powershell"`, `"ios"` or `"python"`. Git, Docker and Kubernetes courses use the Linux simulator with their commands registered on it.
+- A step can have `after(sim)`, run once when the step completes (for example, a teammate pushing a commit). Projects with `capstone: true` are worth 50 XP and get a star on the map.
+- Every shell course is checked by playing each step's own `answer` (and `file` content) and running its `check`; every Python part's `answer` is run against its tests.
 - `files: { "auth.log": "..." }` are written to Python's working folder before every run (which starts empty), and appear as read-only tabs.
 
 ### Adding a lesson
