@@ -108,7 +108,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
 <div class="lessonbar">
   <button class="btn small ghost" data-act="map">← Journey</button>
   <div class="lb-title"><span class="small muted">${esc(item.unit)}</span><strong>${esc(item.title)}</strong></div>
-  <div class="segbar" aria-label="Progress">${(steps.length ? steps : item.kind === "drill" ? Array(item.drill.need).fill(0) : item.kind === "recap" ? item.questions : [0]).map((_, i) => `<i data-seg="${i}"></i>`).join("")}</div>
+  <div class="segbar" aria-label="Progress">${(steps.length ? steps : item.kind === "drill" ? Array(item.drill.need).fill(0) : item.kind === "recap" ? item.questions : item.parts ? item.parts : [0]).map((_, i) => `<i data-seg="${i}"></i>`).join("")}</div>
   <span class="pill accent">+${reward} XP</span>
   ${statBar()}
 </div>
@@ -308,11 +308,37 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
       api = HTC.netlab.mount($("#lab", work), S.lab, { onCommand: () => check() });
     } else {
       const L = HTC.sim.linux;
-      work.innerHTML = `<div id="term"></div><p class="small muted" style="margin-top:8px"><kbd>Tab</kbd> completes names, <kbd>↑</kbd> repeats a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears. <code>help</code> lists commands.</p>`;
+      work.innerHTML = `<div id="term"></div><div id="nano"></div><p class="small muted" style="margin-top:8px"><kbd>Tab</kbd> completes names, <kbd>↑</kbd> repeats a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears. <code>help</code> lists commands.</p>`;
+      /** A small nano-style editor that opens over the terminal for nano / crontab -e. */
+      const openNano = (ed) => {
+        S.sim.edit = ed;
+        const box = $("#nano", work);
+        const label = ed.path === "crontab" ? "crontab -e (your schedule)" : ed.path;
+        box.innerHTML = `<div class="nano"><div class="nano-bar"><span>GNU nano 7.2</span><span class="mono">${esc(label)}</span><span></span></div>
+<textarea id="nanoText" spellcheck="false" aria-label="Editing ${esc(label)}">${esc(ed.content)}</textarea>
+<div class="nano-keys"><button class="btn small primary" data-nano="save">Save and exit (Ctrl+O, Ctrl+X)</button><button class="btn small ghost" data-nano="cancel">Exit without saving</button><span class="small muted" id="nanoMsg" role="status"></span></div></div>`;
+        $("#term", work).hidden = true;
+        const ta = $("#nanoText", box);
+        ta.focus();
+        const close = (msg, isErr) => { box.innerHTML = ""; $("#term", work).hidden = false; if (msg) api.write(isErr ? "\x1b[31m" + msg + "\x1b[0m" : msg); S.sim.last = { cmd: "nano-save", out: msg || "" }; check(); api.focus(); };
+        const save = () => { const r = L.saveEdit(S.sim, ed.path, ta.value); if (r.err) { $("#nanoMsg", box).textContent = r.err; return; } close(r.ok); };
+        ta.addEventListener("keydown", (e) => {
+          if (e.ctrlKey && (e.key === "o" || e.key === "s" || e.key === "x")) { e.preventDefault(); save(); }
+          if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); }
+        });
+        $("[data-nano=save]", box).addEventListener("click", save);
+        $("[data-nano=cancel]", box).addEventListener("click", () => { S.sim.edit = null; close(""); });
+      };
+      ctx.openNano = openNano;
       api = HTC.term($("#term", work), {
         title: () => L.title(S.sim), prompt: () => L.prompt(S.sim), banner: L.banner, size: "tall",
         complete: (line) => L.complete(S.sim, line),
-        onCommand: (line) => { const r = L.run(S.sim, line); check(); return r; },
+        onCommand: (line) => {
+          const r = L.run(S.sim, line);
+          if (r && r.edit) { setTimeout(() => openNano(r.edit), 0); return ""; }
+          check();
+          return r;
+        },
       });
     }
     ctx.focus = () => api.focus();
@@ -320,7 +346,9 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
     ctx.paintChallenge = () => {
       const finished = S.step >= steps.length;
       pane.innerHTML = `${item.kind === "project" ? `<details class="brief" style="margin-bottom:12px"><summary>Project brief</summary>${item.brief}</details>` : ""}
+<p class="small muted" style="margin:0 0 8px">Step ${Math.min(S.step + 1, steps.length)} of ${steps.length}${finished ? " · all done" : ""}</p>
 <ol class="task-list">${steps.map((st, i) => {
+        if (i > S.step) return "";
         const cls = i < S.step ? "done" : i === S.step ? "current" : "";
         let extra = "";
         if (i === S.step) {
@@ -329,8 +357,9 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
 ${S.hints[i] ? `<p class="small" style="margin:8px 0 0">${esc(st.hint)}</p>` : ""}
 ${S.answers[i] ? `<div class="example" style="margin-bottom:0">${esc(st.answer)}</div>${single ? `<button class="btn small" data-type="${i}" style="margin-top:6px">Type it for me</button>` : ""}` : ""}`;
         }
-        return `<li class="${cls}">${st.text}${extra}</li>`;
+        return `<li class="${cls}">${st.text}${i === S.step && st.why ? `<div class="why">${st.why}</div>` : ""}${i === S.step && st.file && hintsOn() ? `<button class="btn small" data-fill="${i}" style="margin-top:6px">Put this in the editor for me</button>` : ""}${extra}</li>`;
       }).join("")}</ol>
+${!finished && S.step < steps.length - 1 ? `<p class="small muted">${steps.length - S.step - 1} more step${steps.length - S.step - 1 === 1 ? "" : "s"} after this one.</p>` : ""}
 <div id="doneBox"></div>
 ${hintToggle()}
 <div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
@@ -338,6 +367,7 @@ ${hintToggle()}
       $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; ctx.paintChallenge(); }));
       $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; ctx.paintChallenge(); }));
       $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => api.type(steps[b.dataset.type].answer)));
+      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : HTC.sim.linux.norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
       $("[data-act=reset]", pane).addEventListener("click", () => { S.sim = null; S.lab = null; setupShell(ctx, pane, simName); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);
       if (finished) finish($("#doneBox", pane));
@@ -348,22 +378,38 @@ ${hintToggle()}
   }
 
   // ---------- Python editor, Run, Check and tests ----------
+  // A lesson is one task, or several `parts` done one at a time in the same main.py.
+  const partsOf = (item) => item.parts || [{ task: item.task, tests: item.tests, hints: item.hints, answer: item.answer }];
   function setupPython(ctx, pane) {
     const { item, S, finish, paintSeg } = ctx;
-    if (S.code == null) { S.code = item.starter; S.hintN = 0; S.answer = false; S.results = null; S.passed = false; }
+    const parts = partsOf(item);
+    if (S.code == null) { S.code = item.starter; S.part = 0; S.hintN = 0; S.answer = false; S.results = null; S.passed = false; }
+    const part = () => parts[Math.min(S.part, parts.length - 1)];
+    const files = item.files || {};
     const work = $("#work", ctx.body);
     work.innerHTML = `
-<div class="editor"><div class="editor-tab"><b>main.py</b><span class="small" style="float:right">Python 3</span></div><div class="gutter" id="gut" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code editor for main.py">${esc(S.code)}</textarea></div>
+<div class="editor"><div class="editor-tab"><span class="ftabs"><button data-file="main.py" aria-pressed="true">main.py</button>${Object.keys(files).map((f) => `<button data-file="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join("")}</span><span class="small" style="float:right">Python 3</span></div><div class="gutter" id="gut" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code editor for main.py">${esc(S.code)}</textarea></div>
 <div class="row" style="margin:10px 0"><button class="btn" data-act="run">Run</button><button class="btn primary" data-act="check">Check</button><span class="small muted"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> checks</span></div>
 <div class="tests" id="tests"></div>
 <div id="term"></div>`;
     const ta = $("#code", work), gut = $("#gut", work);
+    let viewing = "main.py";
     const paintGutter = () => { gut.textContent = ta.value.split("\n").map((_, i) => i + 1).join("\n"); gut.scrollTop = ta.scrollTop; };
     paintGutter();
-    ta.addEventListener("input", () => { S.code = ta.value; paintGutter(); });
+    // file tabs: main.py is yours; the others are the lesson's starting files (read-only)
+    $$("[data-file]", work).forEach((b) => b.addEventListener("click", () => {
+      viewing = b.dataset.file;
+      $$("[data-file]", work).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      ta.value = viewing === "main.py" ? S.code : files[viewing];
+      ta.readOnly = viewing !== "main.py";
+      ta.classList.toggle("ro", ta.readOnly);
+      paintGutter();
+    }));
+    ta.addEventListener("input", () => { if (viewing === "main.py") S.code = ta.value; paintGutter(); });
     ta.addEventListener("scroll", () => (gut.scrollTop = ta.scrollTop));
     ta.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); doCheck(); return; }
+      if (ta.readOnly) return;
       if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); S.code = ta.value; paintGutter(); }
       else if (e.key === "Enter") {
         const a = ta.selectionStart, ls = ta.value.lastIndexOf("\n", a - 1) + 1, cur = ta.value.slice(ls, a);
@@ -372,38 +418,42 @@ ${hintToggle()}
         e.preventDefault(); ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end"); S.code = ta.value; paintGutter();
       }
     });
+    const showMain = () => { if (viewing !== "main.py") $("[data-file='main.py']", work).click(); };
     const paintTests = () => {
       const r = S.results;
       $("#tests", work).innerHTML = !r ? "" : r.error ? `<div class="test bad"><b>Error</b> ${esc(r.error)}</div>`
         : r.results.map((t) => `<div class="test ${t.ok ? "ok" : "bad"}"><b>${t.ok ? "✓" : "✗"} Test #${t.n}</b> ${t.ok ? "Passed" : esc(t.msg)}</div>`).join("");
-      const n = r && r.results ? r.results.filter((t) => t.ok).length : 0;
-      paintSeg(S.passed ? 99 : 0);
-      return n;
+      paintSeg(S.passed ? 99 : S.part);
     };
     let repl = false;
     const loadNote = async () => { if (!HTC.sim.python.ready()) term.write("\x1b[2mStarting Python (first time only, about 10 MB)…\x1b[0m"); await HTC.sim.python.load(); };
     async function runOnly() {
       await loadNote();
-      const r = await HTC.sim.python.run(S.code);
+      const r = await HTC.sim.python.run(S.code, null, files);
       return (r.out ? r.out.replace(/\n$/, "") : "") + (r.error ? (r.out ? "\n" : "") + "\x1b[31mTraceback (most recent call last):\n  File \"main.py\"\n" + r.error + "\x1b[0m" : "");
     }
     async function doCheck() {
-      term.write("\x1b[1;32mstudent@lab\x1b[0m:\x1b[1;34m~/python\x1b[0m$ python3 -m check main.py");
+      showMain();
+      term.write("\x1b[1;32mstudent@lab\x1b[0m:\x1b[1;34m~/python\x1b[0m$ python3 -m check main.py" + (parts.length > 1 ? "   # part " + (S.part + 1) + " of " + parts.length : ""));
       await loadNote();
-      const r = await HTC.sim.python.runTests(S.code, item.tests);
+      const r = await HTC.sim.python.runTests(S.code, part().tests, files);
       S.results = r;
       const passed = !r.error && r.results.length && r.results.every((t) => t.ok);
       if (r.out) term.write(r.out.replace(/\n$/, ""));
-      term.write(r.error ? "\x1b[31m" + r.error + "\x1b[0m" : passed ? "\x1b[32m✓ All " + r.results.length + " tests passed\x1b[0m" : "\x1b[33m" + r.results.filter((t) => t.ok).length + " of " + r.results.length + " tests passed\x1b[0m");
-      if (passed && !S.passed) { S.passed = true; S.tab = "challenge"; ctx.showTab(); }
+      term.write(r.error ? "\x1b[31m" + r.error + "\x1b[0m" : passed ? "\x1b[32m✓ " + (r.results.length === 1 ? "The test passed" : "All " + r.results.length + " tests passed") + "\x1b[0m" : "\x1b[33m" + r.results.filter((t) => t.ok).length + " of " + r.results.length + " tests passed\x1b[0m");
+      if (passed && !S.passed) {
+        if (S.part < parts.length - 1) { S.part++; S.hintN = 0; S.answer = false; term.write("\x1b[32mPart " + S.part + " done. On to part " + (S.part + 1) + ".\x1b[0m"); S.results = null; paintTests(); S.tab = "challenge"; ctx.showTab(); return; }
+        else S.passed = true;
+        S.tab = "challenge"; ctx.showTab();
+      }
       paintTests();
     }
     const term = HTC.term($("#term", work), {
       title: () => (repl ? "python3" : "student@lab: ~/python"),
       prompt: () => (repl ? ">>> " : "\x1b[1;32mstudent@lab\x1b[0m:\x1b[1;34m~/python\x1b[0m$ "),
       size: "short",
-      banner: "Run shows your output. Check runs the tests. Type \x1b[1mpython3\x1b[0m to try lines one at a time.",
-      complete: (line) => (repl ? [] : ["python3", "ls", "cat", "clear", "main.py"].filter((x) => x.startsWith(line.split(/\s+/).pop()))),
+      banner: "Run shows your output. Check runs the tests. Type \x1b[1mpython3\x1b[0m to try lines one at a time." + (Object.keys(files).length ? "\nFiles for this lesson: " + Object.keys(files).join(", ") : ""),
+      complete: (line) => (repl ? [] : ["python3", "ls", "cat", "clear", "main.py"].concat(Object.keys(files)).filter((x) => x.startsWith(line.split(/\s+/).pop()))),
       ctrlC: () => (repl ? "KeyboardInterrupt" : ""),
       onCommand: async (line) => {
         const t = line.trim();
@@ -416,33 +466,48 @@ ${hintToggle()}
         if (!t) return "";
         if (/^python3?\s+main\.py$/.test(t)) return runOnly();
         if (/^python3?$/.test(t)) { await loadNote(); repl = true; HTC.sim.python.resetRepl(); return "Python 3.12 (in your browser)\nType exit() to go back."; }
-        if (t === "ls") return "main.py";
-        if (t === "cat main.py") return S.code;
+        if (t === "ls") { const l = HTC.sim.python.listFiles(); const names = l ? await l : []; return Array.from(new Set(["main.py"].concat(Object.keys(files), names))).join("  "); }
+        const c = t.match(/^cat\s+(\S+)$/);
+        if (c) {
+          if (c[1] === "main.py") return S.code;
+          const live = HTC.sim.python.ready() ? await HTC.sim.python.readFile(c[1]) : null;
+          if (live != null) return live.replace(/\n$/, "");
+          if (files[c[1]] != null) return files[c[1]].replace(/\n$/, "");
+          return { err: "cat: " + c[1] + ": No such file or directory (files your code writes appear after you Run it)" };
+        }
         if (t === "clear") return { clear: true };
-        if (t === "help") return "python3 main.py   run your code\npython3           try Python one line at a time\nls, cat main.py, clear";
+        if (t === "help") return "python3 main.py   run your code\npython3           try Python one line at a time\nls, cat FILE, clear";
         return { err: t.split(" ")[0] + ": command not found (try: python3 main.py)" };
       },
     });
-    $("[data-act=run]", work).addEventListener("click", () => term.run("python3 main.py"));
+    $("[data-act=run]", work).addEventListener("click", () => { showMain(); term.run("python3 main.py"); });
     $("[data-act=check]", work).addEventListener("click", doCheck);
     ctx.focus = () => ta.focus();
     paintTests();
     ctx.paintChallenge = () => {
-      const hs = item.hints.slice(0, S.hintN);
-      pane.innerHTML = `${item.kind === "project" ? `<div class="brief">${item.brief}</div>` : `<div class="brief"><strong>Challenge</strong><p style="margin:6px 0 0">${item.task}</p></div>`}
+      const p = part();
+      const hints = p.hints || [];
+      const hs = hints.slice(0, S.hintN);
+      const done = parts.slice(0, S.part);
+      pane.innerHTML = `${item.kind === "project" ? `<details class="brief" ${S.part ? "" : "open"} style="margin-bottom:12px"><summary>Project brief</summary>${item.brief}</details>` : ""}
+${parts.length > 1 ? `<p class="small muted" style="margin:0 0 8px">Part ${Math.min(S.part + 1, parts.length)} of ${parts.length}${S.passed ? " · all done" : ""}</p>
+<ol class="task-list">${done.map((d) => `<li class="done">${d.task}</li>`).join("")}${S.passed ? "" : `<li class="current">${p.task}</li>`}</ol>
+${!S.passed && S.part < parts.length - 1 ? `<p class="small muted">${parts.length - S.part - 1} more part${parts.length - S.part - 1 === 1 ? "" : "s"} after this one. Keep your code: each part builds on the last.</p>` : ""}`
+        : item.kind === "project" ? "" : `<div class="brief"><strong>Challenge</strong><p style="margin:6px 0 0">${p.task}</p></div>`}
+${parts.length === 1 && item.kind === "project" ? `<div class="brief"><p style="margin:0">${p.task || ""}</p></div>` : ""}
 <p class="small muted">Write your code in <code>main.py</code>, press <strong>Run</strong> to see the output, then <strong>Check</strong> to run the tests.</p>
 ${hintsOn() ? hs.map((h) => `<div class="callout" style="margin:8px 0"><p style="margin:0">${esc(h)}</p></div>`).join("") : ""}
 ${hintToggle()}
-<div class="row">${hintsOn() && S.hintN < item.hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${item.hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
-${hintsOn() && S.answer ? `<div class="example">${esc(item.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
+<div class="row">${hintsOn() && S.hintN < hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
+${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
 <div id="doneBox"></div><div id="ai"></div>`;
       const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; ctx.paintChallenge(); });
       const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; ctx.paintChallenge(); });
-      const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { ta.value = S.code = item.answer; paintGutter(); });
-      $("[data-act=reset]", pane).addEventListener("click", () => { ta.value = S.code = item.starter; S.results = null; paintGutter(); paintTests(); });
+      const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { showMain(); ta.value = S.code = p.answer; paintGutter(); });
+      $("[data-act=reset]", pane).addEventListener("click", () => { showMain(); ta.value = S.code = item.starter; S.part = 0; S.passed = false; S.results = null; paintGutter(); paintTests(); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);
       if (S.passed) finish($("#doneBox", pane));
-      HTC.aiBox($("#ai", pane), () => "Course: Python for complete beginners. Lesson: " + item.title + ". Task: " + stripTags(item.task || item.brief) + "\nLearner's code:\n" + S.code + (S.results && S.results.results ? "\nFailing tests: " + S.results.results.filter((t) => !t.ok).map((t) => t.msg).join("; ") : "") + "\nGive a hint, never the full answer.");
+      HTC.aiBox($("#ai", pane), () => "Course: Python for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags(p.task || item.brief) + "\nLearner's code:\n" + S.code + (S.results && S.results.results ? "\nFailing tests: " + S.results.results.filter((t) => !t.ok).map((t) => t.msg).join("; ") : "") + "\nGive a hint, never the full answer.");
     };
   }
 

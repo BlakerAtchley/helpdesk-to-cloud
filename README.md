@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 4 (version 0.4.1; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 5 (version 0.5.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python and Cisco CCNA are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -14,9 +14,9 @@ Built by a career changer, for anyone breaking into tech who wants practice that
   - Talk to users in chat. Verify identity with employee ID, manager and a one-time code sent to their phone. Temporary passwords are generated and sent for you.
   - Classify with two plain questions (how many people? can they work?) instead of memorizing a matrix.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
-- **Learn Linux, Python and Cisco CCNA from zero**, on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
-  - **Linux** (2 units, 13 items): from "what is a terminal?" to investigating a brute-force alert with pipes and permissions.
-  - **Python** (2 units, 13 items): from `print()` to a disk-space alert script. Real Python in the browser, with Run, Check and numbered tests.
+- **Learn Linux, Python and Cisco CCNA from zero**, on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
+  - **Linux** (8 units, 49 items): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
+  - **Python** (8 units, 46 items): from `print()` to automation scripts: text, files and CSV, error handling, dates and IP addresses, JSON, a password policy checker and a user onboarding tool. Real Python in the browser, with Run, Check, numbered tests and lessons broken into small parts.
   - **Cisco CCNA** (5 units, 27 items): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
 - **Master the stage**: 20 passed tickets, an 85 average, every category covered, and 80% on a knowledge check.
 

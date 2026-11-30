@@ -34,12 +34,14 @@ js/
     tickets.js        24 ticket templates, the fake company generator, and grading
     quiz.js           Help Desk knowledge check
     subnet.js         IPv4 math, subnetting question generator, worked solutions
-    course-linux.js   Linux course
-    course-python.js  Python course
+    course-linux.js   Linux course, units 1-2
+    course-linux-2.js Linux course, units 3-8
+    course-python.js  Python course, units 1-2
+    course-python-2.js Python course, units 3-8
     course-ccna.js    Cisco CCNA course
   sim/
     terminal.js       the shared terminal window used by every simulator
-    linux.js          Bash with an in-memory filesystem, pipes and permissions
+    linux.js          An Ubuntu server: files with owners, users and sudo, services, apt, network, ufw, scripts, tar, cron
     ios.js            Cisco IOS router: modes, interfaces, subinterfaces, static routes, SSH
     switch.js         Cisco Catalyst switch: VLANs, access ports, trunks, MAC table
     netlab.js         CCNA network labs: diagram, consoles, PCs, Layer 2/3 forwarding
@@ -97,7 +99,10 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 - `kind: "project"` items use `brief` instead of `learn`. `kind: "recap"` items have `questions`. `kind: "drill"` items have a `drill` (see below).
 - Step-by-step hints and solutions only show when the learner turns on hints (`HTC.settings.stepHints`).
 - After every command, `learn.js` runs the current step's `check(sim, last)`. `last` is `{ cmd, out }` for the command just entered. When it returns true, the step ticks off.
-- Python items use `task`, `starter`, `tests`, `hints` and `answer` instead of `steps`. `tests` is Python code run after the learner's code; it can read `__out__` (what was printed) and `__src__` (their code).
+- The challenge shows finished steps and the current one only. A step can add `why` (a short note shown under the current step) and `file: { path, content, root }` for steps done in the nano editor; with hints on, a button fills the editor for you.
+- Linux checks can read the server's state: `sim.users`, `sim.groupIds`, `sim.services`, `sim.procs`, `sim.pkgs`, `sim.fw`, `sim.crontab`, `sim.vars`, plus files through `HTC.sim.linux.stat()`. `setup` helpers in `course-linux-2.js` add you to sudo, install packages or start a rogue process.
+- Python items use `starter` and either one task (`task`, `tests`, `hints`, `answer`) or `parts`: a list of those, done one at a time in the same `main.py`. Each part's `answer` is the whole program so far. `tests` is Python code run after the learner's code; it can read `__out__` (what was printed) and `__src__` (their code). Each top-level `assert` is one numbered test.
+- `files: { "auth.log": "..." }` are written to Python's working folder before every run (which starts empty), and appear as read-only tabs.
 
 ### Adding a lesson
 
