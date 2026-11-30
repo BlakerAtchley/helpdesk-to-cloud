@@ -13,6 +13,7 @@
   const file = (content, mode, owner, group) => ({ type: "file", mode: mode || "rw-r--r--", owner, group, content: content || "" });
   const C = { dir: "\x1b[1;34m", exe: "\x1b[1;32m", red: "\x1b[1;31m", off: "\x1b[0m" };
   const HOME = "/home/student";
+  const MAC_HOME = "/Users/student";
 
   const AUTH_LOG = [
     "Nov 28 06:12:04 web01 sshd[2211]: Accepted publickey for student from 10.40.12.8 port 51122",
@@ -27,6 +28,12 @@
     "Nov 28 08:30:02 web01 sshd[2588]: Failed password for jlee from 10.40.12.31 port 50388",
   ].join("\n") + "\n";
 
+  /** Fill in owner and group for nodes that don't set them: home folders belong to student. */
+  function ownTree(node, path) {
+    if (!node.owner) node.owner = path.startsWith(HOME) || path.startsWith(MAC_HOME) ? "student" : "root";
+    if (!node.group) node.group = path.startsWith(HOME) ? "student" : path.startsWith(MAC_HOME) ? "staff" : node.owner === "root" ? (path.startsWith("/Applications") || path.startsWith("/opt") ? "admin" : "wheel") : node.owner;
+    if (node.type === "dir") Object.entries(node.children).forEach(([k, c]) => ownTree(c, (path === "/" ? "" : path) + "/" + k));
+  }
   function freshFs() {
     const fs = dir({
       home: dir({
@@ -61,12 +68,7 @@
       usr: dir({ bin: dir({}) }),
       tmp: dir({}, "rwxrwxrwt"),
     });
-    const own = (node, path) => {
-      if (!node.owner) node.owner = path.startsWith(HOME) ? "student" : "root";
-      if (!node.group) node.group = path.startsWith(HOME) ? "student" : node.owner;
-      if (node.type === "dir") Object.entries(node.children).forEach(([k, c]) => own(c, (path === "/" ? "" : path) + "/" + k));
-    };
-    own(fs, "/");
+    ownTree(fs, "/");
     return fs;
   }
 
@@ -87,8 +89,14 @@
   const DNS = { "google.com": "142.250.190.78", "www.google.com": "142.250.190.78", "ubuntu.com": "185.125.190.20", "dc01.corp.local": "10.0.0.10", "intranet.corp.local": "10.0.8.40", "db01.corp.local": "10.40.12.21", "github.com": "140.82.112.4", "microsoft.com": "20.70.246.20" };
   const MY_IP = "10.40.12.20";
 
-  function create() {
+  function create(opts) {
+    opts = opts || {};
+    if (opts.profile === "mac" && HTC.sim.macos) return HTC.sim.macos.create(baseState);
+    return baseState();
+  }
+  function baseState() {
     const s = {
+      profile: "ubuntu", home: HOME, aliases: {}, clipboard: "",
       fs: freshFs(), cwd: HOME, user: "student", host: "web01", lastRead: null, history: [], last: null, vars: {}, status: 0,
       users: {
         root: { uid: 0, home: "/root", shell: "/bin/bash", groups: ["root"], pw: true },
@@ -122,7 +130,7 @@
 
   // ---------- paths and files ----------
   function norm(s, p) {
-    const home = s.rootShell ? "/root" : HOME;
+    const home = s.rootShell ? (s.profile === "mac" ? "/var/root" : "/root") : s.home;
     if (!p || p === "~") return home;
     if (p.startsWith("~/")) p = home + "/" + p.slice(2);
     const parts = (p.startsWith("/") ? p : s.cwd + "/" + p).split("/");
@@ -174,6 +182,7 @@
 
   /** Keep /etc/passwd, /etc/group and /etc/shadow in step with the account database. */
   function syncAccounts(s) {
+    if (s.profile === "mac") return;
     const etc = stat(s, "/etc");
     const us = Object.entries(s.users);
     etc.children.passwd.content = us.map(([n, u]) => [n, "x", u.uid, s.groupIds[u.groups[0]] || u.uid, "", u.home, u.shell].join(":")).join("\n") + "\n";
@@ -183,13 +192,21 @@
   }
 
   // ---------- parsing helpers ----------
-  function words(line) {
+  /** Split a command line into words like a shell: quotes group text and can sit mid-word (ll='ls -l'). */
+  function wordsQ(line) {
     const out = [];
-    const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
-    let m;
-    while ((m = re.exec(line))) out.push(m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]);
+    let cur = "", q = null, any = false, quoted = false;
+    for (const c of String(line)) {
+      if (q) { if (c === q) q = null; else cur += c; continue; }
+      if (c === '"' || c === "'") { q = c; any = true; quoted = true; continue; }
+      if (/\s/.test(c)) { if (any) out.push({ t: cur, q: quoted }); cur = ""; any = false; quoted = false; continue; }
+      cur += c; any = true;
+    }
+    if (any) out.push({ t: cur, q: quoted });
     return out;
   }
+  const words = (line) => wordsQ(line).map((w) => w.t);
+
   /** Split on a character outside quotes (used for | and ;). */
   function splitOutside(line, ch) {
     const out = [];
@@ -236,7 +253,7 @@
       let m = rest.match(/^\{(\w+)\}/) || rest.match(/^([A-Za-z_]\w*|[0-9#@?])/);
       if (!m) { out += c; continue; }
       const name = m[1];
-      const env = Object.assign({ HOME: s.rootShell ? "/root" : HOME, USER: who(s), PWD: s.cwd, HOSTNAME: s.host, SHELL: "/bin/bash", "?": String(s.status) }, s.vars, vars || {});
+      const env = Object.assign({ HOME: s.rootShell ? "/root" : s.home, USER: who(s), PWD: s.cwd, HOSTNAME: s.host, SHELL: s.profile === "mac" ? "/bin/zsh" : "/bin/bash", PATH: s.profile === "mac" ? "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" : "/usr/local/bin:/usr/bin:/bin", "?": String(s.status) }, s.vars, vars || {});
       out += env[name] != null ? env[name] : "";
       i += m[0].length;
     }
@@ -304,6 +321,46 @@
     return out.sort((a, b) => a.port - b.port);
   }
 
+  // ---------- extensions, profiles, globs ----------
+  const EXT = {};
+  /** Other simulators add commands here: register("git", { run(s, args, api), man, profiles, which }). */
+  const register = (name, def) => {
+    const prev = EXT[name];
+    // the same command can mean different things per profile (az on Ubuntu vs az from Homebrew)
+    if (prev && prev.profiles && def.profiles && !prev.profiles.some((p) => def.profiles.includes(p))) {
+      const pick = (s) => (def.profiles.includes(s.profile) ? def : prev);
+      EXT[name] = { profiles: prev.profiles.concat(def.profiles), man: def.man || prev.man, run: (s, a, x) => pick(s).run(s, a, x), which: (s) => (pick(s).which ? pick(s).which(s) : "/usr/bin/" + name) };
+    } else EXT[name] = def;
+  };
+  /** Other simulators can answer curl for addresses they own (cluster nodes, load balancers). */
+  const HTTP_HOOKS = [];
+  const httpHook = (fn) => HTTP_HOOKS.push(fn);
+  const MAC_MISSING = ["apt", "apt-get", "dpkg", "systemctl", "journalctl", "ufw", "ip", "ss", "useradd", "usermod", "userdel", "groupadd", "adduser", "free", "netstat"];
+  const MAC_HINT = { apt: "macOS uses Homebrew: brew install NAME", "apt-get": "macOS uses Homebrew: brew install NAME", systemctl: "macOS uses launchctl and brew services", ip: "On a Mac use ifconfig or ipconfig getifaddr en0", ss: "On a Mac use lsof -i -P or netstat -an", free: "On a Mac use top -l 1 | head or vm_stat", ufw: "The macOS firewall is in System Settings > Network > Firewall", useradd: "On a Mac use System Settings > Users & Groups, or sysadminctl" };
+  const sudoGroup = (s) => (s.profile === "mac" ? "admin" : "sudo");
+  const commandsFor = (s) => {
+    const base = COMMANDS.filter((c) => !(s.profile === "mac" && MAC_MISSING.includes(c)));
+    const ext = Object.keys(EXT).filter((k) => !EXT[k].profiles || EXT[k].profiles.includes(s.profile));
+    return Array.from(new Set(base.concat(ext, ["alias", "source", "export"]))).sort();
+  };
+  /** Expand unquoted * and ? in arguments against the folder, like the shell does. */
+  function globArgs(s, seg, argv) {
+    if (!/[*?]/.test(seg)) return argv;
+    const quoted = new Set(wordsQ(seg).filter((w) => w.q).map((w) => w.t));
+    const out = [argv[0]];
+    for (const a of argv.slice(1)) {
+      if (!/[*?]/.test(a) || quoted.has(a) || a.startsWith("-") || /^[\[{]/.test(a)) { out.push(a); continue; }
+      const slash = a.lastIndexOf("/");
+      const dirPart = slash >= 0 ? a.slice(0, slash + 1) : "";
+      const pat = a.slice(slash + 1);
+      const d = stat(s, norm(s, dirPart || "."));
+      const rx = new RegExp("^" + pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
+      const hits = d && d.type === "dir" ? Object.keys(d.children).filter((k) => rx.test(k) && (pat.startsWith(".") || !k.startsWith("."))).sort().map((k) => dirPart + k) : [];
+      if (hits.length) out.push(...hits); else out.push(a);
+    }
+    return out;
+  }
+
   // ---------- one simple command ----------
   function exec(s, argv, stdin, ctx) {
     let [cmd, ...args] = argv;
@@ -323,10 +380,35 @@
     };
     const input = (name) => (name ? readFile(name) : stdin != null ? { text: stdin } : err(cmd + ": missing file operand"));
 
+    // commands added by other simulators (git, docker, kubectl, brew...)
+    const ext = EXT[cmd];
+    if (ext && (!ext.profiles || ext.profiles.includes(s.profile))) {
+      return ext.run(s, args, { flags, ops, has, err, ok, ctx, root, stdin, readFile, input, cmd });
+    }
+    if (s.profile === "mac" && MAC_MISSING.includes(cmd)) return err("zsh: command not found: " + cmd + (MAC_HINT[cmd] ? "\n\x1b[2m(" + MAC_HINT[cmd] + ")\x1b[0m" : ""), 127);
+
     switch (cmd) {
       case undefined: return "";
-      case "help": return "Commands in this lab:\n" + COMMANDS.filter((c) => !["help", "test"].includes(c)).join("  ") + "\nType  man COMMAND  to learn about one, e.g. man systemctl";
-      case "man": return ops[0] ? (MAN[ops[0]] || "No manual entry for " + ops[0]) : "What manual page do you want? Try: man ls";
+      case "help": return "Commands in this lab:\n" + commandsFor(s).filter((c) => !["help", "test"].includes(c)).join("  ") + "\nType  man COMMAND  to learn about one, e.g. man " + (s.profile === "mac" ? "brew" : "systemctl");
+      case "man": return ops[0] ? ((EXT[ops[0]] && EXT[ops[0]].man) || MAN[ops[0]] || "No manual entry for " + ops[0]) : "What manual page do you want? Try: man ls";
+      case "alias": {
+        if (!args.length) return Object.entries(s.aliases).map(([k, v]) => k + "='" + v + "'").join("\n");
+        for (const a of args) { const m = a.match(/^([\w.-]+)=(.*)$/); if (!m) return s.aliases[a] ? a + "='" + s.aliases[a] + "'" : err("alias: " + a + ": not found"); s.aliases[m[1]] = m[2]; }
+        return "";
+      }
+      case "unalias": ops.forEach((a) => delete s.aliases[a]); return "";
+      case "export": {
+        for (const a of args) { const m = a.match(/^([A-Za-z_]\w*)=(.*)$/); if (m) s.vars[m[1]] = m[2]; }
+        return "";
+      }
+      case "source":
+      case ".": {
+        const r = readFile(ops[0] || "");
+        if (r.err) return r;
+        const outs = [];
+        toLines(r.text).forEach((l) => { const t = l.trim(); if (!t || t.startsWith("#")) return; const x = runLine(s, t, null, { quiet: true }); const tx = x && typeof x === "object" ? x.err || x.text : x; if (tx) outs.push(plain(tx)); });
+        return outs.join("\n");
+      }
       case "pwd": return s.cwd;
       case "whoami": return who(s, ctx);
       case "hostname": return has("I") ? MY_IP : s.host;
@@ -334,7 +416,7 @@
       case "date": return ops[0] && ops[0].startsWith("+") ? fmtDate(ops[0].slice(1)) : new Date().toString().replace(/\s\(.+\)$/, "");
       case "clear": return { clear: true };
       case "history": return s.history.map((h, i) => String(i + 1).padStart(5) + "  " + h).join("\n");
-      case "env": return Object.entries(Object.assign({ HOME: HOME, USER: who(s, ctx), SHELL: "/bin/bash", PATH: "/usr/local/bin:/usr/bin:/bin" }, s.vars)).map(([k, v]) => k + "=" + v).join("\n");
+      case "env": return Object.entries(Object.assign({ HOME: s.home, USER: who(s, ctx), SHELL: s.profile === "mac" ? "/bin/zsh" : "/bin/bash", PATH: s.profile === "mac" ? "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" : "/usr/local/bin:/usr/bin:/bin" }, s.vars)).map(([k, v]) => k + "=" + v).join("\n");
       case "true": return ok("");
       case "false": return ok("", 1);
       case "sleep": return "";
@@ -474,6 +556,12 @@
       case "cp":
       case "mv": {
         if (ops.length < 2) return err(cmd + ": missing destination file operand after '" + (ops[0] || "") + "'");
+        if (ops.length > 2) {
+          const dest = ops[ops.length - 1], dn = stat(s, norm(s, dest));
+          if (!dn || dn.type !== "dir") return err(cmd + ": target '" + dest + "' is not a directory");
+          for (const src of ops.slice(0, -1)) { const r = exec(s, [cmd].concat(flags, [src, dest]), null, ctx); if (r && r.err) return r; }
+          return "";
+        }
         const src = norm(s, ops[0]);
         let dst = norm(s, ops[1]);
         const n = stat(s, src);
@@ -714,6 +802,8 @@
       case "which": {
         const bins = { nginx: "/usr/sbin/nginx", htop: "/usr/bin/htop", tree: "/usr/bin/tree", git: "/usr/bin/git", curl: "/usr/bin/curl", ufw: "/usr/sbin/ufw", telnet: "/usr/bin/telnet", python3: "/usr/bin/python3", vsftpd: "/usr/sbin/vsftpd" };
         const n = ops[0];
+        if (EXT[n] && (!EXT[n].profiles || EXT[n].profiles.includes(s.profile))) return EXT[n].which ? EXT[n].which(s) || ok("", 1) : "/usr/bin/" + n;
+        if (s.profile === "mac") return s.pkgs[n] ? "/opt/homebrew/bin/" + n : COMMANDS.includes(n) && !MAC_MISSING.includes(n) ? "/usr/bin/" + n : ok("", 1);
         if (COMMANDS.includes(n) && !CATALOG[n]) return "/usr/bin/" + n;
         return s.pkgs[n] && bins[n] ? bins[n] : ok("", 1);
       }
@@ -780,9 +870,12 @@
         if (ip === "127.0.0.1" || ip === "127.0.1.1" || ip === MY_IP) {
           const l = listening(s).find((x) => x.port === port);
           if (!l) return err("curl: (7) Failed to connect to " + host + " port " + port + " after 0 ms: Couldn't connect to server", 7);
+          if (l.proc.http != null) { const body = typeof l.proc.http === "function" ? l.proc.http(s) : l.proc.http; return has("I") ? "HTTP/1.1 200 OK\nServer: " + (l.proc.server || "nginx") + "\nContent-Type: text/html" : String(body).replace(/\n$/, ""); }
           if (l.proc.svc === "nginx") return has("I") ? "HTTP/1.1 200 OK\nServer: nginx/1.24.0 (Ubuntu)\nContent-Type: text/html" : (stat(s, "/var/www/html/index.html") || stat(s, "/var/www/html/index.nginx-debian.html")).content.replace(/\n$/, "");
           return has("I") ? "HTTP/1.0 200 OK\nServer: SimpleHTTP/0.6 Python/3.12.3" : "<html><body><h1>Directory listing for /</h1></body></html>";
         }
+        for (const hook of HTTP_HOOKS) { const body = hook(s, host, port, ip); if (body != null) return typeof body === "object" ? body : has("I") ? "HTTP/1.1 200 OK\nContent-Type: text/html" : String(body).replace(/\n$/, ""); }
+        if (/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip)) return err("curl: (7) Failed to connect to " + host + " port " + port + " after 3 ms: Couldn't connect to server", 7);
         return has("I") ? "HTTP/2 200\ncontent-type: text/html; charset=UTF-8" : "<!doctype html><html><head><title>" + host + "</title></head>...</html>";
       }
       case "ufw": {
@@ -908,9 +1001,9 @@
       case "[": return ok("", testExpr(s, cmd === "[" ? args.slice(0, -1) : args, ctx) ? 0 : 1);
       // ----- sudo and root -----
       case "su": return err("su: Authentication failure (the root account has no password on Ubuntu; use sudo -i)");
-      case "exit": if (s.rootShell) { s.rootShell = false; s.cwd = HOME; return "logout"; } return "\x1b[2m(This would log you out. The lab keeps you signed in.)\x1b[0m";
+      case "exit": if (s.rootShell) { s.rootShell = false; s.cwd = s.home; return "logout"; } return "\x1b[2m(This would log you out. The lab keeps you signed in.)\x1b[0m";
       default:
-        if (cmd && cmd.startsWith("./")) {
+        if (cmd && (cmd.startsWith("./") || cmd.startsWith("~/"))) {
           const p = norm(s, cmd), n = stat(s, p);
           if (!n) return err("bash: " + cmd + ": No such file or directory", 127);
           if (!can(s, n, "x", ctx) || !n.mode.includes("x")) return err("bash: " + cmd + ": Permission denied (make it runnable: chmod +x " + cmd.slice(2) + ")", 126);
@@ -1076,12 +1169,12 @@
     // sudo
     let sudoNote = "";
     if (/^sudo(\s|$)/.test(line)) {
-      if (!inGroup(s, s.user, "sudo") && !s.rootShell) return { err: "[sudo] password for " + s.user + ": \n" + s.user + " is not in the sudoers file.", status: 1 };
+      if (!inGroup(s, s.user, sudoGroup(s)) && !s.rootShell) return { err: (s.profile === "mac" ? "Password:\n" : "[sudo] password for " + s.user + ": \n") + s.user + " is not in the sudoers file.", status: 1 };
       const rest = line.replace(/^sudo\s*/, "");
       if (!rest) return { err: "usage: sudo COMMAND", status: 1 };
       if (rest === "-l") return "User " + s.user + " may run the following commands on web01:\n    (ALL : ALL) ALL";
       if (rest === "-i" || rest === "su" || rest === "su -" || rest === "-s") { s.rootShell = true; s.cwd = "/root"; return s.sudoUsed ? "" : (s.sudoUsed = true, "[sudo] password for " + s.user + ": "); }
-      if (!s.sudoUsed && !opt.quiet) { sudoNote = "[sudo] password for " + s.user + ": \x1b[2m(accepted: this lab fills it in)\x1b[0m\n"; s.sudoUsed = true; }
+      if (!s.sudoUsed && !opt.quiet) { sudoNote = (s.profile === "mac" ? "Password:" : "[sudo] password for " + s.user + ":") + " \x1b[2m(accepted: this lab fills it in)\x1b[0m\n"; s.sudoUsed = true; }
       line = rest;
       ctx = { root: true };
     }
@@ -1107,7 +1200,9 @@
       const seg = segs[i].replace(/\s+2>\s*\/dev\/null\s*$/, "").replace(/\s+2>&1\s*$/, "");
       let sctx = ctx;
       let argv = words(seg);
-      if (argv[0] === "sudo" && inGroup(s, s.user, "sudo")) { argv = argv.slice(1); sctx = { root: true }; }
+      if (argv[0] === "sudo" && inGroup(s, s.user, sudoGroup(s))) { argv = argv.slice(1); sctx = { root: true }; }
+      if (argv[0] && s.aliases[argv[0]] && !opt.noAlias) argv = words(s.aliases[argv[0]]).concat(argv.slice(1));
+      argv = globArgs(s, seg, argv);
       const r = exec(s, argv, i === 0 ? null : out == null ? "" : plain(typeof out === "object" ? out.text || "" : out), sctx);
       if (r && r.err) return Object.assign({}, r, { err: sudoNote + r.err });
       if (r && r.clear) return r;
@@ -1146,7 +1241,7 @@
     const ed = s.edit || {};
     if (path === "crontab") { const v = checkCron(content); if (v) return { err: v }; s.crontab = content; s.edit = null; return { ok: "crontab: installing new crontab" }; }
     const e = writeFile(s, path, content.endsWith("\n") || !content ? content : content + "\n", ed.root ? { root: true } : null);
-    if (e) return { err: "[ Error writing " + path + ": Permission denied ]" + (ed.root ? "" : " (open it with sudo nano)") };
+    if (e) return /No such file/.test(e) ? { err: "[ Error writing " + path + ": No such file or directory ] (make the folder first with mkdir)" } : { err: "[ Error writing " + path + ": Permission denied ]" + (ed.root ? "" : " (open it with sudo nano)") };
     s.edit = null;
     return { ok: "[ Wrote " + toLines(content).length + " lines ]" };
   }
@@ -1155,7 +1250,7 @@
   function complete(s, line) {
     const parts = line.split(/\s+/);
     const word = parts[parts.length - 1];
-    if (parts.length === 1 || (parts.length === 2 && parts[0] === "sudo")) return COMMANDS.filter((c) => c.startsWith(word));
+    if (parts.length === 1 || (parts.length === 2 && parts[0] === "sudo")) return commandsFor(s).filter((c) => c.startsWith(word));
     if (parts[0] === "systemctl" && parts.length === 2) return ["status", "start", "stop", "restart", "enable", "disable", "is-active"].filter((c) => c.startsWith(word));
     if ((parts[0] === "systemctl" || parts[1] === "systemctl") && parts.length >= 3) return Object.keys(s.services).filter((c) => c.startsWith(word));
     const slash = word.lastIndexOf("/");
@@ -1166,19 +1261,23 @@
     return Object.keys(d.children).filter((k) => k.startsWith(frag) && (frag.startsWith(".") || !k.startsWith("."))).map((k) => base + k + (d.children[k].type === "dir" ? "/" : ""));
   }
 
-  const shortCwd = (s) => (s.rootShell ? s.cwd.replace(/^\/root/, "~") : s.cwd.startsWith(HOME) ? "~" + s.cwd.slice(HOME.length) : s.cwd);
-  const prompt = (s) => s.rootShell ? "\x1b[1;31mroot@" + s.host + "\x1b[0m:\x1b[1;34m" + shortCwd(s) + "\x1b[0m# " : "\x1b[1;32m" + s.user + "@" + s.host + "\x1b[0m:\x1b[1;34m" + shortCwd(s) + "\x1b[0m$ ";
+  const shortCwd = (s) => (s.rootShell ? s.cwd.replace(/^\/(var\/)?root/, "~") : s.cwd.startsWith(s.home) ? "~" + s.cwd.slice(s.home.length) : s.cwd);
+  const prompt = (s) => s.profile === "mac" ? (s.rootShell ? "\x1b[1;31mroot@" + s.host + "\x1b[0m " + shortCwd(s) + " # " : s.user + "@" + s.host + " \x1b[1;34m" + (s.cwd === s.home ? "~" : shortCwd(s).split("/").pop() || "/") + "\x1b[0m % ") : s.rootShell ? "\x1b[1;31mroot@" + s.host + "\x1b[0m:\x1b[1;34m" + shortCwd(s) + "\x1b[0m# " : "\x1b[1;32m" + s.user + "@" + s.host + "\x1b[0m:\x1b[1;34m" + shortCwd(s) + "\x1b[0m$ ";
   const title = (s) => (s.rootShell ? "root" : s.user) + "@" + s.host + ": " + shortCwd(s);
-  const banner = "Welcome to Ubuntu 24.04 LTS (GNU/Linux 6.8.0-45-generic x86_64)\n\n  This is a practice server. Nothing you do here can break anything.\n  Type \x1b[1mhelp\x1b[0m to see the commands, or \x1b[1mman ls\x1b[0m to read about one.\n\nLast login: Sat Nov 29 08:58:10 2026 from 10.40.12.8";
+  const ubuntuBanner = "Welcome to Ubuntu 24.04 LTS (GNU/Linux 6.8.0-45-generic x86_64)\n\n  This is a practice server. Nothing you do here can break anything.\n  Type \x1b[1mhelp\x1b[0m to see the commands, or \x1b[1mman ls\x1b[0m to read about one.\n\nLast login: Sat Nov 29 08:58:10 2026 from 10.40.12.8";
 
   /** Lesson setup helpers. */
   const grantSudo = (s) => { if (!s.users.student.groups.includes("sudo")) s.users.student.groups.push("sudo"); syncAccounts(s); };
   function addProc(s, p) { const proc = Object.assign({ pid: s.nextPid++, cpu: 0.1, mem: 0.2 }, p); s.procs.push(proc); return proc; }
   function install(s, pkg) { grantSudo(s); s.aptUpdated = true; const was = s.sudoUsed; runLine(s, "sudo apt install " + pkg, null, { quiet: true }); s.sudoUsed = was; }
   function put(s, path, content, mode, owner) {
-    const p = norm(s, path); const { parent, name } = parentOf(s, p);
+    const p = norm(s, path);
+    const segs = p.split("/").filter(Boolean); let cur = "";
+    for (const d of segs.slice(0, -1)) { cur += "/" + d; if (!stat(s, cur)) { const pp = parentOf(s, cur); pp.parent.children[pp.name] = dir({}, "rwxr-xr-x", owner || "student", s.profile === "mac" ? "staff" : owner || "student"); } }
+    const { parent, name } = parentOf(s, p);
     parent.children[name] = file(content, mode || "rw-r--r--", owner || "student", owner && owner !== "student" ? owner : "student");
   }
 
-  HTC.sim.linux = { create, run, stat, prompt, title, complete, banner, octal, saveEdit, grantSudo, addProc, install, put, syncAccounts, norm };
+  const banner = (s) => (s && s.profile === "mac" && HTC.sim.macos ? HTC.sim.macos.banner : ubuntuBanner);
+  HTC.sim.linux = { create, run, stat, prompt, title, complete, banner, octal, saveEdit, grantSudo, addProc, install, put, syncAccounts, norm, register, httpHook, EXT, runLine, ownTree, writeFile, parentOf, dir, file, can, who, toLines, plain, words, walk, listening, fmtDate, svcStart, svcStop, lpad, pad, human, sizeOf };
 })(window.HTC);

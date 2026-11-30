@@ -1,4 +1,4 @@
-// Courses (routes #linux, #python, #ccna), laid out like a code-practice app:
+// Courses (routes #linux, #python, #ccna, #git, #macos, #windows, #docker, #kubernetes), laid out like a code-practice app:
 //  - Journey: each unit is a winding path of hexagon lessons (done, current, locked),
 //    with XP and a day streak at the top.
 //  - Lesson: instructions on the left (Lesson tab, then Challenge tab), the practice
@@ -9,7 +9,8 @@
   "use strict";
   const { esc, $, $$ } = HTC;
   const SESS = (HTC.learnSession = HTC.learnSession || {});
-  const XP = { lesson: 10, project: 25, recap: 5 };
+  const XP = { lesson: 10, project: 25, recap: 5, capstone: 50 };
+  const xpFor = (item) => (item.capstone ? XP.capstone : item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson);
 
   const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
   const isDone = (track, id) => !!(HTC.state.tracks[track] || {})[id];
@@ -23,7 +24,7 @@
     HTC.state.tracks[track] = HTC.state.tracks[track] || {};
     if (HTC.state.tracks[track][item.id]) return 0;
     HTC.state.tracks[track][item.id] = { date: new Date().toISOString() };
-    const xp = item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson;
+    const xp = xpFor(item);
     HTC.award(xp);
     return xp;
   }
@@ -56,7 +57,7 @@
     const info = HTC.data.trackInfo[track];
     const front = frontier(track, items);
     const doneN = items.filter((i) => isDone(track, i.id)).length;
-    const glyph = (it, i) => it.kind === "project" ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+    const glyph = (it, i) => it.capstone ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' : it.kind === "project" ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
       : it.kind === "recap" ? "?" : String(items.filter((x, j) => j <= i && (x.kind === "lesson" || x.kind === "drill")).length);
     main.innerHTML = `
 <div class="pagehead"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(info.blurb)}</p><p class="small muted" style="margin:0">Supports: ${esc(info.cert)}</p></div>
@@ -79,12 +80,12 @@ ${c.examMap ? examMapHtml(c, track) : ""}
     ${its.map((x, k) => {
       const gi = items.indexOf(x);
       const st = isDone(track, x.id) ? "done" : gi === front ? "current" : gi < front ? "done" : "locked";
-      return `<button class="hex-node ${st} k-${x.kind}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
-        <span class="hex">${st === "done" ? "✓" : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^Project: /, ""))}</span></button>`;
+      return `<button class="hex-node ${st} k-${x.kind}${x.capstone ? " k-capstone" : ""}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
+        <span class="hex">${st === "done" ? "✓" : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^(Project|Capstone): /, ""))}</span></button>`;
     }).join("")}
   </div></section>`;
     }).join("")}</div>
-<p class="small muted">Finish a lesson to unlock the next one. Lessons earn ${XP.lesson} XP, recaps ${XP.recap} XP per question, projects ${XP.project} XP. Finish something every day to grow your streak.</p>`;
+<p class="small muted">Finish a lesson to unlock the next one. Lessons earn ${XP.lesson} XP, recaps ${XP.recap} XP per question, projects ${XP.project} XP, capstones ${XP.capstone} XP. Finish something every day to grow your streak.</p>`;
     $$("[data-open]", main).forEach((b) => b.addEventListener("click", () => { open(track, b.dataset.open); render(main, track); main.focus(); window.scrollTo(0, 0); }));
   }
 
@@ -103,7 +104,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
     const next = items[idx + 1];
     const isProj = item.kind === "project";
     const steps = item.steps || [];
-    const reward = item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson;
+    const reward = xpFor(item);
     main.innerHTML = `
 <div class="lessonbar">
   <button class="btn small ghost" data-act="map">← Journey</button>
@@ -139,7 +140,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
   </section>
   <section class="wpanel" id="work"></section>
 </div>`;
-    const ctx = { track, item, S, steps, body, finish, paintSeg, next, goNext };
+    const ctx = { track, item, S, steps, body, finish, paintSeg, next, goNext, course: c };
     const pane = $("#lpane", body);
     const showTab = () => {
       $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
@@ -282,7 +283,7 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
         S.sim = main.state;
         if (item.setup) item.setup(S.sim, S.lab);
       } else {
-        S.sim = HTC.sim.linux.create();
+        S.sim = (simName === "powershell" ? HTC.sim.ps : HTC.sim.linux).create(ctx.course && ctx.course.profile ? { profile: ctx.course.profile } : undefined);
         if (item.setup) item.setup(S.sim);
       }
       S.step = 0; S.hints = {}; S.answers = {};
@@ -295,6 +296,7 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
         let ok = false;
         try { ok = steps[S.step].check(S.sim, last(), S.lab); } catch (e) { ok = false; }
         if (!ok) break;
+        if (steps[S.step].after) { try { steps[S.step].after(S.sim, S.lab); } catch (e) { /* lesson hook failed: keep going */ } }
         S.step++;
       }
       if (S.step !== before) {
@@ -307,16 +309,17 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
       work.innerHTML = `<div id="lab"></div><p class="small muted" style="margin-top:8px">Click a device to open its console. <code>?</code> lists commands, <kbd>Tab</kbd> completes, short forms like <code>conf t</code> work.</p>`;
       api = HTC.netlab.mount($("#lab", work), S.lab, { onCommand: () => check() });
     } else {
-      const L = HTC.sim.linux;
+      const L = simName === "powershell" ? HTC.sim.ps : HTC.sim.linux;
+      const isPs = simName === "powershell";
       work.innerHTML = `<div id="term"></div><div id="nano"></div><p class="small muted" style="margin-top:8px"><kbd>Tab</kbd> completes names, <kbd>↑</kbd> repeats a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears. <code>help</code> lists commands.</p>`;
       /** A small nano-style editor that opens over the terminal for nano / crontab -e. */
       const openNano = (ed) => {
         S.sim.edit = ed;
         const box = $("#nano", work);
         const label = ed.path === "crontab" ? "crontab -e (your schedule)" : ed.path;
-        box.innerHTML = `<div class="nano"><div class="nano-bar"><span>GNU nano 7.2</span><span class="mono">${esc(label)}</span><span></span></div>
+        box.innerHTML = `<div class="nano${isPs ? " notepad" : ""}"><div class="nano-bar"><span>${isPs ? "Notepad" : "GNU nano 7.2"}</span><span class="mono">${esc(label)}</span><span></span></div>
 <textarea id="nanoText" spellcheck="false" aria-label="Editing ${esc(label)}">${esc(ed.content)}</textarea>
-<div class="nano-keys"><button class="btn small primary" data-nano="save">Save and exit (Ctrl+O, Ctrl+X)</button><button class="btn small ghost" data-nano="cancel">Exit without saving</button><span class="small muted" id="nanoMsg" role="status"></span></div></div>`;
+<div class="nano-keys"><button class="btn small primary" data-nano="save">${isPs ? "Save and close (Ctrl+S)" : "Save and exit (Ctrl+O, Ctrl+X)"}</button><button class="btn small ghost" data-nano="cancel">Exit without saving</button><span class="small muted" id="nanoMsg" role="status"></span></div></div>`;
         $("#term", work).hidden = true;
         const ta = $("#nanoText", box);
         ta.focus();
@@ -331,7 +334,7 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
       };
       ctx.openNano = openNano;
       api = HTC.term($("#term", work), {
-        title: () => L.title(S.sim), prompt: () => L.prompt(S.sim), banner: L.banner, size: "tall",
+        title: () => L.title(S.sim), prompt: () => L.prompt(S.sim), banner: typeof L.banner === "function" ? L.banner(S.sim) : L.banner, size: "tall",
         complete: (line) => L.complete(S.sim, line),
         onCommand: (line) => {
           const r = L.run(S.sim, line);
@@ -367,7 +370,7 @@ ${hintToggle()}
       $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; ctx.paintChallenge(); }));
       $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; ctx.paintChallenge(); }));
       $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => api.type(steps[b.dataset.type].answer)));
-      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : HTC.sim.linux.norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
+      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : (simName === "powershell" ? HTC.sim.ps : HTC.sim.linux).norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
       $("[data-act=reset]", pane).addEventListener("click", () => { S.sim = null; S.lab = null; setupShell(ctx, pane, simName); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);
       if (finished) finish($("#doneBox", pane));
@@ -511,7 +514,36 @@ ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button cl
     };
   }
 
-  ["linux", "python", "ccna"].forEach((t) => (HTC.views[t] = (main) => render(main, t)));
+  HTC.tracks = ["linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes"];
+  const GROUPS = [
+    ["Operating systems and the command line", ["linux", "windows", "macos"]],
+    ["Networking", ["ccna"]],
+    ["Automation and DevOps", ["python", "git", "docker", "kubernetes"]],
+  ];
+  /** #learn: every course on one page, with progress and where to pick up. */
+  HTC.views.learn = (main) => {
+    const card = (t) => {
+      const c = HTC.data.courses[t], info = HTC.data.trackInfo[t];
+      if (!c) return "";
+      const items = allItems(c);
+      const doneN = items.filter((x) => isDone(t, x.id)).length;
+      const next = items.find((x) => !isDone(t, x.id));
+      const caps = items.filter((x) => x.capstone).length;
+      return `<article class="course-card">
+  <div class="row spread"><h3 style="margin:0"><a href="#${t}">${esc(c.title)}</a></h3><span class="small muted">${c.units.length} units · ${items.length} items${caps ? " · capstone" : ""}</span></div>
+  <p class="small" style="margin:8px 0">${esc(info.blurb)}</p>
+  <div class="meter good"><i style="width:${Math.round((doneN / items.length) * 100)}%"></i></div>
+  <div class="row spread" style="margin-top:10px"><span class="small muted">${doneN} of ${items.length} done${next ? " · next: " + esc(next.title.replace(/^(Project|Capstone): /, "")) : " · complete"}</span>
+  <button class="btn small ${doneN ? "" : "primary"}" data-go="${t}" ${next ? `data-id="${next.id}"` : ""}>${!next ? "Review" : doneN ? "Continue" : "Start"}</button></div>
+</article>`;
+    };
+    main.innerHTML = `
+<div class="pagehead"><div><h1>Courses</h1><p class="lead">Hands-on practice for every skill on the path, each in its own simulated environment. Lessons are short and one step at a time; every unit ends with a recap and a project, and every course ends with a big capstone.</p></div><div>${statBar()}</div></div>
+<div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on), a button that can type the command or fill the editor for you, and an AI coach that gives hints rather than answers.</p></div>
+${GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
+    $$("[data-go]", main).forEach((b) => b.addEventListener("click", () => { const t = b.dataset.go; if (b.dataset.id) open(t, b.dataset.id); else SESS[t] = { view: "map" }; location.hash = "#" + t; }));
+  };
+  HTC.tracks.forEach((t) => (HTC.views[t] = (main) => render(main, t)));
   HTC.courseOpen = (track, id, phase) => open(track, id, phase);
   HTC.courseMap = (track) => { SESS[track] = { view: "map" }; };
 })(window.HTC);

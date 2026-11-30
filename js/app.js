@@ -1,14 +1,17 @@
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "linux", "python", "ccna", "procedures", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "profile", "options"];
   const main = document.getElementById("main");
 
+  const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");
+  HTC.on("saved", () => { const el = document.getElementById("saveState"); if (!el) return; el.textContent = saveText(); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); });
   HTC.renderWho = () => {
     const st = HTC.hdStats();
     document.getElementById("who").innerHTML =
       '<span class="name">' + HTC.esc(HTC.state.name || "Technician") + "</span>" +
-      '<span class="rank">' + HTC.esc(st.rank) + "</span>";
+      '<span class="rank">' + HTC.esc(st.rank) + "</span>" +
+      '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>";
   };
 
   function route() {

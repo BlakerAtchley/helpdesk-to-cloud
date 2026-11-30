@@ -24,20 +24,28 @@
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Course hints</h2>
-  <label class="row"><input type="checkbox" id="stepHints" ${HTC.settings.stepHints ? "checked" : ""}> Show step-by-step hints and solutions in Linux, Python and CCNA lessons</label>
+  <label class="row"><input type="checkbox" id="stepHints" ${HTC.settings.stepHints ? "checked" : ""}> Show step-by-step hints and solutions in every course</label>
   <p class="small muted">Off by default, so you try first. You can also switch this inside any challenge.</p>
 </section>
-<section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">Back up or move your progress</h2>
-  <p class="small muted">Progress is saved ${HTC.syncStatus === "account" ? "to your Claude account and this browser" : "in this browser"}. To move it to another browser, copy it here and paste it there.</p>
-  <textarea id="bk" style="min-height:120px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
-  <div class="row" style="margin-top:10px"><button class="btn" id="exp">Show my backup</button><button class="btn" id="copy">Copy backup</button><button class="btn" id="imp">Restore from pasted backup</button></div>
+<section class="panel" style="max-width:720px;margin-top:16px" id="data">
+  <h2 style="margin-top:0">Your progress and data</h2>
+  <p class="small">Everything saves automatically as you go: tickets and ticket records, quiz scores, every lesson, XP and your streak. It's stored ${HTC.syncStatus === "account" ? "<strong>in your Claude account</strong> (and this browser), so it follows you to other devices" : "<strong>in this browser</strong> on this device"}. Clearing your browser's site data erases it, so keep a backup file.</p>
+  <div class="row"><button class="btn primary" id="dl">Download a backup file</button><label class="btn" for="upl">Restore from a backup file</label><input type="file" id="upl" accept=".json,application/json" hidden></div>
+  <details style="margin-top:12px"><summary class="small">Or copy and paste instead</summary>
+    <textarea id="bk" style="min-height:120px;margin-top:8px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="exp">Show my backup</button><button class="btn" id="copy">Copy backup</button><button class="btn" id="imp">Restore from pasted backup</button></div>
+  </details>
   <p class="small" id="bkMsg" role="alert"></p>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">Start over</h2>
-  <p class="small muted">Erases every ticket, ticket record, quiz score and lesson. This can't be undone unless you copied a backup first.</p>
-  <div class="row"><button class="btn danger" id="reset">Erase my progress</button></div>
+  <h2 style="margin-top:0">Reset one category</h2>
+  <p class="small muted">Start a single area over without touching the rest. Each reset asks you to confirm first.</p>
+  <div class="reset-list" id="resets"></div>
+</section>
+<section class="panel" style="max-width:720px;margin-top:16px">
+  <h2 style="margin-top:0">Start over completely</h2>
+  <p class="small muted">Erases every ticket, ticket record, quiz score, lesson, XP and streak. This can't be undone unless you downloaded a backup first.</p>
+  <div class="row"><button class="btn danger" id="reset">Erase all my progress</button></div>
   <div id="confirm"></div>
 </section>`;
 
@@ -48,6 +56,42 @@
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
     $("#saveKey", main).addEventListener("click", () => { HTC.settings.aiKey = $("#key", main).value.trim(); HTC.settings.aiModel = $("#model", main).value.trim() || "claude-haiku-5-5"; HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("AI settings saved"); HTC.views.options(main); });
     $("#clearKey", main).addEventListener("click", () => { HTC.settings.aiKey = ""; HTC.saveSettings(); HTC.toast("Key removed"); HTC.views.options(main); });
+    // ---- backup files ----
+    $("#dl", main).addEventListener("click", () => {
+      try {
+        const blob = new Blob([HTC.exportProgress()], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = HTC.backupName();
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        $("#bkMsg", main).textContent = "Backup downloaded as " + HTC.backupName() + ". If nothing downloaded, use copy and paste below.";
+      } catch (e) { $("#bkMsg", main).textContent = "This browser blocked the download. Use copy and paste below instead."; }
+    });
+    $("#upl", main).addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { HTC.importProgress(String(r.result)); HTC.renderWho(); $("#bkMsg", main).textContent = "Progress restored from " + f.name + "."; } catch (err) { $("#bkMsg", main).textContent = "Couldn't restore: " + err.message; } };
+      r.readAsText(f);
+    });
+    // ---- one-category resets ----
+    const tr = HTC.state.tracks;
+    const cats = [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }]
+      .concat((HTC.tracks || []).filter((t) => HTC.data.courses[t]).map((t) => { const items = HTC.data.courses[t].units.flatMap((u) => u.items); return { id: t, name: HTC.data.courses[t].title + " course", what: items.filter((x) => tr[t] && tr[t][x.id]).length + " of " + items.length + " lessons and projects done (XP you earned stays)" }; }))
+      .concat([{ id: "xp", name: "XP and streak", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak" }, { id: "settings", name: "Settings", what: "Hint setting, AI model and chat mode (your API key stays)" }]);
+    $("#resets", main).innerHTML = cats.map((c) => `<div class="reset-row"><div><strong>${esc(c.name)}</strong><p class="small muted">${esc(c.what)}</p></div><button class="btn small" data-reset="${c.id}">Reset</button></div>`).join("");
+    main.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.armed) {
+        HTC.resetCategory(b.dataset.reset);
+        if (b.dataset.reset === "helpdesk") Object.assign(HTC.hdSession, { world: null, queue: [], mine: [], activeId: null, tool: "queue", result: null });
+        if (HTC.learnSession && HTC.learnSession[b.dataset.reset]) HTC.learnSession[b.dataset.reset] = { view: "map" };
+        HTC.renderWho(); HTC.toast(cats.find((c) => c.id === b.dataset.reset).name + " reset");
+        HTC.views.options(main);
+        return;
+      }
+      b.dataset.armed = "1"; b.textContent = "Click again to confirm"; b.classList.add("danger");
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Reset"; b.classList.remove("danger"); } }, 4000);
+    }));
     $("#exp", main).addEventListener("click", () => { $("#bk", main).value = HTC.exportProgress(); });
     $("#copy", main).addEventListener("click", () => HTC.copy(HTC.exportProgress()));
     $("#imp", main).addEventListener("click", () => {

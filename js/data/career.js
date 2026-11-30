@@ -163,8 +163,13 @@
   ];
 
   HTC.data.trackInfo = {
-    linux: { title: "Linux", blurb: "From never having opened a terminal to investigating a real-looking security alert on a server.", cert: "CompTIA A+ (Linux commands), LPI Linux Essentials, Linux+, Security+ log review" },
-    python: { title: "Python", blurb: "From your first line of code to small scripts that automate IT chores. Runs real Python in your browser.", cert: "PCEP (Certified Entry-Level Python Programmer), AZ-104 and cloud automation" },
+    linux: { title: "Linux", blurb: "From never having opened a terminal to running an Ubuntu server: users and sudo, services, packages, the firewall, scripts, backups and cron.", cert: "CompTIA A+ (Linux commands), LPI Linux Essentials, Linux+, Security+ log review" },
+    python: { title: "Python", blurb: "From your first line of code to automating real IT work, ending with a script that writes the weekly service desk report. Runs real Python in your browser.", cert: "PCEP (Certified Entry-Level Python Programmer), AZ-104 and cloud automation" },
+    git: { title: "Git and GitHub", blurb: "Version control from your first commit to branches, merge conflicts, pull requests and keeping secrets out of public repos.", cert: "GitHub Foundations, AZ-400 (source control), every DevOps and cloud job" },
+    macos: { title: "Mac Terminal", blurb: "zsh on a MacBook: Finder versus the terminal, Homebrew, your .zshrc, and fixing Mac tickets from the command line.", cert: "Apple Device Support, help desk Mac support, cloud engineers who work on a Mac" },
+    windows: { title: "Windows PowerShell", blurb: "PowerShell from Verb-Noun basics to the object pipeline, services, users, event logs, networking and your own .ps1 scripts.", cert: "CompTIA A+ Core 2, MD-102, AZ-104 (Azure PowerShell), SC-200 log hunting" },
+    docker: { title: "Docker", blurb: "Run, build and ship containers: images, Dockerfiles, ports, volumes, networks and Compose, plus pushing to Azure Container Registry.", cert: "AZ-104 (containers), AZ-204, Docker Certified Associate topics" },
+    kubernetes: { title: "Kubernetes", blurb: "kubectl from pods to Deployments, Services, YAML manifests, rolling updates, troubleshooting and running on Azure Kubernetes Service.", cert: "CKAD/CKA foundations, AZ-104 (AKS), AZ-500 container security" },
     ccna: { title: "Cisco CCNA", blurb: "From what a router is to subnetting, VLANs, trunks and routing between networks, in clickable network labs.", cert: "Cisco CCNA 200-301 (v2.0 domains 1 to 4)" },
   };
 })(window.HTC);

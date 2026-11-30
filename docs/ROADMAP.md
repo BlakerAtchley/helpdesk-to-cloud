@@ -18,7 +18,8 @@ The simulator follows one career path: six stages, each a job, each unlocked by 
 Each unit is a few Learn → Practice lessons followed by a project.
 
 - **Linux** (Units 1-8 done): next, SSH keys and `sshd_config` hardening, storage (partitions, `mount`, LVM), logs with `logrotate`, and a Linux VM in Azure (cloud-init, NSGs versus ufw).
-- **Python** (Units 1-8 done): next, calling REST APIs with `requests`, virtual environments and `pip`, and the Azure SDK for Python (list VMs, check storage).
+- **Git, Mac Terminal, Windows PowerShell, Docker, Kubernetes** (Draft 6, each with a capstone): next, GitHub Actions CI/CD, Intune-style device management, Azure Container Apps, and Helm.
+- **Python** (Units 1-9 done): next, calling REST APIs with `requests`, virtual environments and `pip`, and the Azure SDK for Python (list VMs, check storage).
 - **CCNA** (Units 1-5 done: routers, SSH, VLANs, trunks, subnetting, router on a stick, static routes): next, Unit 6 DHCP, ACLs and NAT; Unit 7 OSPF and IPv6; Unit 8 Layer 2 security and STP. Mapped to the CCNA 200-301 v2.0 domains.
 
 ## Features

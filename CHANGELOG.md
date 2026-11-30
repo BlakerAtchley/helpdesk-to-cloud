@@ -7,12 +7,38 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.6.0](#060---2026-11-29-draft-6) | 2026-11-29 | Draft 6: Git, Mac Terminal, Windows PowerShell, Docker and Kubernetes courses with capstones, a Python job-automation capstone, backups and per-category reset | [draft 6](docs/devlog/2026-11-29-draft-6.md) |
 | [0.5.0](#050---2026-11-29-draft-5) | 2026-11-29 | Draft 5: Linux and Python grow to 8 units each, one step at a time, a full Ubuntu practice server | [draft 5](docs/devlog/2026-11-29-draft-5.md) |
 | [0.4.1](#041---2026-11-29-repository-cleanup) | 2026-11-29 | Repository cleanup: Drafts 3 and 4 moved into the folders the app loads | [cleanup](docs/devlog/2026-11-29-v0.4.1-cleanup.md) |
 | [0.4.0](#040---2026-11-29-draft-4) | 2026-11-29 | Draft 4: help desk workstation, CCNA network labs, subnetting drills | [draft 4](docs/devlog/2026-11-29-draft-4.md) |
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.6.0] - 2026-11-29: Draft 6
+
+### Added
+
+- **Five new courses**, each with units of short lessons (one step at a time), a recap quiz and a project per unit, and a big **capstone** at the end:
+  - **Git and GitHub** (5 units, 24 items): commits, history, undo, `.gitignore`, branches, merge conflicts, remotes, pull requests and GitHub push protection for leaked secrets. Capstone: publish a home lab repo the right way.
+  - **Mac Terminal** (4 units, 17 items): zsh, Finder versus Terminal, the clipboard, Homebrew and casks, `.zshrc`, and Mac troubleshooting. Capstone: a new-Mac onboarding script.
+  - **Windows PowerShell** (4 units, 21 items): Verb-Noun, the object pipeline, CSV reports, Run as administrator, network tests, local users, event logs, execution policy and `.ps1` scripts. Capstone: a PC health-check script.
+  - **Docker** (4 units, 16 items): containers, ports, logs, images and tags, Dockerfiles, environment variables, volumes, networks, Compose, and pushing to Azure Container Registry. Capstone: containerize and ship the ticket tracker.
+  - **Kubernetes** (4 units, 16 items): pods, Deployments and self-healing, Services, YAML manifests, namespaces, rolling updates and rollbacks, troubleshooting broken pods, ConfigMaps, Secrets and resource requests. Capstone: run the ticket tracker on Azure Kubernetes Service.
+- **Python Unit 9: Automate part of your job.** A 7-part capstone that turns a week of ticket exports into the Friday service desk report: counts, resolution times, SLA breaches, repeat callers and laptops (ITIL problem candidates), a Markdown report and a ready-to-send email.
+- **New simulators:** Git with a small GitHub (`gh`, pull requests, push protection), a macOS zsh profile with Homebrew, Docker (images, builds, registries, volumes, networks, Compose), Kubernetes (two clusters, including AKS through `az aks get-credentials`), and PowerShell with a real object pipeline.
+- **All courses page** (Learn → All courses): every course grouped by area, with progress and a Continue button.
+- **Your data in Settings:** download a backup file, restore from a file (copy and paste still works), and **reset one category** (Help Desk, any single course, XP and streak, or settings) without touching the rest.
+- A **saved indicator** in the top bar shows when your progress was last saved.
+- **Single-file website:** `tools/build-single.py` builds `dist/helpdesk-to-cloud.html`, the whole simulator in one HTML file that saves progress in the browser.
+
+### Changed
+
+- Capstones are worth 50 XP and show a star on the journey map.
+- The shell simulator now understands globs (`*.pdf`), aliases, `source`, `export`, quotes inside words (`alias ll='ls -lah'`) and moving many files at once.
+- Linux and Python course descriptions updated to match their eight and nine units.
+
+Details: [docs/devlog/2026-11-29-draft-6.md](docs/devlog/2026-11-29-draft-6.md)
 
 ## [0.5.0] - 2026-11-29: Draft 5
 

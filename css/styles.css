@@ -432,3 +432,15 @@ tr.click{cursor:pointer}tr.click:hover td,tr.on td{background:var(--raised)}
 .ftabs button{background:none;border:0;color:var(--term-dim);font:13px var(--mono);padding:2px 8px;cursor:pointer;border-bottom:2px solid transparent}
 .ftabs button[aria-pressed=true]{color:var(--term-ink);border-bottom-color:var(--accent)}
 .editor textarea.ro{color:var(--term-dim)}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:8px}
+.course-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.course-card h3 a{color:var(--ink);text-decoration:none}
+.course-card h3 a:hover{color:var(--accent)}
+.hex-node.k-capstone .hex{background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.save-state{font-size:12px;color:var(--muted);white-space:nowrap}
+@media (max-width:860px){.save-state{display:none}}
+.save-state.flash{color:var(--good)}
+.reset-list{display:grid;gap:8px}
+.reset-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
+.reset-row .small{margin:2px 0 0}
+.nano.notepad .nano-bar{background:#2b2b2b;color:#e8e4df}

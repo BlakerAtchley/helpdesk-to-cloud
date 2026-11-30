@@ -18,7 +18,7 @@
     xp: 0,
     streak: { days: 0, last: "" },
     helpdesk: { history: [], quizBest: 0, quizHistory: [], trainingDone: false },
-    tracks: { linux: {}, python: {}, ccna: {} },
+    tracks: { linux: {}, python: {}, ccna: {}, git: {}, macos: {}, windows: {}, docker: {}, kubernetes: {} },
   });
 
   function readLocal(key) {
@@ -96,10 +96,13 @@
     }, 1200);
   }
 
+  HTC.lastSaved = null;
   HTC.save = () => {
     HTC.state.updatedAt = new Date().toISOString();
     writeLocal(KEY, HTC.state);
     schedulePush();
+    HTC.lastSaved = new Date();
+    HTC.emit && HTC.emit("saved");
   };
   HTC.saveSettings = () => writeLocal(SETTINGS_KEY, HTC.settings);
 
@@ -117,6 +120,19 @@
     HTC.state = fresh();
     HTC.save();
   };
+
+  /** Reset one part of your progress: "helpdesk", "xp", "settings", or a course id. */
+  HTC.resetCategory = (cat) => {
+    const f = fresh();
+    if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
+    else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; }
+    else if (cat === "settings") { const key = HTC.settings.aiKey; HTC.settings = { aiKey: key, aiModel: "claude-haiku-5-5", chatMode: "auto" }; HTC.saveSettings(); return; }
+    else HTC.state.tracks[cat] = {};
+    HTC.save();
+  };
+
+  /** A backup file name like helpdesk-to-cloud-progress-2026-11-29.json */
+  HTC.backupName = () => "helpdesk-to-cloud-progress-" + new Date().toISOString().slice(0, 10) + ".json";
 
   HTC.exportProgress = () => JSON.stringify(HTC.state, null, 2);
   HTC.importProgress = (text) => {
