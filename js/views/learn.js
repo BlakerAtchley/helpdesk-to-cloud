@@ -582,7 +582,13 @@ ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button cl
     main.innerHTML = `
 <div class="pagehead"><div><h1>Courses</h1><p class="lead">Hands-on practice for every skill on the path, each in its own simulated environment. Lessons are short and one step at a time; every unit ends with a recap and a project, and every course ends with a big capstone.</p></div><div>${statBar()}</div></div>
 <div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on), a button that can type the command or fill the editor for you, and an AI coach that gives hints rather than answers.</p></div>
-${GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
+${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
+      const mine = HTC.tracks.filter((t) => HTC.stageOfCourse(t) === s.id);
+      const also = (HTC.data.stageCourses[s.id] || []).filter(([t]) => !mine.includes(t));
+      return `<section class="stage-courses"><h2>${esc(s.title)}</h2><p class="small muted" style="margin-top:-6px">${esc(s.jobs)}</p>
+${mine.length ? `<div class="course-grid">${mine.map(card).join("")}</div>` : ""}
+${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at this stage:</strong> ${also.map(([t, why]) => `<a href="#${t}">${esc(why)}</a>`).join(" · ")}</p>` : ""}</section>`;
+    }).join("") : GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
     $$("[data-go]", main).forEach((b) => b.addEventListener("click", () => { const t = b.dataset.go; if (b.dataset.id) open(t, b.dataset.id); else SESS[t] = { view: "map" }; location.hash = "#" + t; }));
   };
   HTC.tracks.forEach((t) => (HTC.views[t] = (main) => render(main, t)));

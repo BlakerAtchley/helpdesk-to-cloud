@@ -7,6 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.9.0](#090---2026-11-30-draft-9) | 2026-11-30 | Draft 9: adaptive placement, all stages reachable by level, study sessions (30 min to 8 h), courses by stage, free resources, sign-in, admin, security hardening | [draft 9](docs/devlog/2026-11-30-draft-9.md) |
 | [0.8.0](#080---2026-11-30-draft-8) | 2026-11-30 | Draft 8: mastery practice, word-by-word command explanations, beginner units for five courses, deeper Python, realistic caller answers, A+/ITIL question bank, placement and study plans | [draft 8](docs/devlog/2026-11-30-draft-8.md) |
 | [0.7.0](#070---2026-11-30-draft-7) | 2026-11-30 | Draft 7: Windows-style remote desktop, Entra-style directory, searchable docs, click-to-reveal hints, rewards and analytics, Linux and Networking capstones | [draft 7](docs/devlog/2026-11-30-draft-7.md) |
 | [0.6.0](#060---2026-11-29-draft-6) | 2026-11-29 | Draft 6: Git, Mac Terminal, Windows PowerShell, Docker and Kubernetes courses with capstones, a Python job-automation capstone, backups and per-category reset | [draft 6](docs/devlog/2026-11-29-draft-6.md) |
@@ -16,6 +17,39 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.9.0] - 2026-11-30: Draft 9
+
+### Added
+
+- **Adaptive placement check** (`js/data/placement-bank.js`): 38 questions written to certification objectives at six levels: A+/ITIL, Network+/Linux, CCNA, Security+, AZ-104, AZ-500/SC-200.
+  - Two correct answers at a level move up; two misses end the climb (stepping down to confirm a skipped level).
+  - Experience, certifications held and the check together set the stage. Every stage up to it unlocks.
+- **Daily study time** from 30 minutes to 8 hours (30 min, then 1, 1.5, 2, 3, 4, 5, 6, 7 and 8 hours).
+- **Study sessions** (`#session`): extra practice on top of the courses, not a replacement.
+  - Sessions are split into 25-minute focus blocks with 5-minute breaks, plus a 15-minute break after every fourth block.
+  - Blocks rotate through practice rounds on unmastered lessons, knowledge-check drills, help desk tickets and free resources for the learner's stage.
+  - The timer runs in the background; completed minutes are logged.
+- **Courses by career stage** (`js/data/stage-content.js`): the Learn page groups each course under the stage where it's used most, with the other stages that use it. Each stage on the career map lists its courses and free resources. All courses stay open to everyone.
+- **Free study resources** (`#resources`): 18 free sources grouped by stage, with search. Includes Professor Messer, Microsoft Learn (training paths, study guides, practice assessments), CompTIA objectives, Jeremy's IT Lab, Cisco Networking Academy, Linux Journey, OverTheWire Bandit, TryHackMe, Automate the Boring Stuff, Pro Git, GitHub Skills, Docker and Kubernetes docs, Killercoda and roadmap.sh.
+- **Sign-in page** (`signin.html`, `js/auth.js`, `js/signin.js`):
+  - Azure Static Web Apps sign-in (GitHub, Microsoft) with server-provided roles.
+  - Local profiles protected by a passphrase hashed with PBKDF2-SHA-256 (210,000 iterations, random salt), locked out after 5 wrong tries.
+  - A human check on profile creation (word sum, honeypot field, minimum time).
+  - Guest mode. Each profile's progress is stored separately.
+- **Admin page** (`#admin`), available with the Azure `admin` role or an owner passphrase on the device:
+  - Preview every stage, override placement.
+  - Inventory of courses, question banks and the placement check.
+  - Stage overview; manage local profiles.
+- **Azure Static Web Apps configuration** (`staticwebapp.config.json`): Content-Security-Policy, `frame-ancestors 'none'`, X-Frame-Options, nosniff, HSTS, Referrer-Policy and Permissions-Policy. Unused login providers are blocked, and 401/403 responses redirect to sign-in.
+
+### Changed
+
+- Imported progress backups are size-limited, stripped of prototype-pollution keys and shape-checked.
+- The single-file build is marked so it never redirects to a sign-in page it doesn't include.
+- `SECURITY.md` documents the sign-in model, hardening and recommended repository settings.
+
+Details: [docs/devlog/2026-11-30-draft-9.md](docs/devlog/2026-11-30-draft-9.md)
 
 ## [0.8.0] - 2026-11-30: Draft 8
 

@@ -6,7 +6,8 @@
 (function (HTC) {
   "use strict";
 
-  const KEY = "htc.progress.v1";
+  // Each signed-in profile keeps its own progress; guests use the original key.
+  const KEY = HTC.auth ? HTC.auth.progressKey("htc.progress.v1") : "htc.progress.v1";
   const SETTINGS_KEY = "htc.settings.v1";
 
   const fresh = () => ({
@@ -142,7 +143,11 @@
 
   HTC.exportProgress = () => JSON.stringify(HTC.state, null, 2);
   HTC.importProgress = (text) => {
-    const parsed = JSON.parse(text); // throws on bad JSON; caller shows the error
+    if (String(text).length > 5e6) throw new Error("That file is too big to be a progress backup.");
+    // Drop keys that could tamper with object prototypes, then check the basic shape.
+    const parsed = JSON.parse(text, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+    if (parsed && (typeof parsed.name !== "undefined" && typeof parsed.name !== "string")) throw new Error("This backup has an invalid name field.");
+    if (parsed && typeof parsed.name === "string") parsed.name = parsed.name.slice(0, 60);
     if (!parsed || parsed.v !== 1) throw new Error("This doesn't look like a HelpDesk to Cloud progress file.");
     HTC.state = normalize(parsed);
     HTC.save();

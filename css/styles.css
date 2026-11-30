@@ -580,3 +580,19 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .syntax{width:100%;border-collapse:collapse;margin:8px 0}
 .syntax td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
 .syntax td:first-child{white-space:nowrap;width:1%}
+/* Draft 9: sessions, resources, stage groups */
+.session-plan{padding-left:20px}.session-plan li{margin:3px 0}.session-plan li.k-break{color:var(--muted)}.session-plan li.done{opacity:.5;text-decoration:line-through}.session-plan li.now{font-weight:700}
+.session-now .timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0 14px}
+.session-now.is-break{border-color:var(--accent)}
+.res{padding:10px 14px;border-top:1px solid var(--line)}
+.stage-courses{margin-bottom:22px}
+.pcheck .quiz-opt.idk{opacity:.8;font-style:italic}
+/* Draft 9: sign-in */
+.signin-page{max-width:560px;margin:40px auto;padding:0 16px;display:grid;gap:14px}
+.signin-page h1{margin:0}
+.signin-brand{font-weight:700;color:var(--ink);text-decoration:none}
+.signin-msg{min-height:1.4em;margin:0}.signin-msg.bad{color:var(--bad)}
+.signin-page .field{display:grid;gap:4px;margin:8px 0}
+.signin-page .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.signin-page .human{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
+.signin-link{font-size:13px;color:var(--accent);margin-left:10px}

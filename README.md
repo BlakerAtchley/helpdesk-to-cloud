@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 8 (version 0.8.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 9 (version 0.9.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -19,7 +19,10 @@ Built by a career changer, for anyone breaking into tech who wants practice that
 - **Step-by-step hints you reveal one click at a time**, so you only see as much help as you need.
 - **Earn rewards and recognition** on the Progress page: XP and levels, badges, ticket-count certificates, thank-you notes from the people you helped, and analytics on scores, categories, activity and courses.
 - **Practice until it sticks**: every lesson and project can be repeated from memory in a fresh lab, and only counts as mastered (★) after clean runs with no hints, solutions or typing help. Every lesson explains each command it uses, word by word.
-- **Start at your level**: a short placement (experience, certifications, goals and a skills check) unlocks the career stages you're ready for and builds a study plan for that stage.
+- **Start at your level**: a placement (experience, certifications, goals, daily study time) plus an adaptive skills check that climbs from A+ to AZ-500/SC-200 level unlocks every career stage you're ready for and builds a study plan for it. Every course stays open to everyone.
+- **Study sessions** from 30 minutes to 8 hours: timed focus blocks of extra practice (practice rounds, question drills, tickets and free resources) on top of the courses.
+- **Courses grouped by career stage**, and a **free resources** page (Professor Messer, Microsoft Learn, Jeremy's IT Lab, Cisco Networking Academy and more).
+- **Sign in** (`signin.html`): GitHub or Microsoft through Azure Static Web Apps, or a passphrase-protected profile on this device, with a human check; each profile keeps its own progress. An **Admin** page for the owner. See [SECURITY.md](SECURITY.md).
 - **Knowledge check bank**: 135 practice questions across A+ Core 1 (220-1201), A+ Core 2 (220-1202) and ITIL 4 Foundation, with missed questions saved for drilling.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
 - **Learn eight courses from zero** (Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.

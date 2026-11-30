@@ -40,6 +40,8 @@ Each unit is a few Learn → Practice lessons followed by a project.
 - [x] Printable practice certificates (Draft 7)
 - [x] Mastery practice: repeat lessons from memory until clean (Draft 8)
 - [x] Placement questionnaire and per-stage study plan (Draft 8)
+- [x] Adaptive placement check, study sessions, courses by stage, free resources, sign-in and admin (Draft 9)
+- [ ] Host on Azure Static Web Apps with GitHub sign-in and the `admin` role assigned to the owner
 - [ ] Accessibility audit (screen reader pass, keyboard-only pass)
 - [ ] Automated tests (Playwright) run in GitHub Actions
 - [ ] **React + Vite edition**: the same content and engine as typed modules with components, routing and a build step, for a more professional codebase. The plain edition stays as the beginner-friendly version.
