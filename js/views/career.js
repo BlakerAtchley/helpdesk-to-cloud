@@ -10,7 +10,7 @@
     let prevMastered = true;
     HTC.data.stages.forEach((s) => {
       let state;
-      const placed = HTC.placementStage ? HTC.placementStage() : 0;
+      const placed = HTC.settings.adminUnlockAll && HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
       const idx = HTC.data.stages.indexOf(s);
       if (s.id === "helpdesk") state = hd.mastered ? "mastered" : placed > 0 ? "placed" : "active";
       else if (idx <= placed) state = idx === placed ? "active" : "placed";
@@ -59,13 +59,17 @@
 
     const paintDetail = () => {
       const s = stages.find((x) => x.id === selected);
+      const st = stageState();
       $("#detail", main).innerHTML = `
 <h2>${esc(s.title)}</h2>
 <p class="muted">${esc(s.jobs)}</p>
 <p>${esc(s.summary)}</p>
 <div class="grid2">
   <div><h3>The work you'll practice</h3><ul>${s.work.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
-  ${s.status === "live" ? `<a class="btn primary" href="#helpdesk">Start working tickets</a>` : `<p class="small muted">This stage's simulator is planned for a later draft. You can study its certifications now.</p>`}</div>
+  ${s.status === "live" ? `<a class="btn primary" href="#helpdesk">Start working tickets</a>` : `<p class="small muted">This stage's job simulator is planned. Its courses, question practice and free resources are ready now.</p>`}
+  <h3>Courses for this stage</h3>${(HTC.data.stageCourses[s.id] || []).length ? `<ul>${HTC.data.stageCourses[s.id].map(([t, why]) => `<li><a href="#${t}">${esc(why)}</a></li>`).join("")}</ul>` : `<p class="small muted">Coming soon.</p>`}
+  <h3>Free resources</h3><ul>${(HTC.data.resources || []).filter((r) => r.stages.includes(s.id)).slice(0, 5).map((r) => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a></li>`).join("")}</ul><a class="small" href="#resources">All free resources</a>
+  <p class="small muted">${st[s.id] === "locked" || st[s.id] === "next" ? "Not unlocked at your level yet, but every course above is open to everyone." : ""}</p></div>
   <div><h3>Certifications for this stage</h3><div class="certs">${s.certs.map((c) => `
     <div class="cert"><strong><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a></strong>
     <ul>${c.domains.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>${c.note ? `<p class="small muted" style="margin:8px 0 0">${esc(c.note)}</p>` : ""}</div>`).join("")}</div>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-page="app" data-single="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -591,6 +591,22 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .syntax{width:100%;border-collapse:collapse;margin:8px 0}
 .syntax td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
 .syntax td:first-child{white-space:nowrap;width:1%}
+/* Draft 9: sessions, resources, stage groups */
+.session-plan{padding-left:20px}.session-plan li{margin:3px 0}.session-plan li.k-break{color:var(--muted)}.session-plan li.done{opacity:.5;text-decoration:line-through}.session-plan li.now{font-weight:700}
+.session-now .timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0 14px}
+.session-now.is-break{border-color:var(--accent)}
+.res{padding:10px 14px;border-top:1px solid var(--line)}
+.stage-courses{margin-bottom:22px}
+.pcheck .quiz-opt.idk{opacity:.8;font-style:italic}
+/* Draft 9: sign-in */
+.signin-page{max-width:560px;margin:40px auto;padding:0 16px;display:grid;gap:14px}
+.signin-page h1{margin:0}
+.signin-brand{font-weight:700;color:var(--ink);text-decoration:none}
+.signin-msg{min-height:1.4em;margin:0}.signin-msg.bad{color:var(--bad)}
+.signin-page .field{display:grid;gap:4px;margin:8px 0}
+.signin-page .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.signin-page .human{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
+.signin-link{font-size:13px;color:var(--accent);margin-left:10px}
 
 </style>
 </head>
@@ -635,14 +651,18 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m3">Reference <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
         <div class="menu-list" id="m3" hidden>
           <a href="#procedures" data-view="procedures">Policies and procedures</a>
+          <a href="#resources" data-view="resources">Free study resources</a>
         </div>
       </div>
       <div class="menu">
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m4">You <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
         <div class="menu-list" id="m4" hidden>
           <a href="#placement" data-view="placement">My level and study plan</a>
+          <a href="#session" data-view="session">Study session</a>
           <a href="#progress" data-view="progress">Progress and rewards</a>
           <a href="#profile" data-view="profile">Profile</a>
+          <a href="signin.html">Sign in or switch profile</a>
+          <a href="#admin" data-view="admin">Admin</a>
           <a href="#options" data-view="options">Settings</a>
         </div>
       </div>
@@ -723,6 +743,98 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 
 </script>
 <script>
+/* js/auth.js */
+// Sign-in, sessions and roles. Loaded before state.js on every page.
+//
+// Two ways to sign in:
+// 1. Hosted on Azure Static Web Apps: GitHub or Microsoft sign-in through /.auth/login/*. The
+//    server checks the account and provides roles (an "admin" role is assigned by invitation in
+//    the Azure portal). This is real, server-side authentication.
+// 2. Anywhere else (a file, GitHub Pages): a local profile on this device, protected by a
+//    passphrase hashed with PBKDF2-SHA-256 (WebCrypto, random salt, 210,000 iterations). It keeps
+//    each person's progress separate on a shared computer. It is not server security: anyone
+//    with the device and its browser storage can still read local data.
+(function (HTC) {
+  "use strict";
+  const AUTH_KEY = "htc.auth.v1", SESSION_KEY = "htc.session.v1", OWNER_KEY = "htc.owner.v1";
+  const read = (store, k) => { try { return JSON.parse(store.getItem(k) || "null"); } catch (e) { return null; } };
+  const write = (store, k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+  const enc = new TextEncoder();
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const fromHex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  const ITER = 210000;
+
+  async function derive(secret, saltHex, iter) {
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromHex(saltHex), iterations: iter }, key, 256));
+  }
+  /** Constant-time-ish comparison of two hex strings. */
+  const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+  const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+  const idOf = (name) => name.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "-").slice(0, 40);
+
+  const db = () => read(localStorage, AUTH_KEY) || { profiles: {} };
+  const A = {
+    profiles: () => Object.values(db().profiles).map((p) => ({ id: p.id, name: p.name, created: p.created })),
+    required: () => Object.keys(db().profiles).length > 0 && !read(localStorage, "htc.auth.optional"),
+    session: () => read(sessionStorage, SESSION_KEY),
+    /** The localStorage key for this person's progress (guests keep the original key). */
+    progressKey: (base) => { const s = A.session(); return s && s.method === "local" ? base + ":" + s.id : s && s.method === "swa" ? base + ":swa-" + s.id : base; },
+    signOut: () => { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem("htc.owner.unlocked"); },
+    guest: () => write(sessionStorage, SESSION_KEY, { method: "guest", name: "Guest", at: Date.now() }),
+    async create(name, pass) {
+      name = String(name || "").trim();
+      if (!/^[\w .'-]{2,40}$/.test(name)) throw new Error("Use 2 to 40 letters, numbers, spaces, dots or dashes for the name.");
+      if (String(pass).length < 10) throw new Error("Use a passphrase of at least 10 characters (a few words is easiest to remember).");
+      const d = db(), id = idOf(name);
+      if (d.profiles[id]) throw new Error("A profile with that name already exists on this device.");
+      const salt = newSalt();
+      d.profiles[id] = { id, name, salt, iter: ITER, hash: await derive(pass, salt, ITER), created: new Date().toISOString(), fails: 0, lockUntil: 0 };
+      write(localStorage, AUTH_KEY, d);
+      write(sessionStorage, SESSION_KEY, { method: "local", id, name, at: Date.now() });
+    },
+    async signIn(id, pass) {
+      const d = db(), p = d.profiles[id];
+      if (!p) throw new Error("No profile with that name on this device.");
+      const now = Date.now();
+      if (p.lockUntil > now) throw new Error("Too many wrong tries. Wait " + Math.ceil((p.lockUntil - now) / 1000) + " seconds.");
+      const ok = same(await derive(pass, p.salt, p.iter), p.hash);
+      if (!ok) {
+        p.fails = (p.fails || 0) + 1;
+        // After 5 misses, lock for 30 s, doubling each further miss (capped at 1 hour).
+        if (p.fails >= 5) p.lockUntil = now + Math.min(3600, 30 * 2 ** (p.fails - 5)) * 1000;
+        write(localStorage, AUTH_KEY, d);
+        throw new Error("That passphrase doesn't match." + (p.fails >= 5 ? " The profile is locked for a while." : ""));
+      }
+      p.fails = 0; p.lockUntil = 0;
+      write(localStorage, AUTH_KEY, d);
+      write(sessionStorage, SESSION_KEY, { method: "local", id, name: p.name, at: now });
+    },
+    deleteProfile(id) { const d = db(); delete d.profiles[id]; write(localStorage, AUTH_KEY, d); try { localStorage.removeItem("htc.progress.v1:" + id); } catch (e) { /* ignore */ } },
+    /** Azure Static Web Apps: who the server says is signed in, and their roles. */
+    async swaMe() {
+      if (!/^https?:$/.test(location.protocol)) return null;
+      try { const r = await fetch("/.auth/me", { credentials: "same-origin" }); if (!r.ok) return null; const j = await r.json(); return j && j.clientPrincipal ? j.clientPrincipal : null; } catch (e) { return null; }
+    },
+    // ---- Owner (admin) mode on this device: a separate passphrase, set once, unlocked per tab.
+    ownerSet: () => !!read(localStorage, OWNER_KEY),
+    ownerUnlocked: () => !!read(sessionStorage, "htc.owner.unlocked"),
+    async ownerSetup(pass) { if (String(pass).length < 12) throw new Error("Use at least 12 characters."); if (A.ownerSet()) throw new Error("An owner passphrase is already set on this device."); const salt = newSalt(); write(localStorage, OWNER_KEY, { salt, iter: ITER, hash: await derive(pass, salt, ITER) }); write(sessionStorage, "htc.owner.unlocked", true); },
+    async ownerUnlock(pass) { const o = read(localStorage, OWNER_KEY); if (!o) throw new Error("No owner passphrase set."); if (!same(await derive(pass, o.salt, o.iter), o.hash)) throw new Error("That isn't the owner passphrase."); write(sessionStorage, "htc.owner.unlocked", true); },
+  };
+  HTC.auth = A;
+  /** Admin: the server-assigned "admin" role (Azure), or owner mode unlocked on this device. */
+  HTC.isAdmin = () => { const s = A.session(); return (s && s.method === "swa" && (s.roles || []).includes("admin")) || A.ownerUnlocked(); };
+
+  // On the main app: send people to sign in when profiles exist on this device and nobody is signed in.
+  if (document.documentElement.dataset.page === "app" && !document.documentElement.dataset.single) {
+    const s = A.session();
+    if (!s && A.required()) location.replace("signin.html" + (location.hash ? "?next=" + encodeURIComponent(location.hash) : ""));
+  }
+})(window.HTC = window.HTC || {});
+
+</script>
+<script>
 /* js/state.js */
 // Progress storage.
 // - Everywhere: the browser's localStorage (one person, one browser).
@@ -732,7 +844,8 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 (function (HTC) {
   "use strict";
 
-  const KEY = "htc.progress.v1";
+  // Each signed-in profile keeps its own progress; guests use the original key.
+  const KEY = HTC.auth ? HTC.auth.progressKey("htc.progress.v1") : "htc.progress.v1";
   const SETTINGS_KEY = "htc.settings.v1";
 
   const fresh = () => ({
@@ -868,7 +981,11 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 
   HTC.exportProgress = () => JSON.stringify(HTC.state, null, 2);
   HTC.importProgress = (text) => {
-    const parsed = JSON.parse(text); // throws on bad JSON; caller shows the error
+    if (String(text).length > 5e6) throw new Error("That file is too big to be a progress backup.");
+    // Drop keys that could tamper with object prototypes, then check the basic shape.
+    const parsed = JSON.parse(text, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+    if (parsed && (typeof parsed.name !== "undefined" && typeof parsed.name !== "string")) throw new Error("This backup has an invalid name field.");
+    if (parsed && typeof parsed.name === "string") parsed.name = parsed.name.slice(0, 60);
     if (!parsed || parsed.v !== 1) throw new Error("This doesn't look like a HelpDesk to Cloud progress file.");
     HTC.state = normalize(parsed);
     HTC.save();
@@ -2587,6 +2704,110 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
   const seen = new Set(HTC.data.quiz.map((x) => x.q));
   bank.forEach((x) => { if (!seen.has(x.q)) { HTC.data.quiz.push(x); seen.add(x.q); } });
   HTC.data.quizBanks = [["all", "Everything"], ["A+ Core 1", "A+ Core 1 (220-1201)"], ["A+ Core 2", "A+ Core 2 (220-1202)"], ["ITIL", "ITIL 4 Foundation"]];
+})(window.HTC);
+
+</script>
+<script>
+/* js/data/placement-bank.js */
+// Draft 9: adaptive placement questions, written in our own words to match certification objectives
+// from easy to hard. Level = the career stage the knowledge belongs to:
+// 0 Help Desk (A+ / ITIL), 1 Systems Administrator (Network+ / Linux), 2 Network (CCNA),
+// 3 Security Analyst (Security+), 4 Cloud Administrator (AZ-104), 5 Cloud Security (AZ-500 / SC-200).
+// The correct answer is first here; the placement page shuffles the options.
+(function (HTC) {
+  "use strict";
+  const Q = (level, cert, q, right, wrong) => ({ level, cert, q, a: [right].concat(wrong) });
+  HTC.data.placementBank = [
+    Q(0, "A+", "A PC shows the address 169.254.10.4. What's the most likely cause?", "It didn't get an address from DHCP", ["DNS is down", "It has a static address", "The firewall is on"]),
+    Q(0, "A+", "Which port does HTTPS use by default?", "443", ["80", "22", "3389"]),
+    Q(0, "A+", "A user knows their password but typed it wrong too many times. After verifying them you…", "Unlock the account", ["Reset the password", "Delete the account", "Reset their MFA"]),
+    Q(0, "A+", "Which RAID level mirrors two drives?", "RAID 1", ["RAID 0", "RAID 5", "RAID 6"]),
+    Q(0, "ITIL 4", "In ITIL 4, an unplanned interruption to a service is…", "An incident", ["A problem", "A service request", "A change"]),
+    Q(0, "A+", "Which Windows command applies Group Policy now?", "gpupdate /force", ["gpresult /r", "sfc /scannow", "ipconfig /renew"]),
+    Q(0, "A+", "Malware that encrypts files and demands payment is…", "Ransomware", ["Spyware", "Adware", "A keylogger"]),
+
+    Q(1, "Network+", "Which OSI layer do switches mainly work at?", "Layer 2 (data link)", ["Layer 1 (physical)", "Layer 3 (network)", "Layer 7 (application)"]),
+    Q(1, "Network+", "Which protocol resolves an IP address to a MAC address on a local network?", "ARP", ["DNS", "DHCP", "ICMP"]),
+    Q(1, "Network+", "How many usable hosts are in a /27 subnet?", "30", ["32", "62", "14"]),
+    Q(1, "Linux", "Which Linux command shows the permissions and owners of files?", "ls -l", ["pwd", "cat", "whoami"]),
+    Q(1, "Linux", "chmod 750 script.sh gives the group which permissions?", "Read and execute", ["Read, write and execute", "Read only", "None"]),
+    Q(1, "Network+", "Which DNS record type points a domain to its mail server?", "MX", ["A", "CNAME", "PTR"]),
+    Q(1, "Windows Server", "Which Active Directory feature applies settings to many computers at once?", "Group Policy", ["DNS forwarders", "DHCP scopes", "Print Management"]),
+
+    Q(2, "CCNA", "Which command shows each router interface's address and up/down status in one line each?", "show ip interface brief", ["show running-config", "show version", "show vlan brief"]),
+    Q(2, "CCNA", "A switch port connecting to another switch that carries several VLANs should be…", "A trunk (802.1Q)", ["An access port", "Shut down", "In VLAN 1 only"]),
+    Q(2, "CCNA", "What is the administrative distance of a static route by default?", "1", ["0", "90", "110"]),
+    Q(2, "CCNA", "OSPF chooses the best path using…", "Cost, based on bandwidth", ["Hop count", "Delay only", "The lowest IP address"]),
+    Q(2, "CCNA", "Which subnet mask is a /26?", "255.255.255.192", ["255.255.255.128", "255.255.255.224", "255.255.255.240"]),
+    Q(2, "CCNA", "Router on a stick needs which command on each subinterface?", "encapsulation dot1Q VLAN-ID", ["switchport mode trunk", "ip helper-address", "spanning-tree portfast"]),
+
+    Q(3, "Security+", "A lot of failed logins for many different accounts from one IP, each tried once, is…", "Password spraying", ["Brute force against one account", "Phishing", "A replay attack"]),
+    Q(3, "Security+", "Which control type is an audit log review?", "Detective", ["Preventive", "Corrective", "Deterrent"]),
+    Q(3, "Security+", "Hashing a file lets you prove…", "Integrity: it hasn't changed", ["Confidentiality", "Availability", "Non-repudiation on its own"]),
+    Q(3, "Security+", "Which is asymmetric encryption?", "RSA", ["AES", "3DES", "ChaCha20"]),
+    Q(3, "Security+", "A vulnerability scan reports a missing patch that isn't really missing. That's a…", "False positive", ["False negative", "True positive", "Zero-day"]),
+    Q(3, "Security+", "What's the first phase of incident response?", "Preparation", ["Containment", "Eradication", "Lessons learned"]),
+
+    Q(4, "AZ-104", "Which Azure feature grants a user only the permissions they need on a resource group?", "Role-based access control (RBAC)", ["A network security group", "A storage account key", "A public IP"]),
+    Q(4, "AZ-104", "Which resource filters inbound and outbound traffic to a subnet or NIC in Azure?", "Network security group (NSG)", ["Azure DNS", "Load balancer", "Route table"]),
+    Q(4, "AZ-104", "Which storage redundancy keeps copies in a secondary region?", "Geo-redundant storage (GRS)", ["Locally redundant storage (LRS)", "Zone-redundant storage (ZRS) only", "Premium SSD"]),
+    Q(4, "AZ-104", "Two VNets need private traffic between them with low latency. Use…", "VNet peering", ["A public load balancer", "Azure Front Door", "An NSG"]),
+    Q(4, "AZ-104", "Which Azure tool enforces rules like 'only these VM sizes' across subscriptions?", "Azure Policy", ["Azure Advisor", "Cost Management", "Azure Monitor"]),
+    Q(4, "AZ-104", "To stop a resource group from being deleted by mistake, add…", "A delete (CanNotDelete) lock", ["A tag", "An NSG rule", "A budget alert"]),
+
+    Q(5, "AZ-500", "Apps in Azure should reach Key Vault without storing secrets in code. Use…", "A managed identity", ["A shared account password", "A connection string in app settings", "An access key in the repo"]),
+    Q(5, "SC-200", "Which Microsoft tool is the cloud SIEM and SOAR?", "Microsoft Sentinel", ["Microsoft Purview", "Azure Advisor", "Defender for Endpoint only"]),
+    Q(5, "AZ-500", "Requiring MFA only for risky sign-ins or admin roles is done with…", "Conditional Access policies", ["Security defaults only", "NSGs", "Azure Policy"]),
+    Q(5, "AZ-500", "Just-in-time admin access that's time-limited and needs approval is…", "Privileged Identity Management (PIM)", ["Azure Bastion", "Defender for Cloud secure score", "Key Vault soft delete"]),
+    Q(5, "AZ-500", "Reaching VMs over RDP/SSH without public IPs on them, from the portal, uses…", "Azure Bastion", ["A public load balancer", "VNet peering", "An application gateway"]),
+    Q(5, "SC-200", "In Microsoft Sentinel, rules that turn log matches into incidents are…", "Analytics rules", ["Workbooks", "Data connectors", "Watchlists"]),
+  ];
+  HTC.data.placementLevels = ["Help Desk (A+, ITIL)", "Systems Administrator (Network+, Linux)", "Network Technician (CCNA)", "Security Analyst (Security+)", "Cloud Administrator (AZ-104)", "Cloud Security (AZ-500, SC-200)"];
+})(window.HTC);
+
+</script>
+<script>
+/* js/data/stage-content.js */
+// Draft 9: which courses belong to which career stage (where they're used most on the job), and a
+// list of free outside study resources. Every course stays open to everyone; this only decides
+// where each one is shown first and what the study plan and study sessions recommend.
+(function (HTC) {
+  "use strict";
+  HTC.data.stageCourses = {
+    helpdesk: [["windows", "Windows PowerShell: units 1 to 3 (the Windows command line every help desk uses)"], ["macos", "Mac Terminal: supporting Mac users"], ["ccna", "Networking: unit 1, everyday commands (ipconfig, ping, show commands)"]],
+    sysadmin: [["linux", "Linux: users, services, packages, firewall, scripts, backups, cron"], ["windows", "Windows PowerShell: admin tasks, event logs and scripts"], ["git", "Git and GitHub: version control for scripts and configs"], ["python", "Python: units 1 to 6, automating admin chores"]],
+    network: [["ccna", "Networking: routers, switches, VLANs, subnetting and routing (CCNA)"]],
+    security: [["python", "Python: logs, regex and the brute-force triage project"], ["linux", "Linux: users, sudo, SSH, firewall and auth logs"], ["git", "Git: keeping secrets out of repositories, push protection"]],
+    cloudadmin: [["docker", "Docker: containers and Azure Container Registry"], ["kubernetes", "Kubernetes: running apps on AKS"], ["windows", "Windows PowerShell: scripting"], ["git", "Git and GitHub: pull requests and teamwork"]],
+    cloudsec: [["kubernetes", "Kubernetes: Secrets, namespaces and troubleshooting"], ["docker", "Docker: images, registries and what goes into them"], ["git", "Git: push protection and secrets"], ["python", "Python: automation and log analysis"]],
+  };
+  /** Courses (track ids) recommended for a stage index, primary ones first. */
+  HTC.stagePlanCourses = (idx) => { const id = (HTC.data.stages[idx] || {}).id; return (HTC.data.stageCourses[id] || []).map(([t]) => t); };
+  /** The stage a course is shown under on the Learn page: the first stage that lists it. */
+  const PRIMARY = { windows: "helpdesk", macos: "helpdesk", linux: "sysadmin", git: "sysadmin", python: "security", ccna: "network", docker: "cloudadmin", kubernetes: "cloudadmin" };
+  HTC.stageOfCourse = (t) => PRIMARY[t] || "helpdesk";
+
+  // Free outside resources. Availability and content change; each opens on the provider's site.
+  HTC.data.resources = [
+    { name: "Professor Messer: CompTIA A+, Network+ and Security+ courses", url: "https://www.professormesser.com/", what: "Free video courses for every exam objective, plus monthly study-group streams", stages: ["helpdesk", "sysadmin", "security"], kind: "Video course" },
+    { name: "Microsoft Learn: Azure training", url: "https://learn.microsoft.com/en-us/training/azure/", what: "Free official learning paths for AZ-900, AZ-104, AZ-500 and SC-200, with free sandbox labs on some modules", stages: ["cloudadmin", "cloudsec", "sysadmin"], kind: "Official training" },
+    { name: "Microsoft Learn: certification study guides", url: "https://learn.microsoft.com/en-us/credentials/", what: "The official skills-measured lists for every Microsoft exam", stages: ["cloudadmin", "cloudsec"], kind: "Exam objectives" },
+    { name: "Microsoft Learn: free practice assessments", url: "https://learn.microsoft.com/en-us/credentials/certifications/practice-assessments-for-microsoft-certifications", what: "Free practice questions for Microsoft certification exams", stages: ["cloudadmin", "cloudsec"], kind: "Practice exams" },
+    { name: "CompTIA exam objectives", url: "https://www.comptia.org/en-us/certifications/", what: "Download the official objectives PDF for A+, Network+ and Security+ and track each item", stages: ["helpdesk", "sysadmin", "security"], kind: "Exam objectives" },
+    { name: "Jeremy's IT Lab: free CCNA course", url: "https://www.youtube.com/@JeremysITLab", what: "A full CCNA video course with Packet Tracer labs and flashcards", stages: ["network"], kind: "Video course" },
+    { name: "Cisco Networking Academy", url: "https://www.netacad.com/", what: "Free self-paced networking courses and the Packet Tracer simulator", stages: ["network", "helpdesk"], kind: "Course and simulator" },
+    { name: "Linux Journey", url: "https://linuxjourney.com/", what: "Short, free Linux lessons from the command line to networking", stages: ["sysadmin", "helpdesk"], kind: "Reading" },
+    { name: "OverTheWire: Bandit", url: "https://overthewire.org/wargames/bandit/", what: "A free command-line game: SSH in and solve levels with Linux commands", stages: ["sysadmin", "security"], kind: "Hands-on game" },
+    { name: "TryHackMe (free rooms)", url: "https://tryhackme.com/", what: "Guided security labs in the browser; many beginner rooms are free", stages: ["security", "cloudsec"], kind: "Hands-on labs" },
+    { name: "Automate the Boring Stuff with Python", url: "https://automatetheboringstuff.com/", what: "Free online book on practical Python automation", stages: ["sysadmin", "security"], kind: "Book" },
+    { name: "Python tutorial (python.org)", url: "https://docs.python.org/3/tutorial/", what: "The official Python tutorial", stages: ["sysadmin", "security"], kind: "Reading" },
+    { name: "Pro Git book", url: "https://git-scm.com/book/en/v2", what: "The free official Git book", stages: ["sysadmin", "cloudadmin"], kind: "Book" },
+    { name: "GitHub Skills", url: "https://skills.github.com/", what: "Free interactive GitHub courses that run in real repositories", stages: ["sysadmin", "cloudadmin"], kind: "Hands-on" },
+    { name: "Docker documentation: Get started", url: "https://docs.docker.com/get-started/", what: "Official getting-started guide", stages: ["cloudadmin"], kind: "Reading" },
+    { name: "Kubernetes tutorials", url: "https://kubernetes.io/docs/tutorials/", what: "Official interactive tutorials", stages: ["cloudadmin", "cloudsec"], kind: "Reading" },
+    { name: "Killercoda", url: "https://killercoda.com/", what: "Free browser-based Linux and Kubernetes playgrounds", stages: ["cloudadmin", "cloudsec", "sysadmin"], kind: "Hands-on labs" },
+    { name: "roadmap.sh", url: "https://roadmap.sh/", what: "Free community roadmaps for DevOps, cyber security and more", stages: ["helpdesk", "sysadmin", "network", "security", "cloudadmin", "cloudsec"], kind: "Roadmaps" },
+  ];
 })(window.HTC);
 
 </script>
@@ -14530,7 +14751,7 @@ docs/                 <span class="d">roadmap, architecture, devlog</span></div>
     let prevMastered = true;
     HTC.data.stages.forEach((s) => {
       let state;
-      const placed = HTC.placementStage ? HTC.placementStage() : 0;
+      const placed = HTC.settings.adminUnlockAll && HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
       const idx = HTC.data.stages.indexOf(s);
       if (s.id === "helpdesk") state = hd.mastered ? "mastered" : placed > 0 ? "placed" : "active";
       else if (idx <= placed) state = idx === placed ? "active" : "placed";
@@ -14579,13 +14800,17 @@ docs/                 <span class="d">roadmap, architecture, devlog</span></div>
 
     const paintDetail = () => {
       const s = stages.find((x) => x.id === selected);
+      const st = stageState();
       $("#detail", main).innerHTML = `
 <h2>${esc(s.title)}</h2>
 <p class="muted">${esc(s.jobs)}</p>
 <p>${esc(s.summary)}</p>
 <div class="grid2">
   <div><h3>The work you'll practice</h3><ul>${s.work.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
-  ${s.status === "live" ? `<a class="btn primary" href="#helpdesk">Start working tickets</a>` : `<p class="small muted">This stage's simulator is planned for a later draft. You can study its certifications now.</p>`}</div>
+  ${s.status === "live" ? `<a class="btn primary" href="#helpdesk">Start working tickets</a>` : `<p class="small muted">This stage's job simulator is planned. Its courses, question practice and free resources are ready now.</p>`}
+  <h3>Courses for this stage</h3>${(HTC.data.stageCourses[s.id] || []).length ? `<ul>${HTC.data.stageCourses[s.id].map(([t, why]) => `<li><a href="#${t}">${esc(why)}</a></li>`).join("")}</ul>` : `<p class="small muted">Coming soon.</p>`}
+  <h3>Free resources</h3><ul>${(HTC.data.resources || []).filter((r) => r.stages.includes(s.id)).slice(0, 5).map((r) => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a></li>`).join("")}</ul><a class="small" href="#resources">All free resources</a>
+  <p class="small muted">${st[s.id] === "locked" || st[s.id] === "next" ? "Not unlocked at your level yet, but every course above is open to everyone." : ""}</p></div>
   <div><h3>Certifications for this stage</h3><div class="certs">${s.certs.map((c) => `
     <div class="cert"><strong><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a></strong>
     <ul>${c.domains.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>${c.note ? `<p class="small muted" style="margin:8px 0 0">${esc(c.note)}</p>` : ""}</div>`).join("")}</div>
@@ -16645,7 +16870,13 @@ ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button cl
     main.innerHTML = `
 <div class="pagehead"><div><h1>Courses</h1><p class="lead">Hands-on practice for every skill on the path, each in its own simulated environment. Lessons are short and one step at a time; every unit ends with a recap and a project, and every course ends with a big capstone.</p></div><div>${statBar()}</div></div>
 <div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on), a button that can type the command or fill the editor for you, and an AI coach that gives hints rather than answers.</p></div>
-${GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
+${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
+      const mine = HTC.tracks.filter((t) => HTC.stageOfCourse(t) === s.id);
+      const also = (HTC.data.stageCourses[s.id] || []).filter(([t]) => !mine.includes(t));
+      return `<section class="stage-courses"><h2>${esc(s.title)}</h2><p class="small muted" style="margin-top:-6px">${esc(s.jobs)}</p>
+${mine.length ? `<div class="course-grid">${mine.map(card).join("")}</div>` : ""}
+${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at this stage:</strong> ${also.map(([t, why]) => `<a href="#${t}">${esc(why)}</a>`).join(" · ")}</p>` : ""}</section>`;
+    }).join("") : GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
     $$("[data-go]", main).forEach((b) => b.addEventListener("click", () => { const t = b.dataset.go; if (b.dataset.id) open(t, b.dataset.id); else SESS[t] = { view: "map" }; location.hash = "#" + t; }));
   };
   HTC.tracks.forEach((t) => (HTC.views[t] = (main) => render(main, t)));
@@ -16943,15 +17174,10 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
     ["sc200", "Microsoft SC-200", 4], ["az500", "Microsoft AZ-500", 5],
   ];
   const GOALS = [["helpdesk", "Land a help desk job"], ["sysadmin", "Systems administrator"], ["network", "Network engineer"], ["security", "Security analyst"], ["cloudadmin", "Cloud administrator"], ["cloudsec", "Cloud security engineer"]];
-  const HOURS = [["light", "2 to 4 hours a week"], ["steady", "5 to 9 hours a week"], ["heavy", "10 or more hours a week"]];
-  const CHECK = [
-    { q: "A PC has the address 169.254.10.4. What's the most likely cause?", a: ["It didn't get an address from DHCP", "DNS is down", "It has a static address", "The firewall is on"], c: 0, stage: 0 },
-    { q: "Which port does HTTPS use?", a: ["443", "80", "22", "3389"], c: 0, stage: 0 },
-    { q: "Which Linux command shows the permissions of files?", a: ["ls -l", "pwd", "cat", "whoami"], c: 0, stage: 1 },
-    { q: "How many usable hosts are in a /26 subnet?", a: ["62", "64", "30", "126"], c: 0, stage: 2 },
-    { q: "Many failed logins for 'admin' from one outside IP in a minute suggests…", a: ["A brute-force attack", "A DHCP problem", "A full disk", "A normal login"], c: 0, stage: 3 },
-    { q: "In Azure, what do you use to give a user only the permissions their job needs on a resource group?", a: ["Role-based access control (RBAC)", "A public IP", "A storage account key", "A VPN gateway"], c: 0, stage: 4 },
-  ];
+  // Daily study time, 30 minutes to 8 hours. This sets the length of the extra Study session
+  // (practice on top of the courses), not the courses themselves.
+  const HOURS = [30, 60, 90, 120, 180, 240, 300, 360, 420, 480].map((m) => [String(m), m < 60 ? "30 min" : (m / 60) + (m === 60 ? " hour" : " hours")]);
+  HTC.studyMinutes = () => { const p = HTC.state.placement; const m = p && Number(p.hours); return m >= 30 && m <= 480 ? m : 60; };
 
   /** Courses and banks that fit each stage. Course ids map to #routes. */
   const PLAN = {
@@ -16981,26 +17207,24 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
     const goal = (GOALS.find(([k]) => k === p.goal) || [, ""])[1];
     return `<div class="panel plan"><p class="small muted" style="margin:0">Your study plan · placed at <strong>${esc(stage.title)}</strong>${goal ? " · goal: " + esc(goal) : ""}</p>
 <ol>${items.map(([k, t]) => `<li><a href="#${k}">${esc(t)}</a></li>`).join("")}${plan.practice.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
-<p class="small muted" style="margin:0">${p.hours === "heavy" ? "At 10+ hours a week, aim for a unit every few days and a practice round on everything you finish." : p.hours === "steady" ? "At 5 to 9 hours a week, aim for a unit a week, with practice rounds until each lesson shows ★." : "At 2 to 4 hours a week, do one lesson per session and a practice round of the one before it."} <a href="#placement">Change my answers</a></p></div>`;
+<p class="small muted" style="margin:0">Daily study time: ${esc((HOURS.find(([k]) => Number(k) === HTC.studyMinutes()) || [, "1 hour"])[1])}. <a href="#session">Start a study session</a> for extra practice on top of the courses. <a href="#placement">Change my answers</a></p></div>`;
   };
 
   HTC.views.placement = (main) => {
     const p = HTC.state.placement || {};
-    const F = { level: p.level || "", certs: (p.certs || []).slice(), studying: (p.studying || []).slice(), goal: p.goal || "", hours: p.hours || "", answers: {} };
+    const F = { level: p.level || "", certs: (p.certs || []).slice(), studying: (p.studying || []).slice(), goal: p.goal || "", hours: String(p.hours || ""), answers: {} };
     const checks = (name, list, sel) => `<div class="chips" role="group">${list.map(([k, l]) => `<label class="chip"><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
     const radios = (name, list, sel) => `<div class="chips" role="radiogroup">${list.map(([k, l]) => `<label class="chip"><input type="radio" name="${name}" value="${k}" ${sel === k ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
     main.innerHTML = `
 <h1>Set your starting level</h1>
-<p class="lead muted">Six quick questions and a short skills check. Every career stage up to your level stays unlocked, and you get a study plan for that stage. You can change this any time.</p>
+<p class="lead muted">Five quick questions, then a skills check that starts easy and gets harder (A+ up to AZ-500 level) until it finds your level. Every career stage up to your level unlocks, and you get a study plan for it. You can retake this any time.</p>
 <form id="pl" class="placement">
   <fieldset><legend>1. Your IT experience</legend>${radios("level", LEVELS.map(([k, l]) => [k, l]), F.level)}</fieldset>
   <fieldset><legend>2. Certifications you already hold</legend>${checks("certs", CERTS, F.certs)}</fieldset>
   <fieldset><legend>3. Certifications you're studying for now</legend>${checks("studying", CERTS, F.studying)}</fieldset>
   <fieldset><legend>4. Where you want to end up</legend>${radios("goal", GOALS, F.goal)}</fieldset>
-  <fieldset><legend>5. Time you can study</legend>${radios("hours", HOURS, F.hours)}</fieldset>
-  <fieldset><legend>6. Quick skills check <span class="small muted">(skip any you don't know; guessing doesn't help)</span></legend>
-  ${CHECK.map((q, i) => `<div class="pq"><p style="margin:8px 0 4px"><strong>${esc(q.q)}</strong></p><div class="chips">${q.a.map((a, j) => [a, j]).sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([a, j]) => `<label class="chip"><input type="radio" name="q${i}" value="${j}"><span>${esc(a)}</span></label>`).join("")}<label class="chip"><input type="radio" name="q${i}" value="skip" checked><span>I don't know</span></label></div></div>`).join("")}</fieldset>
-  <div class="row"><button class="btn primary" type="submit">Place me</button>${HTC.state.placement ? `<a class="btn ghost" href="#career">Cancel</a>` : `<button class="btn ghost" type="button" data-act="skip">Start from the beginning</button>`}</div>
+  <fieldset><legend>5. Time you can study each day, on top of the courses</legend>${radios("hours", HOURS, F.hours)}</fieldset>
+  <div class="row"><button class="btn primary" type="submit">Next: the skills check</button>${HTC.state.placement ? `<a class="btn ghost" href="#career">Cancel</a>` : `<button class="btn ghost" type="button" data-act="skip">Start from the beginning</button>`}</div>
 </form>
 <div id="plResult"></div>`;
     const form = $("#pl", main);
@@ -17011,23 +17235,260 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
       const fd = new FormData(form);
       const level = fd.get("level") || "new";
       const certs = fd.getAll("certs"), studying = fd.getAll("studying");
-      let right = 0, skillStage = 0;
-      CHECK.forEach((q, i) => { const v = fd.get("q" + i); if (v !== "skip" && Number(v) === q.c) { right++; skillStage = Math.max(skillStage, q.stage); } });
+      const base = { level, certs, studying, goal: fd.get("goal") || "", hours: fd.get("hours") || "60" };
       const fromLevel = (LEVELS.find(([k]) => k === level) || [, , 0])[2];
       const fromCerts = Math.max(0, ...CERTS.filter(([k]) => certs.includes(k)).map(([, , s]) => s));
-      // Experience and certifications place you; the skills check can confirm a stage but can't
-      // push you past what you've done (a lucky guess shouldn't skip Help Desk).
-      let stage = Math.max(fromLevel, fromCerts);
-      if (right >= 5) stage = Math.max(stage, Math.min(skillStage, fromLevel + 1));
-      stage = Math.min(stage, HTC.data.stages.length - 1);
-      HTC.state.placement = { level, certs, studying, goal: fd.get("goal") || "", hours: fd.get("hours") || "", score: right, stage, date: new Date().toISOString() };
-      HTC.save();
-      const st = HTC.data.stages[stage];
-      $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2><p>${right} of ${CHECK.length} on the skills check. ${stage ? "Every stage up to and including " + esc(st.title) + " is unlocked on the career map." : "You start at Help Desk, the foundation everything else builds on."}</p>${HTC.studyPlanHtml()}<a class="btn primary" href="#career">See my career map</a></div>`;
-      $("#plResult", main).scrollIntoView({ behavior: "smooth", block: "start" });
+      form.hidden = true;
+      runCheck(main, (res) => {
+        // Experience, certifications and the skills check each suggest a stage; take the highest.
+        // Passing a level's questions shows you know that stage's material, so you're ready for the next.
+        const fromCheck = res.passed < 0 ? 0 : Math.min(res.passed + 1, HTC.data.stages.length - 1);
+        const stage = Math.min(Math.max(fromLevel, fromCerts, fromCheck), HTC.data.stages.length - 1);
+        HTC.state.placement = Object.assign(base, { score: res.right, asked: res.asked, checkLevel: res.passed, stage, date: new Date().toISOString() });
+        HTC.save();
+        const st = HTC.data.stages[stage];
+        $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2>
+<p>Skills check: ${res.right} of ${res.asked} right. ${res.passed >= 0 ? "You cleared the <strong>" + esc(HTC.data.placementLevels[res.passed]) + "</strong> questions." : "You're starting with the foundations."} ${stage ? "Every stage up to and including " + esc(st.title) + " is unlocked." : "You start at Help Desk, the foundation everything else builds on."} All courses stay open whatever your level.</p>
+${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See my career map</a><a class="btn" href="#session">Start a study session</a></div></div>`;
+        $("#plResult", main).scrollIntoView({ behavior: "smooth", block: "start" });
+      }, Math.min(fromLevel, 2));
     });
   };
+
+  /** Adaptive check: two right at a level moves you up; two wrong at a level ends the climb. */
+  function runCheck(main, done, startLevel) {
+    const bank = HTC.data.placementBank || [];
+    const used = new Set(), right = {}, wrong = {};
+    let level = startLevel || 0, asked = 0, total = 0, passed = startLevel ? startLevel - 1 : -1;
+    const box = $("#plResult", main);
+    const next = () => {
+      const pool = bank.filter((q) => q.level === level && !used.has(q.q));
+      if (asked >= 16 || !pool.length) return done({ passed, right: total, asked });
+      const q = HTC.shuffle(pool)[0];
+      used.add(q.q);
+      const order = HTC.shuffle(q.a.map((_, i) => i));
+      box.innerHTML = `<div class="panel pcheck"><p class="small muted" style="margin:0">Skills check · question ${asked + 1} · level: ${esc(HTC.data.placementLevels[level])} · ${esc(q.cert)}</p>
+<h3 style="margin:8px 0 12px">${esc(q.q)}</h3>${order.map((i) => `<button class="quiz-opt" data-o="${i}">${esc(q.a[i])}</button>`).join("")}
+<button class="quiz-opt idk" data-o="skip">I don't know</button>
+<div class="meter" style="margin-top:12px" title="Level ${level + 1} of 6"><i style="width:${((level + 1) / 6) * 100}%"></i></div></div>`;
+      $$("[data-o]", box).forEach((b) => b.addEventListener("click", () => {
+        asked++;
+        if (b.dataset.o === "0") {
+          total++; right[level] = (right[level] || 0) + 1;
+          if (right[level] >= 2) { passed = Math.max(passed, level); if (level < 5) level++; else return done({ passed, right: total, asked }); }
+        } else {
+          wrong[level] = (wrong[level] || 0) + 1;
+          if (wrong[level] >= 2) {
+            // Not sure of a lower level we skipped? Step down to confirm it, otherwise stop.
+            if (level > 0 && passed < level - 1 && !wrong[level - 1]) level--;
+            else return done({ passed, right: total, asked });
+          }
+        }
+        next();
+      }));
+    };
+    next();
+  }
   HTC.placementStageIds = stageIds;
+})(window.HTC);
+
+</script>
+<script>
+/* js/views/session.js */
+// #session: a timed study session of EXTRA practice, on top of the courses (it never replaces them).
+// Pick 30 minutes to 8 hours; the session is cut into 25-minute focus blocks with 5-minute breaks
+// (a longer break every 2 hours). Blocks rotate through: practice rounds on lessons that aren't
+// mastered yet, knowledge-check questions, help desk tickets, and free outside videos/labs for
+// the learner's stage. Finishing blocks adds study minutes to the activity log.
+(function (HTC) {
+  "use strict";
+  const { esc, $, $$ } = HTC;
+  const LENGTHS = [30, 60, 90, 120, 180, 240, 300, 360, 420, 480];
+  const label = (m) => (m < 60 ? m + " min" : m % 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m / 60 + (m === 60 ? " hour" : " hours"));
+  let S = null; // the running session
+  let tick = null;
+
+  function practiceQueue() {
+    const out = [];
+    (HTC.tracks || []).forEach((t) => {
+      const c = HTC.data.courses[t];
+      if (!c) return;
+      c.units.forEach((u) => u.items.forEach((it) => { if ((HTC.state.tracks[t] || {})[it.id] && HTC.learnMastery && !HTC.learnMastery.isMastered(t, it)) out.push({ t, it, course: c.title }); }));
+    });
+    return out;
+  }
+  function nextLesson() {
+    const p = HTC.state.placement;
+    const order = (p && HTC.stagePlanCourses ? HTC.stagePlanCourses(p.stage) : []).concat(HTC.tracks || []);
+    for (const t of order) {
+      const c = HTC.data.courses[t];
+      if (!c) continue;
+      const it = c.units.flatMap((u) => u.items).find((x) => !(HTC.state.tracks[t] || {})[x.id]);
+      if (it) return { t, it, course: c.title };
+    }
+    return null;
+  }
+
+  function buildPlan(minutes) {
+    const blocks = [];
+    const practice = practiceQueue();
+    const stageId = HTC.data.stages[HTC.placementStage ? HTC.placementStage() : 0].id;
+    const resources = (HTC.data.resources || []).filter((r) => r.stages.includes(stageId));
+    let t = 0, k = 0, focus = 0;
+    while (t < minutes) {
+      const len = Math.min(25, minutes - t);
+      if (len < 10) break;
+      const kind = ["practice", "quiz", "tickets", "resource"][k % 4];
+      let b;
+      if (kind === "practice" && practice.length) { const p = practice.shift(); b = { kind, title: "Practice from memory: " + p.it.title, detail: p.course + ". Aim for a clean run: no hints or solutions.", go: () => { HTC.courseOpen(p.t, p.it.id, "practice"); location.hash = "#" + p.t; } }; }
+      else if (kind === "practice") { const n = nextLesson(); b = n ? { kind, title: "New lesson: " + n.it.title, detail: n.course + ". Then do it once more from memory.", go: () => { HTC.courseOpen(n.t, n.it.id); location.hash = "#" + n.t; } } : { kind: "quiz", title: "Knowledge check", detail: "15 questions from the bank for your stage." }; }
+      else if (kind === "quiz") b = { kind, title: (HTC.state.helpdesk.quizMissed || []).length ? "Drill your missed questions" : "Knowledge check", detail: "Help Desk → Knowledge check. Missed questions come back until you get them right.", go: () => { location.hash = "#helpdesk"; setTimeout(() => { if (HTC.hdSession) { HTC.hdSession.tool = "quiz"; HTC.views.helpdesk($("#main")); } }, 50); } };
+      else if (kind === "tickets") b = { kind, title: "Work help desk tickets", detail: "Close two or three tickets without hints. Verify identity first, document everything.", go: () => { location.hash = "#helpdesk"; } };
+      else { const r = resources.length ? resources[Math.floor(focus / 4) % resources.length] : null; b = r ? { kind, title: "Free resource: " + r.name, detail: r.what + " (outside site, free).", href: r.url } : { kind: "practice", title: "Free practice", detail: "Any course, any lesson you like." }; }
+      b.minutes = len;
+      blocks.push(b);
+      t += len; k++; focus++;
+      if (t >= minutes) break;
+      const brk = focus % 4 === 0 ? 15 : 5;
+      blocks.push({ kind: "break", title: brk === 15 ? "Longer break" : "Short break", detail: brk === 15 ? "Stand up, water, eyes off the screen." : "Look away from the screen for a minute.", minutes: Math.min(brk, minutes - t) });
+      t += brk;
+    }
+    return blocks.filter((b) => b.minutes > 0);
+  }
+
+  HTC.views.session = (main) => {
+    clearInterval(tick);
+    const want = S ? S.minutes : (HTC.studyMinutes ? HTC.studyMinutes() : 60);
+    if (!S || S.done) {
+      main.innerHTML = `<h1>Study session</h1>
+<p class="lead muted">Extra practice on top of your courses, not a replacement for them. Pick a length; the session is split into 25-minute focus blocks with short breaks, rotating through practice rounds, knowledge-check questions, help desk tickets and free outside resources for your stage.</p>
+<div class="panel"><label class="field">Session length<select id="sLen">${LENGTHS.map((m) => `<option value="${m}" ${m === want ? "selected" : ""}>${label(m)}</option>`).join("")}</select></label>
+<div id="sPreview" style="margin-top:12px"></div>
+<div class="row" style="margin-top:12px"><button class="btn primary" data-act="begin">Start the session</button><a class="btn ghost" href="#placement">Change my daily time</a></div></div>
+${S && S.done ? `<div class="callout good" style="margin-top:14px"><p style="margin:0"><strong>Last session:</strong> ${S.focusDone} focus minutes done. Nice work.</p></div>` : ""}`;
+      const paint = () => { const plan = buildPlan(Number($("#sLen", main).value)); $("#sPreview", main).innerHTML = `<ol class="small session-plan">${plan.map((b) => `<li class="k-${b.kind}"><strong>${b.minutes} min</strong> · ${esc(b.title)}</li>`).join("")}</ol>`; };
+      $("#sLen", main).addEventListener("change", paint);
+      paint();
+      $("[data-act=begin]", main).addEventListener("click", () => { const m = Number($("#sLen", main).value); S = { minutes: m, plan: buildPlan(m), i: 0, left: 0, focusDone: 0, running: true }; S.left = S.plan[0].minutes * 60; HTC.views.session(main); });
+      return;
+    }
+    const b = S.plan[S.i];
+    const mm = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    main.innerHTML = `<h1>Study session · ${label(S.minutes)}</h1>
+<div class="session-now panel ${b.kind === "break" ? "is-break" : ""}"><p class="small muted" style="margin:0">Block ${S.i + 1} of ${S.plan.length}</p>
+<h2 style="margin:6px 0">${esc(b.title)}</h2><p>${esc(b.detail)}</p>
+<div class="timer" id="sClock" aria-live="off">${mm(S.left)}</div>
+<div class="row">${b.go ? `<button class="btn primary" data-act="go">Open it</button>` : b.href ? `<a class="btn primary" href="${esc(b.href)}" target="_blank" rel="noopener noreferrer">Open (new tab)</a>` : ""}<button class="btn" data-act="pause">${S.running ? "Pause" : "Resume"}</button><button class="btn" data-act="next">${S.i + 1 < S.plan.length ? "Done, next block" : "Finish the session"}</button><button class="btn ghost" data-act="stop">End session</button></div></div>
+<ol class="small session-plan">${S.plan.map((x, i) => `<li class="k-${x.kind} ${i < S.i ? "done" : i === S.i ? "now" : ""}"><strong>${x.minutes} min</strong> · ${esc(x.title)}</li>`).join("")}</ol>`;
+    const advance = () => {
+      if (b.kind !== "break") { const used = b.minutes - Math.floor(S.left / 60); S.focusDone += Math.max(0, used); const key = new Date().toISOString().slice(0, 10); HTC.state.studyMinutes = HTC.state.studyMinutes || {}; HTC.state.studyMinutes[key] = (HTC.state.studyMinutes[key] || 0) + Math.max(0, used); HTC.save(); }
+      S.i++;
+      if (S.i >= S.plan.length) { S.done = true; S.running = false; HTC.toast && HTC.toast("Session complete: " + S.focusDone + " focus minutes"); }
+      else S.left = S.plan[S.i].minutes * 60;
+      HTC.views.session(main);
+    };
+    $("[data-act=next]", main).addEventListener("click", advance);
+    $("[data-act=pause]", main).addEventListener("click", () => { S.running = !S.running; HTC.views.session(main); });
+    $("[data-act=stop]", main).addEventListener("click", () => { S.done = true; HTC.views.session(main); });
+    const g = $("[data-act=go]", main); if (g) g.addEventListener("click", () => b.go());
+    tick = setInterval(() => {
+      if (!S || !S.running || S.done) return;
+      S.left = Math.max(0, S.left - 1);
+      const el = document.getElementById("sClock");
+      if (el) el.textContent = mm(S.left);
+      if (S.left === 0) { clearInterval(tick); HTC.toast && HTC.toast(b.kind === "break" ? "Break's over: next block" : "Time's up for this block"); if (location.hash === "#session") advance(); }
+    }, 1000);
+  };
+  // Keep the clock running in the background while a block's page is open; show it in the title.
+  setInterval(() => { if (S && S.running && !S.done && location.hash !== "#session") { S.left = Math.max(0, S.left - 1); } }, 1000);
+})(window.HTC);
+
+</script>
+<script>
+/* js/views/resources.js */
+// #resources: free outside study material, grouped by career stage, with a search box.
+(function (HTC) {
+  "use strict";
+  const { esc, $ } = HTC;
+  HTC.views.resources = (main) => {
+    const q = (HTC.resQ || "").toLowerCase().trim();
+    const list = HTC.data.resources.filter((r) => !q || (r.name + " " + r.what + " " + r.kind).toLowerCase().includes(q));
+    main.innerHTML = `<h1>Free study resources</h1>
+<p class="lead muted">Free courses, books and labs from other sites, grouped by the career stage they help most. They're extra study alongside this simulator's courses. Links open on the provider's site in a new tab; check what's currently free there.</p>
+<label class="entra-search" style="margin-bottom:12px"><input type="search" id="resQ" value="${esc(HTC.resQ || "")}" placeholder="Search: Messer, Azure, CCNA, Linux, Python…" aria-label="Search resources"></label>
+${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s.id); return mine.length ? `<details class="doc-group" open><summary>${esc(s.title)} <span class="small muted">${mine.length}</span></summary>${mine.map((r) => `<div class="res"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(r.name)}</strong></a> <span class="pill">${esc(r.kind)}</span><p class="small" style="margin:4px 0 0">${esc(r.what)}. Also useful for: ${esc(r.stages.slice(1).map((id) => (HTC.data.stages.find((x) => x.id === id) || {}).title).filter(Boolean).join(", ") || "this stage")}.</p></div>`).join("")}</details>` : ""; }).join("") || `<p class="muted">Nothing matches. Try another word.</p>`}`;
+    const i = $("#resQ", main);
+    i.addEventListener("input", () => { HTC.resQ = i.value; const pos = i.selectionStart; HTC.views.resources(main); const n = $("#resQ", main); n.focus(); n.setSelectionRange(pos, pos); });
+  };
+})(window.HTC);
+
+</script>
+<script>
+/* js/views/admin.js */
+// #admin: owner tools. Access: the "admin" role from Azure Static Web Apps sign-in (assigned by
+// invitation in the Azure portal), or owner mode on this device (a separate passphrase).
+// Everything here works on public course content and this browser's own data; there's no
+// private server data to protect, so the page is about convenience, not secrecy.
+(function (HTC) {
+  "use strict";
+  const { esc, $, $$ } = HTC;
+  const A = () => HTC.auth;
+
+  function gate(main) {
+    const set = A().ownerSet();
+    main.innerHTML = `<h1>Admin</h1>
+<p class="lead muted">Owner tools: preview every stage, override placement, and see what content exists.</p>
+<div class="grid2">
+<section class="panel"><h2>On the hosted site (Azure)</h2><p class="small">Sign in with GitHub or Microsoft. The site owner gives your account the <code>admin</code> role in the Azure portal (Static Web App → Role management → Invite). The role comes from Azure's server, so it can't be faked by editing the page.</p><a class="btn" href="signin.html?next=%23admin">Go to sign in</a></section>
+<section class="panel"><h2>Owner mode on this device</h2>
+${set ? `<form id="own"><label class="field">Owner passphrase<input type="password" id="op" autocomplete="current-password" required></label><button class="btn primary" type="submit">Unlock admin</button></form>`
+      : `<p class="small">No owner passphrase is set on this device yet. The first person to set one becomes the owner here. Use 12+ characters you don't use anywhere else.</p><form id="own"><label class="field">New owner passphrase<input type="password" id="op" minlength="12" autocomplete="new-password" required></label><label class="field">Again<input type="password" id="op2" minlength="12" autocomplete="new-password" required></label><button class="btn primary" type="submit">Set and unlock</button></form>`}
+<p class="small muted" id="omsg" role="status"></p></section></div>`;
+    $("#own", main).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const m = $("#omsg", main);
+      try {
+        if (set) await A().ownerUnlock($("#op", main).value);
+        else { if ($("#op", main).value !== $("#op2", main).value) throw new Error("They don't match."); await A().ownerSetup($("#op", main).value); }
+        HTC.views.admin(main);
+      } catch (err) { m.textContent = err.message; }
+    });
+  }
+
+  HTC.views.admin = (main) => {
+    if (!HTC.isAdmin()) return gate(main);
+    const st = HTC.data.stages;
+    const courses = Object.entries(HTC.data.courses);
+    const banks = {};
+    HTC.data.quiz.forEach((q) => { const k = (q.obj || "Other").split(":")[0]; banks[k] = (banks[k] || 0) + 1; });
+    const levels = (HTC.data.placementLevels || []).map((l, i) => [l, (HTC.data.placementBank || []).filter((q) => q.level === i).length]);
+    const p = HTC.state.placement;
+    const sess = A().session();
+    main.innerHTML = `<h1>Admin</h1>
+<p class="small muted">Signed in as ${esc(sess ? sess.name + " (" + sess.method + ")" : "owner on this device")}${A().ownerUnlocked() ? " · owner mode on" : ""}.</p>
+<section class="panel"><h2 style="margin-top:0">Preview</h2>
+<label class="chip"><input type="checkbox" id="unlockAll" ${HTC.settings.adminUnlockAll ? "checked" : ""}><span>Unlock every career stage on this device, whatever the placement</span></label>
+<div class="row" style="margin-top:10px"><label class="field">Set my placement to<select id="ovr">${st.map((s, i) => `<option value="${i}" ${p && p.stage === i ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select></label><button class="btn" data-act="ovr">Apply</button><a class="btn ghost" href="#career">Open the career map</a></div></section>
+
+<section class="panel" style="margin-top:14px"><h2 style="margin-top:0">Stages</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Job simulator</th><th>Courses</th><th>Free resources</th><th>Certifications</th></tr></thead><tbody>
+${st.map((s) => `<tr><td><strong>${esc(s.title)}</strong></td><td>${s.status === "live" ? '<span class="ok-t">Live</span>' : "Planned"}</td><td>${(HTC.data.stageCourses[s.id] || []).length}</td><td>${(HTC.data.resources || []).filter((r) => r.stages.includes(s.id)).length}</td><td class="small">${esc(s.certs.map((c) => c.name).join(", "))}</td></tr>`).join("")}</tbody></table></div>
+<p class="small muted">Help Desk has the full job simulator. Later stages have their courses, placement questions and resources; their simulators are on the roadmap.</p></section>
+
+<div class="grid2" style="margin-top:14px">
+<section class="panel"><h2 style="margin-top:0">Courses</h2><table><tbody>${courses.map(([k, c]) => `<tr><td><a href="#${k}">${esc(c.title)}</a></td><td class="num">${c.units.length} units</td><td class="num">${c.units.flatMap((u) => u.items).length} items</td></tr>`).join("")}</tbody></table></section>
+<section class="panel"><h2 style="margin-top:0">Question banks</h2><table><tbody>${Object.entries(banks).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table>
+<h3>Placement check</h3><table><tbody>${levels.map(([l, n]) => `<tr><td>${esc(l)}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table></section></div>
+
+<section class="panel" style="margin-top:14px"><h2 style="margin-top:0">Profiles on this device</h2>
+${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${esc(x.name)}</td><td class="small muted">created ${esc(String(x.created).slice(0, 10))}</td><td><button class="btn small ghost" data-del="${esc(x.id)}">Delete profile and its progress</button></td></tr>`).join("")}</tbody></table>` : `<p class="small muted">None. People are using guest mode.</p>`}
+<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="lock">Leave admin (lock owner mode)</button></div></section>`;
+    $("#unlockAll", main).addEventListener("change", (e) => { HTC.settings.adminUnlockAll = e.target.checked; HTC.saveSettings(); HTC.toast && HTC.toast(e.target.checked ? "Every stage unlocked on this device" : "Stages follow placement again"); });
+    $("[data-act=ovr]", main).addEventListener("click", () => { HTC.state.placement = Object.assign(HTC.state.placement || { level: "admin", certs: [], studying: [], goal: "", hours: "60", score: 0 }, { stage: Number($("#ovr", main).value), date: new Date().toISOString() }); HTC.save(); HTC.toast && HTC.toast("Placement set"); });
+    let confirmId = null;
+    $$("[data-del]", main).forEach((b) => b.addEventListener("click", () => { if (confirmId !== b.dataset.del) { confirmId = b.dataset.del; b.textContent = "Click again to delete"; return; } A().deleteProfile(b.dataset.del); HTC.views.admin(main); }));
+    $("[data-act=lock]", main).addEventListener("click", () => { sessionStorage.removeItem("htc.owner.unlocked"); HTC.views.admin(main); });
+  };
 })(window.HTC);
 
 </script>
@@ -17147,7 +17608,7 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "session", "resources", "admin", "profile", "options"];
   const main = document.getElementById("main");
 
   const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");
@@ -17157,7 +17618,8 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
     document.getElementById("who").innerHTML =
       '<span class="name">' + HTC.esc(HTC.state.name || "Technician") + "</span>" +
       '<span class="rank">' + HTC.esc(st.rank) + "</span>" +
-      '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>";
+      '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>" +
+      (HTC.auth && HTC.auth.session() && HTC.auth.session().method !== "guest" ? '<a class="signin-link" href="signin.html?out=1" title="Signed in as ' + HTC.esc(HTC.auth.session().name) + '">Sign out</a>' : '<a class="signin-link" href="signin.html">Sign in</a>');
   };
 
   function route() {

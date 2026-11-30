@@ -20,15 +20,10 @@
     ["sc200", "Microsoft SC-200", 4], ["az500", "Microsoft AZ-500", 5],
   ];
   const GOALS = [["helpdesk", "Land a help desk job"], ["sysadmin", "Systems administrator"], ["network", "Network engineer"], ["security", "Security analyst"], ["cloudadmin", "Cloud administrator"], ["cloudsec", "Cloud security engineer"]];
-  const HOURS = [["light", "2 to 4 hours a week"], ["steady", "5 to 9 hours a week"], ["heavy", "10 or more hours a week"]];
-  const CHECK = [
-    { q: "A PC has the address 169.254.10.4. What's the most likely cause?", a: ["It didn't get an address from DHCP", "DNS is down", "It has a static address", "The firewall is on"], c: 0, stage: 0 },
-    { q: "Which port does HTTPS use?", a: ["443", "80", "22", "3389"], c: 0, stage: 0 },
-    { q: "Which Linux command shows the permissions of files?", a: ["ls -l", "pwd", "cat", "whoami"], c: 0, stage: 1 },
-    { q: "How many usable hosts are in a /26 subnet?", a: ["62", "64", "30", "126"], c: 0, stage: 2 },
-    { q: "Many failed logins for 'admin' from one outside IP in a minute suggests…", a: ["A brute-force attack", "A DHCP problem", "A full disk", "A normal login"], c: 0, stage: 3 },
-    { q: "In Azure, what do you use to give a user only the permissions their job needs on a resource group?", a: ["Role-based access control (RBAC)", "A public IP", "A storage account key", "A VPN gateway"], c: 0, stage: 4 },
-  ];
+  // Daily study time, 30 minutes to 8 hours. This sets the length of the extra Study session
+  // (practice on top of the courses), not the courses themselves.
+  const HOURS = [30, 60, 90, 120, 180, 240, 300, 360, 420, 480].map((m) => [String(m), m < 60 ? "30 min" : (m / 60) + (m === 60 ? " hour" : " hours")]);
+  HTC.studyMinutes = () => { const p = HTC.state.placement; const m = p && Number(p.hours); return m >= 30 && m <= 480 ? m : 60; };
 
   /** Courses and banks that fit each stage. Course ids map to #routes. */
   const PLAN = {
@@ -58,26 +53,24 @@
     const goal = (GOALS.find(([k]) => k === p.goal) || [, ""])[1];
     return `<div class="panel plan"><p class="small muted" style="margin:0">Your study plan · placed at <strong>${esc(stage.title)}</strong>${goal ? " · goal: " + esc(goal) : ""}</p>
 <ol>${items.map(([k, t]) => `<li><a href="#${k}">${esc(t)}</a></li>`).join("")}${plan.practice.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
-<p class="small muted" style="margin:0">${p.hours === "heavy" ? "At 10+ hours a week, aim for a unit every few days and a practice round on everything you finish." : p.hours === "steady" ? "At 5 to 9 hours a week, aim for a unit a week, with practice rounds until each lesson shows ★." : "At 2 to 4 hours a week, do one lesson per session and a practice round of the one before it."} <a href="#placement">Change my answers</a></p></div>`;
+<p class="small muted" style="margin:0">Daily study time: ${esc((HOURS.find(([k]) => Number(k) === HTC.studyMinutes()) || [, "1 hour"])[1])}. <a href="#session">Start a study session</a> for extra practice on top of the courses. <a href="#placement">Change my answers</a></p></div>`;
   };
 
   HTC.views.placement = (main) => {
     const p = HTC.state.placement || {};
-    const F = { level: p.level || "", certs: (p.certs || []).slice(), studying: (p.studying || []).slice(), goal: p.goal || "", hours: p.hours || "", answers: {} };
+    const F = { level: p.level || "", certs: (p.certs || []).slice(), studying: (p.studying || []).slice(), goal: p.goal || "", hours: String(p.hours || ""), answers: {} };
     const checks = (name, list, sel) => `<div class="chips" role="group">${list.map(([k, l]) => `<label class="chip"><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
     const radios = (name, list, sel) => `<div class="chips" role="radiogroup">${list.map(([k, l]) => `<label class="chip"><input type="radio" name="${name}" value="${k}" ${sel === k ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
     main.innerHTML = `
 <h1>Set your starting level</h1>
-<p class="lead muted">Six quick questions and a short skills check. Every career stage up to your level stays unlocked, and you get a study plan for that stage. You can change this any time.</p>
+<p class="lead muted">Five quick questions, then a skills check that starts easy and gets harder (A+ up to AZ-500 level) until it finds your level. Every career stage up to your level unlocks, and you get a study plan for it. You can retake this any time.</p>
 <form id="pl" class="placement">
   <fieldset><legend>1. Your IT experience</legend>${radios("level", LEVELS.map(([k, l]) => [k, l]), F.level)}</fieldset>
   <fieldset><legend>2. Certifications you already hold</legend>${checks("certs", CERTS, F.certs)}</fieldset>
   <fieldset><legend>3. Certifications you're studying for now</legend>${checks("studying", CERTS, F.studying)}</fieldset>
   <fieldset><legend>4. Where you want to end up</legend>${radios("goal", GOALS, F.goal)}</fieldset>
-  <fieldset><legend>5. Time you can study</legend>${radios("hours", HOURS, F.hours)}</fieldset>
-  <fieldset><legend>6. Quick skills check <span class="small muted">(skip any you don't know; guessing doesn't help)</span></legend>
-  ${CHECK.map((q, i) => `<div class="pq"><p style="margin:8px 0 4px"><strong>${esc(q.q)}</strong></p><div class="chips">${q.a.map((a, j) => [a, j]).sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([a, j]) => `<label class="chip"><input type="radio" name="q${i}" value="${j}"><span>${esc(a)}</span></label>`).join("")}<label class="chip"><input type="radio" name="q${i}" value="skip" checked><span>I don't know</span></label></div></div>`).join("")}</fieldset>
-  <div class="row"><button class="btn primary" type="submit">Place me</button>${HTC.state.placement ? `<a class="btn ghost" href="#career">Cancel</a>` : `<button class="btn ghost" type="button" data-act="skip">Start from the beginning</button>`}</div>
+  <fieldset><legend>5. Time you can study each day, on top of the courses</legend>${radios("hours", HOURS, F.hours)}</fieldset>
+  <div class="row"><button class="btn primary" type="submit">Next: the skills check</button>${HTC.state.placement ? `<a class="btn ghost" href="#career">Cancel</a>` : `<button class="btn ghost" type="button" data-act="skip">Start from the beginning</button>`}</div>
 </form>
 <div id="plResult"></div>`;
     const form = $("#pl", main);
@@ -88,21 +81,59 @@
       const fd = new FormData(form);
       const level = fd.get("level") || "new";
       const certs = fd.getAll("certs"), studying = fd.getAll("studying");
-      let right = 0, skillStage = 0;
-      CHECK.forEach((q, i) => { const v = fd.get("q" + i); if (v !== "skip" && Number(v) === q.c) { right++; skillStage = Math.max(skillStage, q.stage); } });
+      const base = { level, certs, studying, goal: fd.get("goal") || "", hours: fd.get("hours") || "60" };
       const fromLevel = (LEVELS.find(([k]) => k === level) || [, , 0])[2];
       const fromCerts = Math.max(0, ...CERTS.filter(([k]) => certs.includes(k)).map(([, , s]) => s));
-      // Experience and certifications place you; the skills check can confirm a stage but can't
-      // push you past what you've done (a lucky guess shouldn't skip Help Desk).
-      let stage = Math.max(fromLevel, fromCerts);
-      if (right >= 5) stage = Math.max(stage, Math.min(skillStage, fromLevel + 1));
-      stage = Math.min(stage, HTC.data.stages.length - 1);
-      HTC.state.placement = { level, certs, studying, goal: fd.get("goal") || "", hours: fd.get("hours") || "", score: right, stage, date: new Date().toISOString() };
-      HTC.save();
-      const st = HTC.data.stages[stage];
-      $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2><p>${right} of ${CHECK.length} on the skills check. ${stage ? "Every stage up to and including " + esc(st.title) + " is unlocked on the career map." : "You start at Help Desk, the foundation everything else builds on."}</p>${HTC.studyPlanHtml()}<a class="btn primary" href="#career">See my career map</a></div>`;
-      $("#plResult", main).scrollIntoView({ behavior: "smooth", block: "start" });
+      form.hidden = true;
+      runCheck(main, (res) => {
+        // Experience, certifications and the skills check each suggest a stage; take the highest.
+        // Passing a level's questions shows you know that stage's material, so you're ready for the next.
+        const fromCheck = res.passed < 0 ? 0 : Math.min(res.passed + 1, HTC.data.stages.length - 1);
+        const stage = Math.min(Math.max(fromLevel, fromCerts, fromCheck), HTC.data.stages.length - 1);
+        HTC.state.placement = Object.assign(base, { score: res.right, asked: res.asked, checkLevel: res.passed, stage, date: new Date().toISOString() });
+        HTC.save();
+        const st = HTC.data.stages[stage];
+        $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2>
+<p>Skills check: ${res.right} of ${res.asked} right. ${res.passed >= 0 ? "You cleared the <strong>" + esc(HTC.data.placementLevels[res.passed]) + "</strong> questions." : "You're starting with the foundations."} ${stage ? "Every stage up to and including " + esc(st.title) + " is unlocked." : "You start at Help Desk, the foundation everything else builds on."} All courses stay open whatever your level.</p>
+${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See my career map</a><a class="btn" href="#session">Start a study session</a></div></div>`;
+        $("#plResult", main).scrollIntoView({ behavior: "smooth", block: "start" });
+      }, Math.min(fromLevel, 2));
     });
   };
+
+  /** Adaptive check: two right at a level moves you up; two wrong at a level ends the climb. */
+  function runCheck(main, done, startLevel) {
+    const bank = HTC.data.placementBank || [];
+    const used = new Set(), right = {}, wrong = {};
+    let level = startLevel || 0, asked = 0, total = 0, passed = startLevel ? startLevel - 1 : -1;
+    const box = $("#plResult", main);
+    const next = () => {
+      const pool = bank.filter((q) => q.level === level && !used.has(q.q));
+      if (asked >= 16 || !pool.length) return done({ passed, right: total, asked });
+      const q = HTC.shuffle(pool)[0];
+      used.add(q.q);
+      const order = HTC.shuffle(q.a.map((_, i) => i));
+      box.innerHTML = `<div class="panel pcheck"><p class="small muted" style="margin:0">Skills check · question ${asked + 1} · level: ${esc(HTC.data.placementLevels[level])} · ${esc(q.cert)}</p>
+<h3 style="margin:8px 0 12px">${esc(q.q)}</h3>${order.map((i) => `<button class="quiz-opt" data-o="${i}">${esc(q.a[i])}</button>`).join("")}
+<button class="quiz-opt idk" data-o="skip">I don't know</button>
+<div class="meter" style="margin-top:12px" title="Level ${level + 1} of 6"><i style="width:${((level + 1) / 6) * 100}%"></i></div></div>`;
+      $$("[data-o]", box).forEach((b) => b.addEventListener("click", () => {
+        asked++;
+        if (b.dataset.o === "0") {
+          total++; right[level] = (right[level] || 0) + 1;
+          if (right[level] >= 2) { passed = Math.max(passed, level); if (level < 5) level++; else return done({ passed, right: total, asked }); }
+        } else {
+          wrong[level] = (wrong[level] || 0) + 1;
+          if (wrong[level] >= 2) {
+            // Not sure of a lower level we skipped? Step down to confirm it, otherwise stop.
+            if (level > 0 && passed < level - 1 && !wrong[level - 1]) level--;
+            else return done({ passed, right: total, asked });
+          }
+        }
+        next();
+      }));
+    };
+    next();
+  }
   HTC.placementStageIds = stageIds;
 })(window.HTC);

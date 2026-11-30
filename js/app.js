@@ -1,7 +1,7 @@
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "session", "resources", "admin", "profile", "options"];
   const main = document.getElementById("main");
 
   const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");
@@ -11,7 +11,8 @@
     document.getElementById("who").innerHTML =
       '<span class="name">' + HTC.esc(HTC.state.name || "Technician") + "</span>" +
       '<span class="rank">' + HTC.esc(st.rank) + "</span>" +
-      '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>";
+      '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>" +
+      (HTC.auth && HTC.auth.session() && HTC.auth.session().method !== "guest" ? '<a class="signin-link" href="signin.html?out=1" title="Signed in as ' + HTC.esc(HTC.auth.session().name) + '">Sign out</a>' : '<a class="signin-link" href="signin.html">Sign in</a>');
   };
 
   function route() {

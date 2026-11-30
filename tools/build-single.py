@@ -39,6 +39,8 @@ def main() -> None:
     if left:
         raise SystemExit("Not inlined: " + ", ".join(left))
     OUT.parent.mkdir(exist_ok=True)
+    # The one-file build has no sign-in page beside it: mark it so it never redirects there.
+    out = out.replace('data-page="app"', 'data-page="app" data-single="1"', 1)
     OUT.write_text(out, encoding="utf-8")
     print(f"Wrote {OUT.relative_to(ROOT)} ({len(out.encode()) // 1024} KB)")
 

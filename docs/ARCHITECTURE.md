@@ -145,6 +145,14 @@ Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for th
 
 `learn.js` records each run of a lesson or project in `state.tracks[course][id]` as `runs` and `clean`. A run is clean when no hint, solution, "type it for me" or editor fill was used. A lesson is mastered after 2 clean runs, a project after 1 (`HTC.learnMastery`). "Practice again from memory" opens a fresh lab in the same lesson. The journey map marks mastered items with ★ and lists what still needs practice.
 
+## Sign-in, roles and admin
+
+`js/auth.js` loads before `state.js` on every page. Progress is stored under `htc.progress.v1` for guests, and under `htc.progress.v1:<profile>` for each signed-in profile.
+
+- **Azure Static Web Apps:** `signin.html` reads `/.auth/me` and keeps the provider's roles in the session.
+- **Elsewhere:** local profiles use PBKDF2 passphrase hashes.
+- **Admin:** `HTC.isAdmin()` is true with the `admin` role or owner mode on the device. `staticwebapp.config.json` sets the security headers on Azure.
+
 ## Placement
 
 `views/placement.js` stores `state.placement` (`level`, `certs`, `studying`, `goal`, `hours`, `score`, `stage`). Experience and certifications set the stage; the skills check can confirm one stage beyond experience at most. `views/career.js` unlocks every stage up to `placement.stage`, and `HTC.studyPlanHtml()` renders the plan for that stage.
