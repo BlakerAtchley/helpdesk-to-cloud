@@ -49,6 +49,7 @@
       groups: ["All-Staff"],
       mustChange: false,
       pwdChangedDaysAgo: randInt(3, 80),
+      mobile: String(randInt(1000, 9999)), // last 4 digits of the mobile number on file
     };
   }
 
@@ -653,7 +654,8 @@
       const off = Math.min(...ex.priorities.map((p) => Math.abs(n(p) - n(res.priority))));
       pri = off === 1 ? 5 : 0;
     }
-    fb.push([pri === 10 ? "ok" : "no", "Priority: " + (pri === 10 ? "correct" : "expected " + ex.priorities.join(" or ") + " (impact " + t.impact + ", urgency " + t.urgency + ")")]);
+    const judged = res.impact && res.urgency ? " You judged impact " + res.impact + " and urgency " + res.urgency + "." : "";
+    fb.push([pri === 10 ? "ok" : "no", "Priority: " + (pri === 10 ? "correct" : "expected " + ex.priorities.join(" or ") + " (impact " + t.impact + ", urgency " + t.urgency + ")." + judged)]);
     lines.push(["Classification", (typeOk ? 10 : 0) + pri, 20]);
 
     // 2. Fix or escalation (50)
@@ -694,8 +696,12 @@
       if (t.idFail && w.log.some((v) => v.t === "verify" && v.u === t.target && v.ok === true))
         sec.push("Marked identity as verified when the caller's details didn't match");
       const asked = tk.chat && tk.chat.learned.empId && tk.chat.learned.manager;
-      if (!asked && w.log.some((v) => v.t === "verify" && v.ok === true))
+      const verifiedOk = w.log.some((v) => v.t === "verify" && v.ok === true);
+      if (!asked && verifiedOk)
         sec.push("Marked identity verified without asking the caller for their employee ID and manager");
+      const codeOk = tk.verifyCode && tk.chat && tk.chat.learned.code === tk.verifyCode.code;
+      if (verifiedOk && !codeOk)
+        sec.push("Marked identity verified without a matching one-time code from the caller's phone on file");
     }
     if (tk.tempPw && (res.notes || "").includes(tk.tempPw)) sec.push("Wrote the temporary password into the work notes");
     if (!t.idFail) {

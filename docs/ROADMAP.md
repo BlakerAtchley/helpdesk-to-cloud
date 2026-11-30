@@ -6,7 +6,7 @@ The simulator follows one career path: six stages, each a job, each unlocked by 
 
 | Stage | Simulator content | Mastery idea | Status |
 | --- | --- | --- | --- |
-| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 2) |
+| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 3) |
 | 2. Systems Administrator | Active Directory OUs and Group Policy, Windows Server roles, DNS/DHCP scopes, patching, backups and restores, Linux servers (users, permissions, services, cron) | Scenario projects plus a Network+ / Linux Essentials check | Planned |
 | 3. Network Technician | Multi-device Cisco labs: VLANs, trunks, inter-VLAN routing, static routes, OSPF, ACLs, NAT, DHCP; subnetting drills | Lab challenges with graded configs plus a CCNA check | Planned |
 | 4. Security Analyst | SOC alert queue: phishing triage, sign-in log review, malware response, hardening (STIG/CIS), incident reports | Alert queue score plus a Security+ check | Planned |
