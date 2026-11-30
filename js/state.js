@@ -15,6 +15,8 @@
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     tourSeen: false,
+    xp: 0,
+    streak: { days: 0, last: "" },
     helpdesk: { history: [], quizBest: 0, quizHistory: [], trainingDone: false },
     tracks: { linux: {}, python: {}, ccna: {} },
   });
@@ -43,6 +45,8 @@
     out.helpdesk = Object.assign(fresh().helpdesk, s.helpdesk || {});
     out.tracks = Object.assign(fresh().tracks, s.tracks || {});
     if (!Array.isArray(out.helpdesk.history)) out.helpdesk.history = [];
+    if (!out.streak || typeof out.streak !== "object") out.streak = { days: 0, last: "" };
+    if (typeof out.xp !== "number") out.xp = 0;
     return out;
   }
 
@@ -98,6 +102,16 @@
     schedulePush();
   };
   HTC.saveSettings = () => writeLocal(SETTINGS_KEY, HTC.settings);
+
+  /** Award XP and keep the day streak: a day with any finished lesson extends it. */
+  HTC.award = (xp) => {
+    HTC.state.xp += xp;
+    const day = (d) => new Date(d).toISOString().slice(0, 10);
+    const today = day(Date.now()), yesterday = day(Date.now() - 864e5);
+    const st = HTC.state.streak;
+    if (st.last !== today) { st.days = st.last === yesterday ? st.days + 1 : 1; st.last = today; }
+    HTC.save();
+  };
 
   HTC.resetAll = () => {
     HTC.state = fresh();

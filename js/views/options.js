@@ -23,6 +23,11 @@
   <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save AI settings</button><button class="btn" id="clearKey">Remove key</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
+  <h2 style="margin-top:0">Course hints</h2>
+  <label class="row"><input type="checkbox" id="stepHints" ${HTC.settings.stepHints ? "checked" : ""}> Show step-by-step hints and solutions in Linux, Python and CCNA lessons</label>
+  <p class="small muted">Off by default, so you try first. You can also switch this inside any challenge.</p>
+</section>
+<section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Back up or move your progress</h2>
   <p class="small muted">Progress is saved ${HTC.syncStatus === "account" ? "to your Claude account and this browser" : "in this browser"}. To move it to another browser, copy it here and paste it there.</p>
   <textarea id="bk" style="min-height:120px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
@@ -39,6 +44,7 @@
     HTC.ai.provider().then((p) => {
       $("#aiState", main).textContent = p === "claude" ? "Running inside Claude: the coach works without a key." : p === "key" ? "The coach uses your API key." : "The coach is off.";
     });
+    $("#stepHints", main).addEventListener("change", (e) => { HTC.settings.stepHints = e.target.checked; HTC.saveSettings(); HTC.toast("Step-by-step hints " + (e.target.checked ? "on" : "off")); });
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
     $("#saveKey", main).addEventListener("click", () => { HTC.settings.aiKey = $("#key", main).value.trim(); HTC.settings.aiModel = $("#model", main).value.trim() || "claude-haiku-5-5"; HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("AI settings saved"); HTC.views.options(main); });
     $("#clearKey", main).addEventListener("click", () => { HTC.settings.aiKey = ""; HTC.saveSettings(); HTC.toast("Key removed"); HTC.views.options(main); });
@@ -50,7 +56,7 @@
     });
     $("#reset", main).addEventListener("click", () => {
       $("#confirm", main).innerHTML = `<div class="hint"><p>Erase all progress? This can't be undone.</p><div class="row"><button class="btn danger" id="yes">Yes, erase it</button><button class="btn" id="no">Keep my progress</button></div></div>`;
-      $("#yes", main).addEventListener("click", () => { HTC.resetAll(); HTC.hdSession.queue = []; HTC.renderWho(); HTC.toast("Progress erased"); HTC.views.options(main); });
+      $("#yes", main).addEventListener("click", () => { HTC.resetAll(); Object.assign(HTC.hdSession, { world: null, queue: [], mine: [], activeId: null, tool: "queue", result: null }); HTC.renderWho(); HTC.toast("Progress erased"); HTC.views.options(main); });
       $("#no", main).addEventListener("click", () => ($("#confirm", main).innerHTML = ""));
     });
   };

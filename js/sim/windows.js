@@ -9,7 +9,7 @@
     const low = line.toLowerCase().replace(/\s+/g, " ");
     const n = pc.net;
     const w = tk.world;
-    w.log.push({ t: "cmd", host: pc.host, cmd: low });
+    w.log.push({ t: "cmd", host: pc.host, cmd: low, tk: tk.id });
     const ok = n.ip && !n.ip.startsWith("169.254") && n.ip !== "0.0.0.0";
     const officeIp = () => "10.40." + n.subnet + "." + HTC.randInt(20, 220);
     if (!low) return "";
@@ -58,7 +58,7 @@
     if (m) {
       const letter = m[1].toUpperCase();
       pc.drives = pc.drives.filter((d) => d.letter !== letter).concat([{ letter, path: m[2] }]);
-      w.log.push({ t: "map", host: pc.host });
+      w.log.push({ t: "map", host: pc.host, tk: tk.id });
       return "The command completed successfully.";
     }
     return { err: "'" + line.split(" ")[0] + "' is not recognized as an internal or external command,\noperable program or batch file." };

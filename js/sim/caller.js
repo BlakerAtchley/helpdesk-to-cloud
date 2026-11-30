@@ -39,6 +39,10 @@
     disk: { when: "A couple of weeks, and it's getting worse.", error: "\"Low disk space\" pop-ups, and Windows updates keep failing.", tried: "I emptied my recycle bin.", fixed: "That's way faster already. Thank you, and thanks for not touching my files." },
     phish: { when: "About 20 minutes ago.", error: "No error. The email just looked off.", tried: "Nothing else.", others: "I don't know if anyone else got it.", fixed: "Okay, thanks for taking it seriously.", notFixed: "Okay. What should I do now?" },
     "server-down": { when: "About 30 minutes ago.", error: "\"The network path was not found.\"", tried: "A few people restarted. Didn't help.", others: "All 25 of us in the department. Email and internet are fine.", fixed: "Okay, please hurry, we have month-end close today.", notFixed: "Okay, please hurry, we have month-end close today." },
+    spooler: { when: "Right after lunch, around 12:30.", error: "The jobs just say \"Error - Printing\" in the queue.", tried: "Two different printers, and I restarted my PC.", others: "Everyone on the second floor. Maybe 20 people.", fixed: "Everything that was stuck just printed. Thank you!" },
+    "laptop-dead": { when: "This morning when I opened it.", error: "Nothing at all. No lights, no fan, black screen.", tried: "My coworker's charger, and holding the power button for 30 seconds.", others: "Just my laptop.", fixed: "The loaner's here and I'm signed in. Thank you, just in time for my calls!", notFixed: "So what do I use for my calls this afternoon?" },
+    "mailbox-full": { when: "This morning.", error: "\"Your mailbox is full. You can't send or receive items.\"", tried: "I emptied Deleted Items but it barely helped.", fixed: "It sent! And all my old mail is still in the archive folder. Thanks!" },
+    quarantine: { when: "They say they sent it at 8 and again at 9:30.", error: "No error, it just never shows up.", tried: "I checked Junk and searched for Northwind.", others: "I'm the only one who gets their invoices.", fixed: "It's in my inbox now. Thank you!" },
     "wifi-out": { when: "About 10 minutes ago.", error: "Laptops and phones can't see the network at all.", tried: "We tried a few different floors.", others: "Every floor I've walked to. The conference room phones are down too.", fixed: "Thank you, I'll tell people you're on it.", notFixed: "Thank you, I'll tell people you're on it." },
   };
 
@@ -83,7 +87,7 @@
   /** Is the problem actually fixed in the simulated world right now? */
   function isFixed(tk) {
     try {
-      const r = tk.tpl.check(tk.world, tk.res || {}, tk.tpl) || { score: 0 };
+      const r = tk.tpl.check(HTC.ticketView(tk), tk.res || {}, tk.tpl) || { score: 0 };
       return r.score >= 0.99;
     } catch (e) {
       return false;

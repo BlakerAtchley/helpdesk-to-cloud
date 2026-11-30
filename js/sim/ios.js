@@ -11,22 +11,35 @@
     return {
       mode: "user", hostname: "Router", iface: null, line: null, interfaces,
       enableSecret: "", lines: { con: { password: "", login: false, local: false, transport: "" }, vty: { password: "", login: false, local: false, transport: "" } },
-      spe: false, saved: false, history: [], last: null,
+      spe: false, saved: false, history: [], last: null, routes: [],
       banner: "", domain: "", users: {}, rsa: false, sshv2: false, awaitReturn: true,
     };
   }
 
+  /** "g0/0" -> "GigabitEthernet0/0"; "g0/0.10" -> "GigabitEthernet0/0.10" (a subinterface). */
   function ifaceName(raw) {
     if (!raw) return null;
-    const m = raw.toLowerCase().match(/^([a-z]+)\s*([\d/]+)$/);
+    const m = raw.toLowerCase().match(/^([a-z]+)\s*([\d/]+)(\.\d+)?$/);
     if (!m) return null;
-    const [, kind, num] = m;
+    const [, kind, num, sub] = m;
     let full = null;
     if ("gigabitethernet".startsWith(kind)) full = "GigabitEthernet";
     else if ("serial".startsWith(kind)) full = "Serial";
     if (!full) return null;
     const name = full + num;
-    return IFACES.includes(name) ? name : null;
+    if (!IFACES.includes(name)) return null;
+    return sub && full === "GigabitEthernet" ? name + sub : sub ? null : name;
+  }
+  /** Physical interfaces first, each followed by its subinterfaces. */
+  const allIfaces = (s) => Object.keys(s.interfaces).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  /** A subinterface is only up when its physical interface is up. */
+  const isUp = (s, n) => s.interfaces[n].up && (!s.interfaces[n].parent || s.interfaces[n.split(".")[0]].up);
+  const toInt = (ip) => ip.split(".").reduce((n, o) => n * 256 + Number(o), 0) >>> 0;
+  const toIp = (n) => [24, 16, 8, 0].map((b) => (n >>> b) & 255).join(".");
+  const prefixLen = (mask) => toInt(mask).toString(2).replace(/0+$/, "").length;
+  const netOf = (ip, mask) => toIp((toInt(ip) & toInt(mask)) >>> 0);
+  function ensureIface(s, n) {
+    if (!s.interfaces[n]) s.interfaces[n] = { ip: "", mask: "", up: true, desc: "", parent: n.split(".")[0], dot1q: null };
   }
 
   /** Resolve an abbreviation against candidate keywords. */
@@ -44,7 +57,7 @@
     user: ["enable", "exit", "logout", "ping", "show", "?"],
     priv: ["configure", "copy", "disable", "exit", "ping", "show", "write", "reload", "?"],
     config: ["hostname", "interface", "enable", "line", "service", "no", "banner", "ip", "username", "crypto", "exit", "end", "do", "?"],
-    if: ["ip", "no", "shutdown", "description", "interface", "exit", "end", "do", "?"],
+    if: ["ip", "no", "shutdown", "description", "interface", "encapsulation", "exit", "end", "do", "?"],
     line: ["password", "login", "transport", "exit", "end", "do", "?"],
   };
 
@@ -62,15 +75,18 @@
     Object.keys(s.users).forEach((u) => L.push("username " + u + " secret 9 $9$" + btoa(s.users[u]).replace(/=/g, "").slice(0, 22)));
     if (s.enableSecret) L.push("enable secret 9 $9$" + btoa(s.enableSecret).replace(/=/g, "").slice(0, 22));
     L.push("!");
-    IFACES.forEach((n) => {
+    allIfaces(s).forEach((n) => {
       const i = s.interfaces[n];
       L.push("interface " + n);
       if (i.desc) L.push(" description " + i.desc);
+      if (i.dot1q) L.push(" encapsulation dot1Q " + i.dot1q);
       L.push(i.ip ? " ip address " + i.ip + " " + i.mask : " no ip address");
       if (!i.up) L.push(" shutdown");
       L.push("!");
     });
     const pw = (p) => (s.spe ? "7 " + Array.from(p).map((c) => c.charCodeAt(0).toString(16).toUpperCase()).join("").slice(0, 18) : p);
+    s.routes.forEach((r) => L.push("ip route " + r.net + " " + r.mask + " " + r.nh));
+    if (s.routes.length) L.push("!");
     if (s.banner) L.push("banner motd ^C" + s.banner + "^C", "!");
     ["con", "vty"].forEach((k) => {
       const ln = s.lines[k];
@@ -87,10 +103,11 @@
   function ipBrief(s) {
     const pad = (t, n) => (t + " ".repeat(n)).slice(0, n);
     const rows = [pad("Interface", 23) + pad("IP-Address", 16) + "OK? Method Status                Protocol"];
-    IFACES.forEach((n) => {
+    allIfaces(s).forEach((n) => {
       const i = s.interfaces[n];
-      const status = i.up ? (n.startsWith("Serial") ? "down" : "up") : "administratively down";
-      const proto = i.up && !n.startsWith("Serial") ? "up" : "down";
+      const up = isUp(s, n);
+      const status = up ? (n.startsWith("Serial") ? "down" : "up") : i.up ? "down" : "administratively down";
+      const proto = up && !n.startsWith("Serial") ? "up" : "down";
       rows.push(pad(n, 23) + pad(i.ip || "unassigned", 16) + "YES " + pad(i.ip ? "manual" : "unset", 7) + pad(status, 22) + proto);
     });
     return rows.join("\n");
@@ -119,13 +136,26 @@
         const r2 = resolve(args[1], ["interface", "route", "ssh"]);
         if (r2.none || r2.amb) return INVALID;
         if (r2.ok === "ssh") return s.rsa ? "SSH Enabled - version " + (s.sshv2 ? "2.0" : "1.99") + "\nAuthentication timeout: 120 secs; Authentication retries: 3" : "SSH Disabled - version 1.99\n%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2).";
-        if (r2.ok === "route") return "Gateway of last resort is not set\n" + IFACES.filter((n) => s.interfaces[n].ip && s.interfaces[n].up).map((n) => "C        " + s.interfaces[n].ip.replace(/\.\d+$/, ".0") + " is directly connected, " + n).join("\n");
+        if (r2.ok === "route") return routeTable(s);
         const r3 = resolve(args[2], ["brief"]);
         if (!r3.ok) return INVALID;
         return ipBrief(s);
       }
     }
     return INVALID;
+  }
+
+  function routeTable(s) {
+    const def = s.routes.find((r) => r.net === "0.0.0.0" && r.mask === "0.0.0.0");
+    const L = ["Codes: L - local, C - connected, S - static, * - candidate default", "", def ? "Gateway of last resort is " + def.nh + " to network 0.0.0.0" : "Gateway of last resort is not set", ""];
+    if (def) L.push("S*    0.0.0.0/0 [1/0] via " + def.nh);
+    allIfaces(s).filter((n) => s.interfaces[n].ip && isUp(s, n)).forEach((n) => {
+      const i = s.interfaces[n];
+      L.push("C        " + netOf(i.ip, i.mask) + "/" + prefixLen(i.mask) + " is directly connected, " + n);
+      L.push("L        " + i.ip + "/32 is directly connected, " + n);
+    });
+    s.routes.filter((r) => r !== def).forEach((r) => L.push("S        " + r.net + "/" + prefixLen(r.mask) + " [1/0] via " + r.nh));
+    return L.join("\n");
   }
 
   function help(s) {
@@ -147,6 +177,8 @@
     s.history.push(raw);
     const toks = raw.split(/\s+/);
     if (toks[0] === "?" || raw.endsWith("?")) return help(s);
+    const cfg = MODES.config.filter((c) => c !== "?");
+    if ((s.mode === "if" || s.mode === "line") && resolve(toks[0], MODES[s.mode].filter((c) => c !== "?")).none && resolve(toks[0], cfg).ok) { s.mode = "config"; s.iface = null; s.line = null; }
     const r = resolve(toks[0], MODES[s.mode].filter((c) => c !== "?"));
     if (r.amb) return AMBIG(toks[0]);
     if (r.none) return INVALID;
@@ -174,7 +206,7 @@
     if (cmd === "show") return show(s, a);
     if (cmd === "ping") {
       if (!a[0] || !validIp(a[0])) return INCOMPLETE;
-      const local = IFACES.some((n) => { const i = s.interfaces[n]; return i.up && i.ip && i.ip.split(".").slice(0, 3).join(".") === a[0].split(".").slice(0, 3).join("."); });
+      const local = allIfaces(s).some((n) => { const i = s.interfaces[n]; return isUp(s, n) && i.ip && netOf(i.ip, i.mask) === netOf(a[0], i.mask); });
       return "Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to " + a[0] + ", timeout is 2 seconds:\n" + (local ? "!!!!!\nSuccess rate is 100 percent (5/5)" : ".....\nSuccess rate is 0 percent (0/5)");
     }
 
@@ -210,6 +242,7 @@
         if (cmd === "interface") {
           const n = ifaceName(a.join(""));
           if (!n) return INVALID;
+          ensureIface(s, n);
           s.mode = "if"; s.iface = n;
           return "";
         }
@@ -249,7 +282,14 @@
             s.domain = name; return "";
           }
           if (k.ok === "ssh") { if (resolve(a[1], ["version"]).ok && a[2] === "2") { s.sshv2 = true; return ""; } return INCOMPLETE; }
-          if (k.ok === "route") return "";
+          if (k.ok === "route") {
+            const [net, mask, nh] = a.slice(1);
+            if (!net || !mask || !nh) return INCOMPLETE;
+            if (!validIp(net) || !validMask(mask) || !validIp(nh)) return { err: "% Invalid destination prefix or next hop" };
+            if (netOf(net, mask) !== net) return { err: "%Inconsistent address and mask" };
+            if (!s.routes.some((r) => r.net === net && r.mask === mask && r.nh === nh)) s.routes.push({ net, mask, nh });
+            return "";
+          }
           return INVALID;
         }
         if (cmd === "username") {
@@ -271,7 +311,10 @@
           const k = resolve(a[0], ["service", "ip", "hostname"]);
           if (k.ok === "service") { s.spe = false; return ""; }
           if (k.ok === "hostname") { s.hostname = "Router"; return ""; }
-          if (k.ok === "ip") return "";
+          if (k.ok === "ip") {
+            if (resolve(a[1], ["route"]).ok) { const [net, mask, nh] = a.slice(2); s.routes = s.routes.filter((r) => !(r.net === net && r.mask === mask && (!nh || r.nh === nh))); }
+            return "";
+          }
           return INVALID;
         }
         return INVALID;
@@ -281,13 +324,25 @@
         if (cmd === "interface") {
           const n = ifaceName(a.join(""));
           if (!n) return INVALID;
+          ensureIface(s, n);
           s.iface = n;
+          return "";
+        }
+        if (cmd === "encapsulation") {
+          if (!i.parent) return { err: "% Encapsulation goes on a subinterface, like interface g0/0.10" };
+          if (!resolve(a[0], ["dot1q"]).ok || !a[1]) return INCOMPLETE;
+          const v = Number(a[1]);
+          if (!Number.isInteger(v) || v < 1 || v > 4094) return INVALID;
+          i.dot1q = v;
           return "";
         }
         if (cmd === "ip") {
           const k = resolve(a[0], ["address"]);
+          // "ip route", "ip domain-name"... are global: leave the interface and run them there
+          if (!k.ok && resolve(a[0], ["route", "domain-name", "domain", "ssh"]).ok) { s.mode = "config"; s.iface = null; s.history.pop(); return run(s, raw); }
           if (!k.ok) return INVALID;
           if (!a[1] || !a[2]) return INCOMPLETE;
+          if (i.parent && !i.dot1q) return { err: "% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802.10, IEEE 802.1Q, or ISL vLAN." };
           if (!validIp(a[1]) || !validMask(a[2])) return { err: "% Bad mask or address " + a.slice(1).join(" ") };
           i.ip = a[1]; i.mask = a[2];
           return "";
@@ -347,5 +402,5 @@
   const title = (s) => "Console: " + s.hostname + " (9600 baud)";
   const banner = "System Bootstrap, Version 16.9(4r), RELEASE SOFTWARE\nCopyright (c) 1994-2019 by cisco Systems, Inc.\n\nInitializing hardware ... OK\nLoading isr4300-universalk9.SPA.bin ... OK\n\nCisco IOS Software, ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 15.7 (practice simulator)\n\nProcessor board ID FDO2153A0XY\n3 Gigabit/Serial interfaces\n\n\x1b[1mPress RETURN to get started.\x1b[0m";
 
-  HTC.sim.ios = { create, run, prompt, complete, title, banner };
+  HTC.sim.ios = { create, run, prompt, complete, title, banner, isUp, allIfaces };
 })(window.HTC);

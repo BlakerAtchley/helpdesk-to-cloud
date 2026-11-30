@@ -61,7 +61,7 @@
 <tr><td>Hardware repair or reimaging</td><td>Desktop Engineering</td></tr>
 <tr><td>Software that isn't approved</td><td>Software Licensing</td></tr>
 </tbody></table></div>
-<p>Fix it yourself when Tier 1 can: escalating something you could fix costs the user hours.</p>`,
+<p>Fix it yourself when Tier 1 can: escalating something you could fix costs the user hours. On servers, Tier 1 may only restart the Print Spooler on print01; anything else goes to the Server Team.</p>`,
     },
     {
       id: "POL-06", title: "Ticket documentation",
@@ -147,8 +147,20 @@
     { id: "SOP-SEC-02", tpl: "phish", title: "Reported phishing email", type: "Incident", priority: "P2 if a password was entered, otherwise P3 or P4", outcome: "Escalate to Security Operations", policies: ["POL-07"],
       steps: ["Don't open the link.", "Ask the user exactly what they did: clicked? typed a password?", "Set priority: password entered = P2.", "Escalate to Security Operations with sender, subject and what the user did."],
       note: "User reported payroll phishing email from a look-alike domain. User did/did not enter credentials. Escalated to Security Operations." },
+    { id: "SOP-HW-04", tpl: "spooler", title: "Printing stuck for many users", type: "Incident", priority: "P3", outcome: "Resolve", policies: ["POL-05"],
+      steps: ["Ask how many people and printers are affected. Many of both points to the print server.", "Server Room → print01. Check the Print Spooler service.", "If it's Stopped, start it (Tier 1 is allowed to). The queue should clear.", "Ask the user to confirm their jobs printed. Classify as an incident: a floor (Medium impact) slowed down (Medium urgency) = P3."],
+      note: "Second-floor printing failed since lunch. Print Spooler on print01 had stopped with 30+ jobs queued. Restarted the service; queue cleared and user confirmed jobs printed." },
+    { id: "SOP-HW-05", tpl: "laptop-dead", title: "Laptop dead: warranty and loaner", type: "Incident", priority: "P3", outcome: "Resolve", policies: ["POL-05"],
+      steps: ["Confirm basic checks: known-good charger, 30-second power button hold.", "Asset Management → find the user's laptop. Check the warranty date.", "Under warranty: open a warranty claim on that asset tag.", "PC Shelf → ship a ready loaner to the user so they can keep working.", "Classify as an incident, P3, and note both tags."],
+      note: "Laptop AST-xxxxx has no power with a known-good charger. Under warranty; opened claim. Shipped loaner LNR-xxx; user signed in." },
+    { id: "SOP-SW-06", tpl: "mailbox-full", title: "Mailbox full", type: "Incident", priority: "P3", outcome: "Resolve", policies: ["POL-06"],
+      steps: ["Mail Admin → the user's mailbox. Check used vs. quota.", "Don't raise the quota past the license and don't delete their mail.", "Enable the online archive.", "Ask the user to send a test message. Classify as an incident, P3, and resolve."],
+      note: "Mailbox at 49.8 of 50 GB; user could not send. Enabled online archive; mailbox dropped below limit. User sent contract successfully." },
+    { id: "SOP-SEC-03", tpl: "quarantine", title: "Expected email missing (quarantine)", type: "Incident", priority: "P4", outcome: "Resolve", policies: ["POL-07"],
+      steps: ["Mail Security → search quarantine for the sender the user named.", "Compare the domain letter by letter; look-alike domains are phishing.", "Release only the real message. Leave anything marked Phishing in quarantine.", "Ask the user to confirm it arrived. Classify as an incident, P4, and resolve."],
+      note: "Vendor invoice from accounts@northwind-supply.example held as Bulk. Released it. A look-alike message from northwind-suppIy.example (phishing) left in quarantine." },
     { id: "SOP-NET-04", tpl: "server-down", title: "Shared drive down for a department", type: "Incident", priority: "P2", outcome: "Escalate to Server Team", policies: ["POL-05"],
-      steps: ["Ask how many people are affected and whether other services work.", "A whole department + can't work = Medium impact × High urgency = P2.", "Escalate to the Server Team right away with what you know."],
+      steps: ["Ask how many people are affected and whether other services work.", "Check fs01 in the Server Room: a server that's not responding is the Server Team's job, not Tier 1's.", "A whole department + can't work = Medium impact × High urgency = P2.", "Escalate to the Server Team right away with what you know."],
       note: "Entire department cannot reach \\\\fs01\\shared; email and internet fine. Escalated to Server Team as P2." },
     { id: "SOP-NET-05", tpl: "wifi-out", title: "Building-wide Wi-Fi outage", type: "Incident", priority: "P1", outcome: "Escalate to Network Operations", policies: ["POL-05"],
       steps: ["Confirm the scope: whole building, nobody can connect.", "High impact × High urgency = P1.", "Escalate to Network Operations immediately."],

@@ -5,6 +5,26 @@
 
   HTC.data.kb = [
     {
+      id: "kb-mailbox",
+      title: "Mailbox full: use the online archive",
+      area: "Email",
+      body: `<p>Mailboxes have a licensed size limit (50 GB here). When one fills up, the user can't send or receive.</p>
+<ol><li>Open the user in <strong>Mail Admin</strong> and check the size.</li><li>Don't raise the quota past the license, and don't delete the user's mail.</li><li>Turn on the <strong>online archive</strong>. Mail older than a year moves into an Archive folder the user still sees in Outlook.</li></ol>`,
+    },
+    {
+      id: "kb-quarantine",
+      title: "Releasing email from quarantine",
+      area: "Security",
+      body: `<p>The mail filter holds suspicious messages in <strong>quarantine</strong>. Real mail sometimes gets caught, often marked "Bulk".</p>
+<ol><li>In <strong>Mail Security</strong>, find the message by the exact sender and subject the user expects.</li><li>Compare the sender's domain letter by letter. Attackers use look-alikes such as a capital I for a lowercase l, or a zero for an o.</li><li>Release only the real message. Never release anything marked Phishing.</li></ol>`,
+    },
+    {
+      id: "kb-servers",
+      title: "Server Room: what Tier 1 may touch",
+      area: "Servers",
+      body: `<p>Tier 1 may <strong>restart the Print Spooler</strong> on print01 when print jobs are stuck for many users. Everything else on a server, and any server that is offline or not responding, goes to the <strong>Server Team</strong>.</p>`,
+    },
+    {
       id: "kb-identity",
       title: "Verify identity before any account change",
       area: "Access",
