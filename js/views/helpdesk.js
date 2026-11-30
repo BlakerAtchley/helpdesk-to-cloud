@@ -921,7 +921,28 @@ ${tk.training ? `<div class="callout good"><p style="margin:0"><strong>That's th
 
   // ---------- knowledge check ----------
   function renderQuiz(el, main) {
-    if (!S.quiz) S.quiz = { qs: HTC.shuffle(HTC.data.quiz).slice(0, 15), i: 0, right: 0, picked: null };
+    const hd0 = HTC.state.helpdesk;
+    hd0.quizMissed = hd0.quizMissed || [];
+    // Start screen: pick the bank and length, or drill the questions you've missed until they stick.
+    if (!S.quiz) {
+      const banks = HTC.data.quizBanks || [["all", "Everything"]];
+      const count = (b) => HTC.data.quiz.filter((x) => b === "all" || (x.obj || "").startsWith(b)).length;
+      const missed = HTC.data.quiz.filter((x) => hd0.quizMissed.includes(x.q));
+      el.innerHTML = `<h2>Knowledge check</h2><p class="muted">Questions written for practice against CompTIA A+ Core 1 (220-1201), Core 2 (220-1202) and ITIL 4 Foundation objectives. Answer order shuffles every time. ${MASTERY.quiz}% or more counts toward Help Desk mastery.</p>
+<div class="grid2"><label class="field">Question bank<select id="qBank">${banks.map(([k, l]) => `<option value="${k}" ${S.qBank === k ? "selected" : ""}>${esc(l)} (${count(k)})</option>`).join("")}</select></label>
+<label class="field">How many<select id="qLen">${[10, 15, 30, 50].map((n) => `<option ${(S.qLen || 15) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+<div class="row" style="margin-top:12px"><button class="btn primary" data-act="start">Start</button>${missed.length ? `<button class="btn" data-act="missed">Drill my ${missed.length} missed question${missed.length === 1 ? "" : "s"}</button>` : ""}<button class="btn ghost" data-act="queue">Back to the queue</button></div>
+<p class="small muted">Missed questions are saved. Drill them until you get each one right; a right answer removes it from the list.</p>`;
+      const begin = (pool, n) => {
+        const qs = HTC.shuffle(pool).slice(0, n).map((x) => { const order = HTC.shuffle(x.a.map((_, i) => i)); return Object.assign({}, x, { a: order.map((i) => x.a[i]), c: order.indexOf(x.c) }); });
+        S.quiz = { qs, i: 0, right: 0, picked: null };
+        renderQuiz(el, main);
+      };
+      $("[data-act=start]", el).addEventListener("click", () => { S.qBank = $("#qBank", el).value; S.qLen = Number($("#qLen", el).value); begin(HTC.data.quiz.filter((x) => S.qBank === "all" || (x.obj || "").startsWith(S.qBank)), S.qLen); });
+      const mb = $("[data-act=missed]", el); if (mb) mb.addEventListener("click", () => begin(missed, missed.length));
+      $("[data-act=queue]", el).addEventListener("click", () => { S.tool = "queue"; render(main); });
+      return;
+    }
     const Q = S.quiz;
     const back = () => { S.quiz = null; S.tool = "queue"; render(main); };
     if (Q.i >= Q.qs.length) {
@@ -941,7 +962,12 @@ ${tk.training ? `<div class="callout good"><p style="margin:0"><strong>That's th
 <div>${q.a.map((a, i) => `<button class="quiz-opt ${Q.picked == null ? "" : i === q.c ? "right" : i === Q.picked ? "wrong" : ""}" data-i="${i}" ${Q.picked == null ? "" : "disabled"}>${esc(a)}</button>`).join("")}</div>
 ${Q.picked == null ? "" : `<div class="hint" style="margin:12px 0"><strong>${Q.picked === q.c ? "Correct." : "Not quite."}</strong> ${esc(q.why)} <span class="muted small">(${esc(q.obj)})</span></div><button class="btn primary" data-act="next">${Q.i + 1 === Q.qs.length ? "See my score" : "Next question"}</button>`}
 <p style="margin-top:20px"><button class="btn small" data-act="quit">Quit the check</button></p>`;
-    $$("[data-i]", el).forEach((b) => b.addEventListener("click", () => { Q.picked = Number(b.dataset.i); if (Q.picked === q.c) Q.right++; renderQuiz(el, main); }));
+    $$("[data-i]", el).forEach((b) => b.addEventListener("click", () => {
+      Q.picked = Number(b.dataset.i);
+      const ms = HTC.state.helpdesk.quizMissed;
+      if (Q.picked === q.c) { Q.right++; const k = ms.indexOf(q.q); if (k >= 0) ms.splice(k, 1); } else if (!ms.includes(q.q)) ms.push(q.q);
+      renderQuiz(el, main);
+    }));
     const n = $("[data-act=next]", el);
     if (n) n.addEventListener("click", () => { Q.i++; Q.picked = null; renderQuiz(el, main); });
     $("[data-act=quit]", el).addEventListener("click", back);

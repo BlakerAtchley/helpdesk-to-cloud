@@ -15,6 +15,13 @@
   const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
   const isDone = (track, id) => !!(HTC.state.tracks[track] || {})[id];
   const stripTags = (h) => String(h).replace(/<[^>]+>/g, "");
+  // Mastery: a lesson is mastered after 2 clean runs (no hints, solutions or "type it for me"); a project after 1.
+  const NEED = (it) => (it.kind === "project" ? 1 : 2);
+  const recOf = (track, id) => (HTC.state.tracks[track] || {})[id];
+  const cleanRuns = (track, it) => { const r = recOf(track, it.id); return r ? r.clean || 0 : 0; };
+  const practicable = (it) => it.kind === "lesson" || it.kind === "project";
+  const isMastered = (track, it) => !practicable(it) || cleanRuns(track, it) >= NEED(it);
+  HTC.learnMastery = { NEED, cleanRuns, isMastered, practicable };
   const frontier = (track, items) => { const i = items.findIndex((x) => !isDone(track, x.id)); return i < 0 ? items.length : i; };
 
   function open(track, id, phase) {
@@ -62,6 +69,11 @@
     main.innerHTML = `
 <div class="pagehead"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(info.blurb)}</p><p class="small muted" style="margin:0">Supports: ${esc(info.cert)}</p></div>
 <div>${statBar()}<p class="small muted" style="margin:8px 0 4px">${doneN} of ${items.length} done</p><div class="meter good" style="min-width:220px"><i style="width:${Math.round((doneN / items.length) * 100)}%"></i></div></div></div>
+${(() => {
+      const due = items.filter((x) => isDone(track, x.id) && !isMastered(track, x));
+      const m = items.filter((x) => practicable(x) && isDone(track, x.id) && isMastered(track, x)).length;
+      return due.length ? `<div class="callout practice-due"><p style="margin:0"><strong>Practice until it sticks.</strong> ${due.length} finished item${due.length === 1 ? "" : "s"} still need${due.length === 1 ? "s" : ""} a clean run from memory (no hints or solutions). ${m} mastered so far, marked ★ on the map.</p><button class="btn small primary" data-practice="${due[0].id}" style="margin-top:8px">Practice: ${esc(due[0].title)}</button></div>` : "";
+    })()}
 ${c.examMap ? examMapHtml(c, track) : ""}
 <div class="journey">${c.units.map((u, ui) => {
       const its = items.filter((x) => x.unitIndex === ui);
@@ -80,13 +92,15 @@ ${c.examMap ? examMapHtml(c, track) : ""}
     ${its.map((x, k) => {
       const gi = items.indexOf(x);
       const st = isDone(track, x.id) ? "done" : gi === front ? "current" : gi < front ? "done" : "locked";
-      return `<button class="hex-node ${st} k-${x.kind}${x.capstone ? " k-capstone" : ""}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
-        <span class="hex">${st === "done" ? "✓" : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^(Project|Capstone): /, ""))}</span></button>`;
+      const mcls = st === "done" && practicable(x) ? (isMastered(track, x) ? " mastered" : " needs-practice") : "";
+      return `<button class="hex-node ${st}${mcls} k-${x.kind}${x.capstone ? " k-capstone" : ""}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
+        <span class="hex">${st === "done" ? (isMastered(track, x) ? "★" : "✓") : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^(Project|Capstone): /, ""))}</span></button>`;
     }).join("")}
   </div></section>`;
     }).join("")}</div>
 <p class="small muted">Finish a lesson to unlock the next one. Lessons earn ${XP.lesson} XP, recaps ${XP.recap} XP per question, projects ${XP.project} XP, capstones ${XP.capstone} XP. Finish something every day to grow your streak.</p>`;
     $$("[data-open]", main).forEach((b) => b.addEventListener("click", () => { open(track, b.dataset.open); render(main, track); main.focus(); window.scrollTo(0, 0); }));
+    $$("[data-practice]", main).forEach((b) => b.addEventListener("click", () => { SESS[track] = { view: "lesson", id: b.dataset.practice, tab: "challenge", round: 2 }; render(main, track); window.scrollTo(0, 0); }));
   }
 
   /** Which exam domains the units cover (CCNA). */
@@ -122,8 +136,19 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
     const finish = (box) => {
       const xp = markDone(track, item);
       paintSeg(99);
-      box.innerHTML = `<div class="done-card"><div class="done-xp">${xp ? "+" + xp + " XP" : "Done"}</div><h3>${item.kind === "project" ? "Project complete" : item.kind === "recap" ? "Recap complete" : "Lesson complete"}</h3><p class="small muted">${HTC.state.streak.days}-day streak · ${HTC.state.xp} XP total</p>${next ? `<button class="btn primary" data-act="next">Next: ${esc(next.title)}</button>` : `<button class="btn primary" data-act="next">Back to the journey</button>`}</div>`;
+      let mast = "";
+      if (practicable(item)) {
+        const r = recOf(track, item.id);
+        if (!S.recorded) { r.runs = (r.runs || 0) + 1; if (S.clean) r.clean = (r.clean || 0) + 1; S.recorded = true; HTC.save(); }
+        const n = Math.min(r.clean || 0, NEED(item));
+        mast = `<div class="mastery ${n >= NEED(item) ? "got" : ""}"><p style="margin:0"><strong>${S.clean ? "Clean run ✓" : "You used help this time"}</strong> · ${S.clean ? "no hints, solutions or typing help." : "that's fine while learning. Now do it again from memory."}</p>
+<p class="small" style="margin:4px 0 0">Mastery: ${"●".repeat(n)}${"○".repeat(NEED(item) - n)} ${n >= NEED(item) ? "<strong>Mastered</strong>" : (NEED(item) - n) + " more clean run" + (NEED(item) - n === 1 ? "" : "s") + " to master it"} · ${r.runs} run${r.runs === 1 ? "" : "s"} so far</p></div>`;
+      }
+      box.innerHTML = `<div class="done-card"><div class="done-xp">${xp ? "+" + xp + " XP" : "Done"}</div><h3>${item.kind === "project" ? "Project complete" : item.kind === "recap" ? "Recap complete" : "Lesson complete"}</h3><p class="small muted">${HTC.state.streak.days}-day streak · ${HTC.state.xp} XP total</p>${mast}
+<div class="row" style="justify-content:center">${practicable(item) ? `<button class="btn ${isMastered(track, item) ? "" : "primary"}" data-act="again">Practice again from memory</button>` : ""}${next ? `<button class="btn ${practicable(item) && !isMastered(track, item) ? "" : "primary"}" data-act="next">Next: ${esc(next.title)}</button>` : `<button class="btn primary" data-act="next">Back to the journey</button>`}</div></div>`;
       $("[data-act=next]", box).addEventListener("click", goNext);
+      const ag = $("[data-act=again]", box);
+      if (ag) ag.addEventListener("click", () => { SESS[track] = { view: "lesson", id: item.id, tab: "challenge", round: (S.round || 1) + 1 }; render(main, track); window.scrollTo(0, 0); });
       $$(".stat.xp b", main).forEach((b) => (b.textContent = HTC.state.xp));
       $$(".stat.streak b", main).forEach((b) => (b.textContent = HTC.state.streak.days));
     };
@@ -133,19 +158,33 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
 
     const tabs = isProj ? [["learn", "Brief"], ["challenge", "Build it"]] : [["learn", "Lesson"], ["challenge", "Challenge"]];
     body.innerHTML = `
-<div class="lesson2">
+<div class="lesson2" style="--lw:${HTC.settings.lessonWidth || 420}px">
   <section class="lpanel">
     <div class="ltabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join("")}</div>
     <div class="lpane" id="lpane"></div>
   </section>
+  <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the lesson panel" tabindex="0" title="Drag to widen or narrow the lesson"></div>
   <section class="wpanel" id="work"></section>
 </div>`;
+    // Drag (or use the arrow keys on) the bar between the lesson and the lab to resize; remembered in Settings.
+    {
+      const grid = $(".lesson2", body), bar = $(".splitter", body);
+      const setW = (w) => { w = Math.max(300, Math.min(w, Math.round(grid.clientWidth * 0.7))); grid.style.setProperty("--lw", w + "px"); HTC.settings.lessonWidth = w; };
+      bar.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); bar.setPointerCapture(e.pointerId); const left = grid.getBoundingClientRect().left;
+        const move = (ev) => setW(ev.clientX - left - 8);
+        const up = () => { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); HTC.saveSettings ? HTC.saveSettings() : HTC.save(); };
+        bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up);
+      });
+      bar.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setW((HTC.settings.lessonWidth || 420) + (e.key === "ArrowRight" ? 40 : -40)); HTC.saveSettings ? HTC.saveSettings() : HTC.save(); } });
+    }
     const ctx = { track, item, S, steps, body, finish, paintSeg, next, goNext, course: c };
     const pane = $("#lpane", body);
     const showTab = () => {
       $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
       if (S.tab === "learn") {
         pane.innerHTML = `<article class="lesson-text">${isProj ? `<div class="brief">${item.brief}</div>` : item.learn}</article>
+${c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => st.answer), c.sim) : ""}
 <button class="btn primary" data-act="go" style="margin-top:12px">${isProj ? "Start building" : "Start the challenge"}</button>
 <p class="small muted">You can try things on the right while you read.</p>`;
         $("[data-act=go]", pane).addEventListener("click", () => { S.tab = "challenge"; showTab(); if (ctx.focus) ctx.focus(); });
@@ -286,7 +325,7 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
         S.sim = (simName === "powershell" ? HTC.sim.ps : HTC.sim.linux).create(ctx.course && ctx.course.profile ? { profile: ctx.course.profile } : undefined);
         if (item.setup) item.setup(S.sim);
       }
-      S.step = 0; S.hints = {}; S.answers = {};
+      S.step = 0; S.hints = {}; S.answers = {}; S.clean = true; S.recorded = false;
     }
     const last = () => (isLab ? S.lab.last : S.sim.last);
     let api;
@@ -364,14 +403,17 @@ ${S.answers[i] ? `<div class="example" style="margin-bottom:0">${esc(st.answer)}
       }).join("")}</ol>
 ${!finished && S.step < steps.length - 1 ? `<p class="small muted">${steps.length - S.step - 1} more step${steps.length - S.step - 1 === 1 ? "" : "s"} after this one.</p>` : ""}
 <div id="doneBox"></div>
+${!finished && HTC.explain ? HTC.explain.recallHtml(steps.map((st) => st.answer), simName) : ""}
+${S.round > 1 ? `<p class="small muted">Practice round ${S.round}. Try it from memory: a clean run counts toward mastery.</p>` : ""}
 ${hintToggle()}
 <div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
 <div id="ai"></div>`;
-      $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; ctx.paintChallenge(); }));
-      $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; ctx.paintChallenge(); }));
-      $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => api.type(steps[b.dataset.type].answer)));
-      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : (simName === "powershell" ? HTC.sim.ps : HTC.sim.linux).norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
+      $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; S.clean = false; ctx.paintChallenge(); }));
+      $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; S.clean = false; ctx.paintChallenge(); }));
+      $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => { S.clean = false; api.type(steps[b.dataset.type].answer); }));
+      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { S.clean = false; const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : (simName === "powershell" ? HTC.sim.ps : HTC.sim.linux).norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
       $("[data-act=reset]", pane).addEventListener("click", () => { S.sim = null; S.lab = null; setupShell(ctx, pane, simName); ctx.paintChallenge(); });
+      if (HTC.explain) HTC.explain.wire(pane);
       wireHintToggle(pane, ctx.paintChallenge);
       if (finished) finish($("#doneBox", pane));
       HTC.aiBox($("#ai", pane), () => "Course: " + ctx.track + " for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags((steps[S.step] || { text: "all tasks done" }).text) +
@@ -386,7 +428,7 @@ ${hintToggle()}
   function setupPython(ctx, pane) {
     const { item, S, finish, paintSeg } = ctx;
     const parts = partsOf(item);
-    if (S.code == null) { S.code = item.starter; S.part = 0; S.hintN = 0; S.answer = false; S.results = null; S.passed = false; }
+    if (S.code == null) { S.code = item.starter; S.part = 0; S.hintN = 0; S.answer = false; S.results = null; S.passed = false; S.clean = true; S.recorded = false; }
     const part = () => parts[Math.min(S.part, parts.length - 1)];
     const files = item.files || {};
     const work = $("#work", ctx.body);
@@ -504,8 +546,8 @@ ${hintToggle()}
 <div class="row">${hintsOn() && S.hintN < hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
 ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
 <div id="doneBox"></div><div id="ai"></div>`;
-      const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; ctx.paintChallenge(); });
-      const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; ctx.paintChallenge(); });
+      const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; S.clean = false; ctx.paintChallenge(); });
+      const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; S.clean = false; ctx.paintChallenge(); });
       const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { showMain(); ta.value = S.code = p.answer; paintGutter(); });
       $("[data-act=reset]", pane).addEventListener("click", () => { showMain(); ta.value = S.code = item.starter; S.part = 0; S.passed = false; S.results = null; paintGutter(); paintTests(); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);

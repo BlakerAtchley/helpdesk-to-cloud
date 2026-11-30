@@ -2,7 +2,7 @@
 (function (HTC) {
   "use strict";
   const { esc, $, $$ } = HTC;
-  let selected = "helpdesk";
+  let selected = null;
 
   function stageState() {
     const hd = HTC.hdStats();
@@ -10,12 +10,15 @@
     let prevMastered = true;
     HTC.data.stages.forEach((s) => {
       let state;
-      if (s.id === "helpdesk") state = hd.mastered ? "mastered" : "active";
+      const placed = HTC.placementStage ? HTC.placementStage() : 0;
+      const idx = HTC.data.stages.indexOf(s);
+      if (s.id === "helpdesk") state = hd.mastered ? "mastered" : placed > 0 ? "placed" : "active";
+      else if (idx <= placed) state = idx === placed ? "active" : "placed";
       else if (prevMastered && s.status === "live") state = "active";
       else if (prevMastered) state = "next";
       else state = "locked";
       out[s.id] = state;
-      prevMastered = state === "mastered";
+      prevMastered = state === "mastered" || state === "placed";
     });
     return out;
   }
@@ -24,8 +27,9 @@
     const st = stageState();
     const hd = HTC.hdStats();
     const stages = HTC.data.stages;
-    const label = { mastered: "Mastered", active: "In progress", next: "Coming later", locked: "Locked" };
-    const current = stages.find((s) => st[s.id] === "active") || stages[0];
+    const label = { mastered: "Mastered", active: "In progress", placed: "Unlocked (your level)", next: "Coming later", locked: "Locked" };
+    const current = stages.slice().reverse().find((s) => st[s.id] === "active") || stages[0];
+    if (!selected) selected = current.id;
 
     main.innerHTML = `
 <div class="career-head">
@@ -39,11 +43,12 @@
       <div class="meter good"><i style="width:${Math.round((hd.checks.filter((c) => c.ok).length / hd.checks.length) * 100)}%"></i></div>
       <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#learn">Browse the courses</a></div>
     </div>
+    ${HTC.studyPlanHtml ? HTC.studyPlanHtml() : ""}
     <p class="small muted">All the courses stay open the whole way: use them whenever you like.</p>
   </section>
   <div class="rack" role="group" aria-label="Career stages, top is the goal">
     ${stages.slice().reverse().map((s) => `
-      <button class="unit ${st[s.id] === "mastered" ? "on" : st[s.id] === "active" ? "live" : ""}" data-stage="${s.id}" aria-pressed="${selected === s.id}">
+      <button class="unit ${st[s.id] === "mastered" ? "on" : st[s.id] === "active" || st[s.id] === "placed" ? "live" : ""}" data-stage="${s.id}" aria-pressed="${selected === s.id}">
         <span class="leds"><span class="led"></span><span class="led"></span><span class="led"></span></span>
         <span><span class="u-title">${esc(s.title)}</span><br><span class="u-sub">${esc(s.certs.map((c) => c.name.replace(/\s*\(.*\)/, "").replace(/^(CompTIA|Microsoft|Cisco|LPI)\s/, "")).join(" · "))}</span></span>
         <span class="u-state">${label[st[s.id]]}</span>

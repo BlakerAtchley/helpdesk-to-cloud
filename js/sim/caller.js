@@ -48,6 +48,38 @@
 
   const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || {});
 
+  // The physical side of each problem, so callers can answer "Wi-Fi or wired?", "what lights do you
+  // see?" and follow instructions like "unplug it and plug it back in", then say what happened.
+  const PHYS_DEFAULT = {
+    conn: "I'm on the office Wi-Fi, I think. It's the one called CORP.",
+    lights: "Everything looks normal to me. Which light should I look at?",
+    power: "Yes, it's plugged in and charging.",
+    replug: "Okay, I unplugged it and plugged it back in. Nothing changed.",
+    restartNow: "Okay, restarting now... it's back up. Same problem, sorry.",
+    location: "At my desk in the office, second floor.",
+    browser: "Chrome, usually.",
+    otherdev: "Let me try on my phone... yes, that works on my phone.",
+    vpn: "No, I'm in the office today, so I'm not on the VPN.",
+    screen: null,
+  };
+  const PHYS = {
+    apipa: { conn: "Wired. The blue cable goes into my docking station, same as before the desk move.", lights: "There's a little green light next to where the cable plugs in. It's blinking.", replug: "Unplugged it, counted to five, plugged it back in. The globe icon still says No internet.", restartNow: "Restarting... okay, it's back. Still No internet.", location: "At my new desk. We moved this morning, I'm by the windows now.", otherdev: "My phone works on the Wi-Fi. It's just the computer." },
+    "static-ip": { conn: "Wired, through the dock.", lights: "The light by the cable is green.", replug: "I tried that before I called. Same thing, it says connected but nothing loads.", otherdev: "My phone's fine. It's only the computer." },
+    "dns-stale": { conn: "Wi-Fi, the CORP one.", otherdev: "Other sites work fine. It's only that one site.", browser: "Chrome and Edge. Same in both.", restartNow: "Restarted. Still can't reach that one site." },
+    "wifi-out": { conn: "Wi-Fi. Nobody can even see the CORP network in the list.", lights: "The thing on the ceiling? Its light is usually blue. I think it's off right now.", power: "The ceiling boxes? I wouldn't know where those plug in.", otherdev: "The people with desktops plugged into the wall are fine. It's only Wi-Fi.", location: "I'm on the third floor, but I've walked to the second and fourth too.", replug: "Unplug what? We can't see the network at all." },
+    "laptop-dead": { power: "It's plugged into the wall. The little charging light on the side isn't on at all.", lights: "No lights. Not the power button, not the charging light, nothing.", restartNow: "I can't, it won't turn on at all.", replug: "I tried a different outlet and my coworker's charger. Nothing.", conn: "It won't even turn on, so neither." },
+    display: { lights: "Both monitors have a small white light on.", power: "Both monitors are on.", replug: "Unplugged both monitor cables and plugged them back in. Still showing the same thing on both.", conn: "Wired, at the dock." },
+    spooler: { lights: "The printer looks fine, green light, no paper jam message.", power: "The printer's on.", restartNow: "Restarted my PC. Jobs still stuck." },
+    printer: { power: "The printer by the break room is on, people are printing to it." },
+    "server-down": { conn: "Wired at my desk. Internet works fine.", otherdev: "Email and websites work. It's only the shared drive.", restartNow: "Restarted. Still can't get to it." },
+    "map-drive": { conn: "Wired at my desk.", otherdev: "My teammates can see S: on their computers." },
+    mfa: { otherdev: "The old phone was wiped when I traded it in, so I only have the new one.", power: "The new phone's charged." },
+    timezone: { conn: "Wi-Fi in the office." },
+    disk: { power: "It's plugged in." },
+    vishing: { conn: "I'm at the airport!", lights: "What? I'm at the airport.", power: "My phone's fine, I'm calling you on it!", replug: "I'm at the airport, I can't plug anything in!", restartNow: "I'm not at a computer!", location: "At the airport. Gate B12. Boarding in ten minutes.", browser: "I'm on my phone!", otherdev: "I only have my phone!", vpn: "I'm not on anything, I'm at the airport." },
+  };
+  const phys = (tk) => Object.assign({}, PHYS_DEFAULT, PHYS[tk.tpl.id] || {});
+
   // Every caller gets a personality from their username, so the same person always sounds the same.
   const hash = (str) => [...str].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const MOODS = {
@@ -73,6 +105,9 @@
     "When did this start?",
     "Do you see an error message?",
     "Is anyone else affected?",
+    "Are you on Wi-Fi or a network cable?",
+    "What lights do you see?",
+    "Can you restart your computer?",
     "Is it OK if I connect to your PC remotely?",
     "Can you try again now?",
   ];
@@ -82,12 +117,21 @@
     ["manager", /manager|supervisor|\bboss\b|report(s|ing)?\s+to/],
     ["computer", /computer name|pc name|host ?name|machine|asset tag|which (computer|pc|laptop)/],
     ["username", /user ?name|login name|sign-?in name/],
-    ["when", /\bwhen\b|how long|since when|start(ed)?\b/],
+    ["when", /\bwhen\b|how long|since when|\bstart(ed)?\b/],
     ["error", /error|message|what (does|do) (it|you) (say|see)|on (the|your) screen/],
     ["tried", /tried|restart|reboot|turn(ed)? (it )?(off|on)/],
     ["others", /anyone else|others|co-?workers?|everyone|teammates|just you|only you|how many/],
     ["clicked", /click|typed|enter(ed)?\s+(your|a)?\s*password|put in your password/],
-    ["consent", /connect|remote|take control|permission|access your (pc|computer)|look at your (pc|computer|screen)/],
+    ["restartNow", /(can|could|would|will) you (please )?(restart|reboot|turn (it|the \w+) off and (back )?on)|please (restart|reboot)|go ahead and (restart|reboot)|try (restarting|rebooting)/],
+    ["replug", /unplug|re-?seat|plug (it|the cable|that) (back )?in|(different|another) (port|cable|outlet)|swap the cable/],
+    ["conn", /wi-?fi|wireless|wired|ethernet|network cable|lan cable|hard ?wired|cable (or|vs)|on a cable/],
+    ["lights", /\blights?\b|\bleds?\b|blink/],
+    ["power", /\bpower(ed)?\b|charger|charging|battery|plugged in|outlet|turn(s|ed)? on\b/],
+    ["location", /where are you|which (floor|office|building|desk)|in the office|at home|work(ing)? from home|\bwfh\b/],
+    ["browser", /browser|chrome|edge|firefox|safari/],
+    ["otherdev", /(another|different|other) (computer|pc|laptop|device|website|site)|your phone|on your (mobile|cell)|other (sites|websites)/],
+    ["vpn", /\bvpn\b/],
+    ["consent", /(connect|remote) (in|into|to|on) (to )?(your|the) (pc|computer|laptop|machine|desktop|screen)|remote (in|session|access|control|into)|take control|permission|access your (pc|computer)|look at your (pc|computer|screen)|(ok|okay|alright) (if|for) (i|me to) (connect|remote)|can i (connect|remote)/],
     ["code", /\bcode\b|read (it|that|me)|six.?digit|text(ed)? you|verification/],
     ["confirm", /try (it )?(again|now)|test (it|again)|working now|is it working|is it fixed|can you (sign|log) ?in|does it work|check (it )?now|give it a try/],
     ["escalate", /escalat|security (team|operations)|server team|network operations|licensing|another team|hand (it|this) (off|over)|send (it|this) to/],
@@ -129,8 +173,12 @@
       tk.chat.confirmed = true;
       return out.join(" ");
     }
+    const ph = phys(tk);
+    // An instruction to restart or replug isn't a question about the past.
+    if (intents.includes("restartNow") || intents.includes("replug")) intents = intents.filter((k) => k !== "tried" && k !== "when");
     for (const k of intents) {
       if (out.length >= 2) break;
+      if (ph[k] !== undefined && ["restartNow", "replug", "conn", "lights", "power", "location", "browser", "otherdev", "vpn"].includes(k)) { if (ph[k]) out.push(ph[k]); continue; }
       if (k === "empId") out.push(vish ? "It's " + claim.empId + ". Come on." : "Sure, my employee ID is " + claim.empId + ".");
       else if (k === "manager") out.push(u.isMgr && !vish ? "I report to " + claim.manager + "." : vish ? "My manager is " + claim.manager + ". Can we hurry up?" : "My manager is " + claim.manager + ".");
       else if (k === "computer") out.push(pc ? "It's " + pc.host + ", it's on a sticker on the side." : "I'm not at my desk right now.");
@@ -153,13 +201,25 @@
       else if (k === "empathy") out.push(vish ? "Then just fix it." : voice(tk, "empathy"));
       else if (k === "howru") out.push(vish ? "Terrible. I'm locked out." : vary(tk, "howru", ["Hanging in there, thanks for asking!", "Been better, honestly. But thanks.", "Busy! You know how it is.", "Not bad, apart from this."]));
     }
+    // A question, even without a question mark ("were you on wifi or wired").
+    const isQ = /\?\s*$/.test(text) || /^(is|are|was|were|do|does|did|can|could|would|will|have|has|what|which|where|when|who|why|how)\b/i.test(text.trim());
+    if (!out.length && isQ && !vish) {
+      // Stay on the topic they asked about rather than changing the subject.
+      const m2 = text.match(/(?:\bthe |\ba |\byour |\bmy )?([\w-]+(?: [\w-]+){0,2}) or (?:the |a |your |my )?([\w-]+(?: [\w-]+){0,2})\s*\??\s*$/i);
+      const either = m2 && [m2[0], m2[1].replace(/^(is it|is|are|was|were|it|you|on|using)\s+/i, "").replace(/^(the|a|your|my)\s+/i, ""), m2[2]];
+      const topic = (text.replace(/\?+\s*$/, "").match(/(?:the|your|my|a|an) ([\w -]{2,30})$/i) || [])[1];
+      if (either) out.push(vary(tk, "either", ["Hmm, between " + either[1] + " and " + either[2] + "? I honestly don't know. How can I check?", "I'm not sure if it's " + either[1] + " or " + either[2] + ". Where would I look?", "Good question. I don't know whether it's " + either[1] + " or " + either[2] + ". Can you walk me through checking?"]));
+      else if (topic) out.push(vary(tk, "topic", ["I'm not sure about the " + topic + ". What should I look for?", "Hmm, the " + topic + "? I don't know. Can you tell me where to check?", "I'd have to check the " + topic + ". Walk me through it?"]));
+    }
     if (!out.length) {
-      if (/\?\s*$/.test(text)) out.push(vish ? "I don't have time for twenty questions. Can you reset it or not?" : voice(tk, "unsure"));
+      if (isQ) out.push(vish ? "I don't have time for twenty questions. Can you reset it or not?" : voice(tk, "unsure"));
       else out.push(vish ? "Okay, so you're resetting it?" : vary(tk, "okay", ["Okay.", "Got it.", "Okay, sounds good.", "Alright, thanks.", "Okay, I'll wait to hear from you."]));
     } else if (!vish && out.length && !intents.includes("greet")) {
       // A little filler at the start of an answer, the way people actually type.
       const f = voice(tk, "filler");
-      if (f && !/^["“]/.test(out[0])) out[0] = f + (/^I\b|^I'/.test(out[0]) ? out[0] : out[0].charAt(0).toLowerCase() + out[0].slice(1));
+      const first = (out[0].match(/^[\w']+/) || [""])[0];
+      const LOWER = ["It", "It's", "That", "The", "There", "There's", "My", "Both", "Nothing", "Everything", "Since", "About", "This", "We", "They", "Just", "Let", "Wired", "Yes", "No"];
+      if (f && LOWER.includes(first)) out[0] = f + out[0].charAt(0).toLowerCase() + out[0].slice(1);
     }
     return out.join(" ");
   }

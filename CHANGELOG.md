@@ -7,6 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.8.0](#080---2026-11-30-draft-8) | 2026-11-30 | Draft 8: mastery practice, word-by-word command explanations, beginner units for five courses, deeper Python, realistic caller answers, A+/ITIL question bank, placement and study plans | [draft 8](docs/devlog/2026-11-30-draft-8.md) |
 | [0.7.0](#070---2026-11-30-draft-7) | 2026-11-30 | Draft 7: Windows-style remote desktop, Entra-style directory, searchable docs, click-to-reveal hints, rewards and analytics, Linux and Networking capstones | [draft 7](docs/devlog/2026-11-30-draft-7.md) |
 | [0.6.0](#060---2026-11-29-draft-6) | 2026-11-29 | Draft 6: Git, Mac Terminal, Windows PowerShell, Docker and Kubernetes courses with capstones, a Python job-automation capstone, backups and per-category reset | [draft 6](docs/devlog/2026-11-29-draft-6.md) |
 | [0.5.0](#050---2026-11-29-draft-5) | 2026-11-29 | Draft 5: Linux and Python grow to 8 units each, one step at a time, a full Ubuntu practice server | [draft 5](docs/devlog/2026-11-29-draft-5.md) |
@@ -15,6 +16,41 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.8.0] - 2026-11-30: Draft 8
+
+### Added
+
+- **Mastery practice.** Every lesson and project can be practiced again from memory in a fresh lab. A run is *clean* when no hint, solution, "type it for me" or "fill the editor" help is used. Lessons need two clean runs and projects one to be mastered (★ on the journey map). Each course map lists what still needs practice.
+- **Command explanations.** Each lesson lists every command its challenge uses, broken down word by word (command, options, arguments, values). During the challenge, a *Recall* panel names the commands and what they do without giving the answer. Covers Linux, macOS, Git, Docker, Kubernetes, Azure CLI, PowerShell and Cisco IOS (`js/data/glossary.js`).
+- **Beginner units, one command per lesson** (`js/data/course-basics.js`):
+  - Mac Terminal: 11 lessons (`pwd`, `ls` and its options, `cd`, `cat`, `clear`/`history`, `mkdir`, `touch`, `cp`/`mv`, `rm`, `man`), plus a recap and a project.
+  - Windows PowerShell: 10 lessons (`Get-Location`, `Get-ChildItem`, `Set-Location`, `Get-Content`, `Clear-Host`, `Get-Help`, `Get-Command`, `New-Item`, `Copy-Item`/`Move-Item`, `Remove-Item` with `-WhatIf`), plus a recap and a project.
+  - Git: 5 lessons on the shell commands used around Git (`pwd`, `ls`, `mkdir`, `cd`, `echo`, `cat`, `nano`), plus a recap.
+  - Docker: 13 single-command lessons from `docker --version` to `docker exec`, plus a recap and a project.
+  - Networking: 9 lessons on everyday commands (`ipconfig`, `ping`, `enable`/`disable`, `show version`, `show ip interface brief`, `show running-config`, `?`, configuration modes, `hostname`), plus a recap.
+- **Python in more depth** (`js/data/course-python-4.js`):
+  - 8 new lessons in Units 1 and 2: types, type conversion, comparisons and logic, `elif`/`else`, `range()`, `while`/`break`/`continue`, list methods, and parameters and return values.
+  - A new unit on regular expressions, tuples and sets, and classes, ending with a brute-force triage project.
+- **Question bank:** 115 new knowledge-check questions written for CompTIA A+ Core 1 (220-1201), A+ Core 2 (220-1202) and ITIL 4 Foundation objectives (135 in total).
+  - Choose a bank and a length before you start; answers are shuffled each time.
+  - Missed questions are saved until you get them right.
+- **Placement and study plan** (`#placement`): experience level, certifications held and in progress, goal, weekly study time and a six-question skills check.
+  - The career map unlocks every stage up to your level.
+  - A study plan lists the courses, capstones and question banks for that stage and your target certifications.
+  - New learners are taken there after the welcome tour.
+
+### Changed
+
+- **Caller conversations answer the question asked.**
+  - Callers now know their physical setup: Wi-Fi or wired, lights, power and charger, location, browser and VPN.
+  - They follow instructions such as restarting or reseating a cable, and report the result for their specific problem.
+  - Questions are recognised without a question mark. Unknown questions get an on-topic reply ("I'm not sure if it's the docking station or the laptop port. Where would I look?") instead of an unrelated acknowledgement.
+  - Three new quick-question buttons.
+- **Resizable lesson panel:** drag the bar between the lesson and the lab (or use the arrow keys on it) to widen or narrow it. The width is remembered, and text wraps by whole words.
+- Existing units in Mac, Windows, Git, Docker, Networking and Python are renumbered after the new units.
+
+Details: [docs/devlog/2026-11-30-draft-8.md](docs/devlog/2026-11-30-draft-8.md)
 
 ## [0.7.0] - 2026-11-30: Draft 7
 
