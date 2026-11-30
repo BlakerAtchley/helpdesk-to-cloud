@@ -3,6 +3,88 @@
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
 This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0.0; drafts are numbered 0.x.
 
+## Version history
+
+| Version | Date | Summary | Dev log |
+| --- | --- | --- | --- |
+| [0.5.0](#050---2026-11-29-draft-5) | 2026-11-29 | Draft 5: Linux and Python grow to 8 units each, one step at a time, a full Ubuntu practice server | [draft 5](docs/devlog/2026-11-29-draft-5.md) |
+| [0.4.1](#041---2026-11-29-repository-cleanup) | 2026-11-29 | Repository cleanup: Drafts 3 and 4 moved into the folders the app loads | [cleanup](docs/devlog/2026-11-29-v0.4.1-cleanup.md) |
+| [0.4.0](#040---2026-11-29-draft-4) | 2026-11-29 | Draft 4: help desk workstation, CCNA network labs, subnetting drills | [draft 4](docs/devlog/2026-11-29-draft-4.md) |
+| [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
+| [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
+| [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.5.0] - 2026-11-29: Draft 5
+
+### Added
+
+- **Linux Units 3 to 8 (36 new items, 49 in total):** users, groups and sudo; processes and services; installing software; networking and the ufw firewall; shell scripting; files, disks, backups and cron. Each unit has four lessons, a recap quiz and a project built around a ticket or incident (onboard and offboard staff, fix a website that's down, build the intranet server, lock down web01, write a morning health check, set up nightly backups).
+- **A much bigger practice server.** The Linux terminal now behaves like an Ubuntu 24.04 server: file owners and groups, real sudo rules, `useradd`/`usermod -aG`/`passwd`/`userdel`, `ps`/`top`/`kill`, `systemctl` and `journalctl`, `apt`, `ip`/`ping`/`dig`/`ss`/`curl`, `ufw`, `find`, `du`/`df`, `tar`, `crontab`, and bash scripts with variables, `$1`, `$(command)`, `if` and `for`.
+- **A nano editor** that opens over the terminal for `nano FILE` and `crontab -e`.
+- **Python Units 3 to 8 (33 new items, 46 in total):** strings and text; files and CSV; errors and debugging; modules (math, datetime, ipaddress, pathlib); working with data (lists of dictionaries, sorting, comprehensions, JSON); and two capstones, a password policy checker and a user onboarding script that writes a Linux `useradd` script.
+- **Multi-part Python lessons:** most lessons are now two to four small parts done in the same file, each with its own tests.
+- **Lesson files for Python:** lessons can ship files such as `auth.log`, `servers.csv` or `inventory.json`. They show as read-only tabs next to `main.py`, and `ls` and `cat` work in the lesson terminal.
+
+### Changed
+
+- **One step at a time.** Linux, CCNA and Python challenges show the steps you've finished and the current one only, with "N more steps after this one". The current step can carry a short "why this matters" note.
+- Every Python run starts from a clean folder, so files left by an earlier lesson can't make a test pass.
+- Linux units 1 and 2 are unchanged; you join the sudo group from Unit 3 on.
+
+Details: [docs/devlog/2026-11-29-draft-5.md](docs/devlog/2026-11-29-draft-5.md)
+
+## [0.4.1] - 2026-11-29: Repository cleanup
+
+No new features. This release makes the repository match what the app actually runs.
+
+### Fixed
+
+- Drafts 3 and 4 had been uploaded flat into the repository root, but `index.html` loads scripts from `js/`, `js/data/`, `js/sim/` and `js/views/`. The app kept running Draft 2 code. Every file is now in the folder `index.html` loads it from, and the root copies are gone.
+- `ROADMAP.md`, `ARCHITECTURE.md` and the Draft 3 and 4 dev logs are back under `docs/`.
+- Draft 4's `js/data/career.js` (CCNA course description) restored from the saved Draft 4 build. A flat upload can hold only one file per name, so it had been left out.
+- `docs/ARCHITECTURE.md` now says 24 ticket templates, not 20.
+
+### Added
+
+- Bug report and content request issue templates, a link to the security policy for private reports, and the pull request template that `CONTRIBUTING.md` refers to. The pull request checklist includes keeping files in their folders.
+
+### Removed
+
+- `js/data/lessons.js`, `js/views/help.js` and `js/views/tracks.js`. Draft 2 replaced them and `index.html` no longer loaded them.
+
+Details: [docs/devlog/2026-11-29-v0.4.1-cleanup.md](docs/devlog/2026-11-29-v0.4.1-cleanup.md)
+
+## [0.4.0] - 2026-11-29: Draft 4
+
+### Added
+
+- **Help Desk workstation** modeled on how service desk simulators are organized: a tool bar (Ticket Queue, Company Chat, Directory, Remote Desktop, Server Room, PC Shelf, Asset Management, Mail Admin, Mail Security, Documentation), the selected tool in the middle, and the ticket you're working on with classify-and-close on the right.
+  - Hold up to 4 tickets at once and switch between them with "Working on". Tickets in a shift share one company, so the same people, PCs and servers show up across tickets.
+  - Company Chat lists every open conversation with unread badges. Users you leave waiting send "any update?" nudges.
+  - Shift bar: shift clock, new/mine/closed counts, rank and average.
+- **New tools and tickets:** Server Room (restart a stopped Print Spooler; see fs01 down), PC Shelf (ship a loaner), Asset Management (warranty lookup and claims), Mail Admin (mailbox size, online archive, inbox rules), Mail Security (quarantine release with a look-alike phishing domain). Four new ticket types and SOPs: printing stuck for a floor, dead laptop under warranty, full mailbox, quarantined vendor invoice. 24 ticket types in total.
+- **CCNA network labs:** a clickable network diagram (switches, routers, PCs) with a console per device. Link colors show VLANs, trunks are dashed, and pings only work when the configuration is right.
+  - New Cisco switch simulator: VLANs, access ports, interface ranges, trunks, `show vlan brief`, `show interfaces trunk`/`status`, `show mac address-table`.
+  - Router simulator: subinterfaces with `encapsulation dot1Q` (router on a stick), static and default routes, a real `show ip route` with C/L/S/S* codes.
+  - Lab routing engine: Layer 2 forwarding by VLAN and trunk, Layer 3 forwarding through gateways and static routes, including return paths.
+  - PCs: `ipconfig ADDRESS MASK GATEWAY` to set an address (rejects network/broadcast addresses and off-subnet gateways), `ipconfig`, `ping`.
+- **CCNA expanded to 5 units (27 items):** Unit 3 Switching and VLANs, Unit 4 IPv4 addressing and subnetting (three drills, a recap and an addressing project), Unit 5 Routing between networks (router on a stick, static and default routes, and a "Connect Dallas to HQ" project).
+- **Subnetting drills:** endless generated questions (masks, prefixes, network, broadcast, host ranges, host counts, sizing, splitting), a worked solution after every answer, and a binary helper that highlights network and host bits.
+- **CCNA v2.0 exam map** on the CCNA journey page: the five domains and weights, which units cover each, and what's coming next.
+- **Coddy-style courses:** a journey map of hexagon lessons on a winding path (done, current, locked) per unit, a lesson screen with Lesson and Challenge tabs beside the terminal, lab or editor, a progress bar, XP and a day streak.
+  - Python: separate **Run** and **Check** buttons, and numbered test results (Test #1, #2…).
+  - A recap quiz at the end of every unit.
+- **Step-by-step hints are opt-in:** hint and solution buttons only appear after you turn on "Step-by-step hints" (remembered in this browser). In drills they reveal the worked solution one step at a time.
+
+### Changed
+
+- The left sidebar is now a top bar with drop-down menus (Get started, Work, Learn, Reference, You); on phones it's a single Menu button.
+- Linux (13 items) and Python (13 items) now include a recap quiz per unit.
+- Global commands typed inside an interface or VLAN sub-mode now run, as on real IOS.
+- CCNA lesson objectives reference the v2.0 exam domains.
+
+Details: [docs/devlog/2026-11-29-draft-4.md](docs/devlog/2026-11-29-draft-4.md)
+
 ## [0.3.0] - 2026-11-29: Draft 3
 
 ### Added
@@ -64,6 +146,13 @@ Details: [docs/devlog/2026-11-29-draft-2.md](docs/devlog/2026-11-29-draft-2.md)
 - Profile with stats by category, track progress and practice certificates.
 - Help page, hints, full solutions, and an optional AI coach (bring your own key, or Claude when run as a Claude artifact).
 - Progress saved in the browser, with backup and restore.
-- Licenses: PolyForm Noncommercial 1.0.0 for code and CC BY-NC-SA 4.0 for content. Code of conduct, contributing guide, security policy, issue and pull request templates.
+- Licenses: PolyForm Noncommercial 1.0.0 for code and CC BY-NC-SA 4.0 for content. Code of conduct, contributing guide and security policy. (Issue and pull request templates were part of the Draft 1 files, but the hidden `.github` folder was not uploaded; they were added in 0.4.1.)
 
 Details: [docs/devlog/2026-11-29-draft-1.md](docs/devlog/2026-11-29-draft-1.md)
+
+[0.5.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/releases/tag/v0.1.0

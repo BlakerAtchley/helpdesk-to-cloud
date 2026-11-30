@@ -90,6 +90,15 @@ ${ex(P + "cat /etc/hostname\nweb01\n" + P + "head -n 1 documents/todo.txt\n- stu
             ],
           },
           {
+            id: "lx-r1", kind: "recap", title: "Recap: check what you learned", minutes: 3,
+            obj: "Theory check for this unit",
+            questions: [
+              { q: "What does pwd show?", a: ["The folder you're in", "The files in this folder", "Your username", "The computer's name"], c: 0, why: "pwd = print working directory: where you are." },
+              { q: "Which command goes up one folder?", a: ["cd ..", "cd ~", "cd /", "ls .."], c: 0, why: "Two dots always mean the folder above." },
+              { q: "You want the newest lines of a log file. Which command?", a: ["tail", "head", "cat -n", "pwd"], c: 0, why: "New log lines are added at the bottom, and tail shows the end." },
+            ],
+          },
+          {
             id: "lx-p1", kind: "project", title: "Project: First day on the server", minutes: 12,
             obj: "Uses lessons 1 to 4",
             brief: `<p>It's your first shift as a junior admin. Sam from the night shift left you a hand-off note on the server in <code>/srv/handoff</code>. Find it, read it, and find the phone extension you'd call if you spotted a security problem.</p>
@@ -192,6 +201,15 @@ ${ex("-rw-r--r-- 1 student student 19 Nov 28 09:14 report.txt\n <span class=\"d\
               { text: "Make <code>report.txt</code> private: only you can read and write it.", check: (s) => { const f = file(s, "/home/student/report.txt"); return f && f.mode === "rw-------"; }, hint: "4 (read) + 2 (write) for you, 0 for the rest.", answer: "chmod 600 report.txt" },
               { text: "Make <code>backup.sh</code> runnable.", check: (s) => { const f = file(s, "/home/student/backup.sh"); return f && f.mode[2] === "x"; }, hint: "chmod +x FILE", answer: "chmod +x backup.sh" },
               { text: "List again and check: the script should now show in green.", check: (s, l) => ran(l, /^ls\s+-\w*l/) && file(s, "/home/student/backup.sh").mode[2] === "x", hint: "Same as step 1.", answer: "ls -l" },
+            ],
+          },
+          {
+            id: "lx-r2", kind: "recap", title: "Recap: check what you learned", minutes: 3,
+            obj: "Theory check for this unit",
+            questions: [
+              { q: "What does echo hi >> notes.txt do?", a: ["Adds a line to the end of notes.txt", "Replaces everything in notes.txt", "Deletes notes.txt", "Prints hi without saving it"], c: 0, why: "> replaces; >> appends." },
+              { q: "grep -c Failed auth.log prints\u2026", a: ["How many lines contain Failed", "Every line containing Failed", "Lines that don't contain Failed", "The size of the file"], c: 0, why: "-c counts matching lines." },
+              { q: "chmod 600 report.txt means\u2026", a: ["Only the owner can read and write it", "Everyone can read it", "It can be run as a program", "Nobody can open it"], c: 0, why: "6 = read (4) + write (2) for the owner; 0 for group and others." },
             ],
           },
           {

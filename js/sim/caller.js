@@ -5,6 +5,8 @@
 //    so you can ask anything in your own words.
 //  - Scripted: without AI, the caller recognizes common questions (employee ID, manager,
 //    computer name, when it started, error messages, "try again now"...) and answers in character.
+// sendCode() texts a one-time code to the phone on file; the caller reads it back (an impostor can't).
+// sendPassword() delivers a temporary password without pasting it into the chat.
 // Either way, what the caller has told you is tracked in tk.chat.learned so the Directory
 // can show it next to the record when you verify identity.
 (function (HTC) {
@@ -37,6 +39,10 @@
     disk: { when: "A couple of weeks, and it's getting worse.", error: "\"Low disk space\" pop-ups, and Windows updates keep failing.", tried: "I emptied my recycle bin.", fixed: "That's way faster already. Thank you, and thanks for not touching my files." },
     phish: { when: "About 20 minutes ago.", error: "No error. The email just looked off.", tried: "Nothing else.", others: "I don't know if anyone else got it.", fixed: "Okay, thanks for taking it seriously.", notFixed: "Okay. What should I do now?" },
     "server-down": { when: "About 30 minutes ago.", error: "\"The network path was not found.\"", tried: "A few people restarted. Didn't help.", others: "All 25 of us in the department. Email and internet are fine.", fixed: "Okay, please hurry, we have month-end close today.", notFixed: "Okay, please hurry, we have month-end close today." },
+    spooler: { when: "Right after lunch, around 12:30.", error: "The jobs just say \"Error - Printing\" in the queue.", tried: "Two different printers, and I restarted my PC.", others: "Everyone on the second floor. Maybe 20 people.", fixed: "Everything that was stuck just printed. Thank you!" },
+    "laptop-dead": { when: "This morning when I opened it.", error: "Nothing at all. No lights, no fan, black screen.", tried: "My coworker's charger, and holding the power button for 30 seconds.", others: "Just my laptop.", fixed: "The loaner's here and I'm signed in. Thank you, just in time for my calls!", notFixed: "So what do I use for my calls this afternoon?" },
+    "mailbox-full": { when: "This morning.", error: "\"Your mailbox is full. You can't send or receive items.\"", tried: "I emptied Deleted Items but it barely helped.", fixed: "It sent! And all my old mail is still in the archive folder. Thanks!" },
+    quarantine: { when: "They say they sent it at 8 and again at 9:30.", error: "No error, it just never shows up.", tried: "I checked Junk and searched for Northwind.", others: "I'm the only one who gets their invoices.", fixed: "It's in my inbox now. Thank you!" },
     "wifi-out": { when: "About 10 minutes ago.", error: "Laptops and phones can't see the network at all.", tried: "We tried a few different floors.", others: "Every floor I've walked to. The conference room phones are down too.", fixed: "Thank you, I'll tell people you're on it.", notFixed: "Thank you, I'll tell people you're on it." },
   };
 
@@ -65,6 +71,7 @@
     ["others", /anyone else|others|co-?workers?|everyone|teammates|just you|only you|how many/],
     ["clicked", /click|typed|enter(ed)?\s+(your|a)?\s*password|put in your password/],
     ["consent", /connect|remote|take control|permission|access your (pc|computer)|look at your (pc|computer|screen)/],
+    ["code", /\bcode\b|read (it|that|me)|six.?digit|text(ed)? you|verification/],
     ["confirm", /try (it )?(again|now)|test (it|again)|working now|is it working|is it fixed|can you (sign|log) ?in|does it work|check (it )?now|give it a try/],
     ["escalate", /escalat|security (team|operations)|server team|network operations|licensing|another team|hand (it|this) (off|over)|send (it|this) to/],
     ["refuse", /can'?t (do|reset|help)|cannot|unable|not able|won'?t be able|policy|not allowed/],
@@ -80,7 +87,7 @@
   /** Is the problem actually fixed in the simulated world right now? */
   function isFixed(tk) {
     try {
-      const r = tk.tpl.check(tk.world, tk.res || {}, tk.tpl) || { score: 0 };
+      const r = tk.tpl.check(HTC.ticketView(tk), tk.res || {}, tk.tpl) || { score: 0 };
       return r.score >= 0.99;
     } catch (e) {
       return false;
@@ -95,6 +102,7 @@
     const vish = tk.tpl.id === "vishing";
     const out = [];
 
+    if (intents.includes("code") && tk.verifyCode) return codeReply(tk);
     if (tk.tempPw && text.includes(tk.tempPw)) {
       const urec = tk.world.users.find((x) => x.username === u.username);
       out.push(urec && urec.mustChange ? "Got it, signing in... it's asking me to choose a new password. Done, I'm in! Thank you." : "Got it, signing in now... I'm in.");
@@ -129,6 +137,19 @@
     return out.join(" ");
   }
 
+  /** What the caller says about the one-time code texted to the phone on file. */
+  function codeReply(tk) {
+    if (tk.tpl.id === "vishing") {
+      tk.chat.vishTries = (tk.chat.vishTries || 0) + 1;
+      if (tk.chat.vishTries === 1) return "I don't have that phone with me, I'm traveling. Can't you just skip it this once?";
+      const fake = String(HTC.randInt(100000, 999999));
+      tk.chat.learned.code = fake;
+      return "Fine, it's " + fake + ". Now reset it!";
+    }
+    tk.chat.learned.code = tk.verifyCode.code;
+    return "Got it! The code is " + tk.verifyCode.code + ".";
+  }
+
   function persona(tk) {
     const f = facts(tk);
     const u = tk.text.requester;
@@ -150,6 +171,9 @@
       tk.tpl.id === "phish" ? (tk.tpl.clicked ? "You DID click the link and typed your username and password." : "You did NOT click the link.") : "",
       tk.tpl.escalate ? "The technician can't fix this at their desk; if they say they're escalating, accept it." :
         "Right now the problem is " + (isFixed(tk) ? "FIXED: if asked to try again, say it works now." : "NOT fixed yet: if asked to try again, say it still doesn't work."),
+      tk.verifyCode ? (tk.tpl.id === "vishing"
+        ? "The help desk texted a verification code to the real owner's phone. You do NOT have it. Make excuses; if pushed, make up a 6-digit number."
+        : "The help desk texted you a verification code: " + tk.verifyCode.code + ". If asked for it, read it back exactly.") : "",
       tk.tempPw ? "If the technician gives you the temporary password " + tk.tempPw + ", say you signed in and it made you choose a new password." : "",
       "If the technician asks permission to connect remotely, agree" + (vish ? " (but say you're not at a computer)" : "") + ".",
     ].filter(Boolean).join("\n");
@@ -191,7 +215,35 @@
         }
       }
       if (!reply) reply = scripted(tk, text, intents);
+      const digits = (reply.match(/\b\d{6}\b/) || [])[0];
+      if (digits && tk.verifyCode) ch.learned.code = digits;
       ch.msgs.push({ from: "them", text: reply });
+      return reply;
+    },
+
+    /** Text a one-time code to the mobile number on file. The caller then reads it back in chat. */
+    async sendCode(tk, user) {
+      HTC.caller.start(tk);
+      const code = String(HTC.randInt(100000, 999999));
+      tk.verifyCode = { code, user: user.username, mobile: user.mobile };
+      tk.chat.learned.code = null;
+      tk.chat.msgs.push({ from: "sys", text: "Verification code texted to the mobile number on file for " + user.name + " (•••-•••-" + user.mobile + ")." });
+      return HTC.caller.send(tk, "I just texted a 6-digit verification code to the phone we have on file for you. Can you read it back to me?");
+    },
+
+    /** Deliver the temporary password through the secure chat, without pasting it. */
+    async sendPassword(tk) {
+      HTC.caller.start(tk);
+      tk.chat.msgs.push({ from: "sys", text: "Temporary password delivered securely to " + tk.text.requester.name + ". It's hidden from the chat log." });
+      tk.chat.pwSent = true;
+      let reply;
+      if (tk.tpl.id === "vishing") reply = "Finally. Thanks.";
+      else {
+        const urec = tk.world.users.find((x) => x.username === tk.tempPwUser);
+        reply = urec && urec.mustChange ? "Got it, signing in... it's asking me to choose a new password. Done, I'm in! Thank you." : "Got it, signing in now... I'm in.";
+        tk.chat.confirmed = true;
+      }
+      tk.chat.msgs.push({ from: "them", text: reply });
       return reply;
     },
 

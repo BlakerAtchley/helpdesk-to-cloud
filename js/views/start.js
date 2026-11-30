@@ -62,18 +62,18 @@
 <thead><tr><th>Menu</th><th>Page</th><th>Use it to</th></tr></thead><tbody>
 <tr><td>Get started</td><td><a href="#start">Start here</a></td><td>This page: training, tour, how it all works</td></tr>
 <tr><td></td><td><a href="#career">Career map</a></td><td>See the six stages from help desk to cloud security, and the certifications for each</td></tr>
-<tr><td>Work</td><td><a href="#helpdesk">Help Desk queue</a></td><td>Work tickets; take the knowledge check</td></tr>
+<tr><td>Work</td><td><a href="#helpdesk">Help Desk</a></td><td>Your workstation: ticket queue, chat, and every tool you need to fix things</td></tr>
 <tr><td></td><td><a href="#records">Ticket records</a></td><td>Review past tickets next to the procedure they should follow</td></tr>
-<tr><td>Learn</td><td><a href="#linux">Linux</a> · <a href="#python">Python</a> · <a href="#ccna">Cisco CCNA</a></td><td>Courses from zero: Learn, then Practice, then a Project every few lessons</td></tr>
+<tr><td>Learn</td><td><a href="#linux">Linux</a> · <a href="#python">Python</a> · <a href="#ccna">Cisco CCNA</a></td><td>Courses from zero on a journey map: lessons, a recap quiz and a project per unit</td></tr>
 <tr><td>Reference</td><td><a href="#procedures">Policies and procedures</a></td><td>The organization's rules, a procedure for every ticket type, how scoring works</td></tr>
 <tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, AI, backup, reset</td></tr>
 </tbody></table></div>
 
 <h2>How the courses work</h2>
 <div class="grid3">
-  <div class="panel"><h3 style="margin-top:0">1. Learn</h3><p class="small" style="margin:0">A short explanation in plain language, with examples of exactly what you'll type and see.</p></div>
-  <div class="panel"><h3 style="margin-top:0">2. Practice</h3><p class="small" style="margin:0">Right after, do it yourself in a realistic terminal or code editor. Each step ticks off when you get it right. Hints if you're stuck.</p></div>
-  <div class="panel"><h3 style="margin-top:0">3. Project</h3><p class="small" style="margin:0">Every few lessons, a work scenario (a new server, a security alert, a branch router) that uses everything so far.</p></div>
+  <div class="panel"><h3 style="margin-top:0">1. Lesson</h3><p class="small" style="margin:0">A short explanation in plain language, with examples of exactly what you'll type and see.</p></div>
+  <div class="panel"><h3 style="margin-top:0">2. Challenge</h3><p class="small" style="margin:0">Right after, do it yourself in a realistic terminal, network lab or code editor. Each step ticks off when you get it right. Want help? Turn on step-by-step hints.</p></div>
+  <div class="panel"><h3 style="margin-top:0">3. Recap and project</h3><p class="small" style="margin:0">Each unit ends with a short recap quiz and a work scenario (a security alert, a branch office, a network to subnet) that uses everything so far. Earn XP and keep a daily streak.</p></div>
 </div>
 
 <h2>How it's built</h2>

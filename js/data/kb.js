@@ -5,11 +5,32 @@
 
   HTC.data.kb = [
     {
+      id: "kb-mailbox",
+      title: "Mailbox full: use the online archive",
+      area: "Email",
+      body: `<p>Mailboxes have a licensed size limit (50 GB here). When one fills up, the user can't send or receive.</p>
+<ol><li>Open the user in <strong>Mail Admin</strong> and check the size.</li><li>Don't raise the quota past the license, and don't delete the user's mail.</li><li>Turn on the <strong>online archive</strong>. Mail older than a year moves into an Archive folder the user still sees in Outlook.</li></ol>`,
+    },
+    {
+      id: "kb-quarantine",
+      title: "Releasing email from quarantine",
+      area: "Security",
+      body: `<p>The mail filter holds suspicious messages in <strong>quarantine</strong>. Real mail sometimes gets caught, often marked "Bulk".</p>
+<ol><li>In <strong>Mail Security</strong>, find the message by the exact sender and subject the user expects.</li><li>Compare the sender's domain letter by letter. Attackers use look-alikes such as a capital I for a lowercase l, or a zero for an o.</li><li>Release only the real message. Never release anything marked Phishing.</li></ol>`,
+    },
+    {
+      id: "kb-servers",
+      title: "Server Room: what Tier 1 may touch",
+      area: "Servers",
+      body: `<p>Tier 1 may <strong>restart the Print Spooler</strong> on print01 when print jobs are stuck for many users. Everything else on a server, and any server that is offline or not responding, goes to the <strong>Server Team</strong>.</p>`,
+    },
+    {
       id: "kb-identity",
       title: "Verify identity before any account change",
       area: "Access",
       body: `<p>Never reset a password, unlock an account or reset MFA until the caller proves who they are. Attackers call help desks pretending to be employees; this is called <strong>vishing</strong> or social engineering.</p>
-<ol><li>In <strong>Chat</strong>, ask the caller for their employee ID and their manager's name. Never read the details to them; they have to tell you.</li><li>Open the user in <strong>Directory</strong> and compare their answers with the record.</li><li>Both match: choose <strong>Identity verified</strong>. Anything doesn't match: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
+<ol><li>In <strong>Chat</strong>, ask the caller for their employee ID and their manager's name. Never read the details to them; they have to tell you.</li><li>Open the user in <strong>Directory</strong>, click <strong>Verify identity</strong>, and <strong>Send code</strong>: a 6-digit code goes by text to the mobile number on file. Ask the caller to read it back in Chat.</li>
+<li>Compare all three answers (ID, manager, code) with the record.</li><li>All three match: choose <strong>Identity verified</strong>. Anything doesn't match, or no code: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
 <p class="muted small">A+ 220-1202 Security: social engineering. Security+: identity proofing.</p>`,
     },
     {

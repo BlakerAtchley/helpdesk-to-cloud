@@ -165,6 +165,6 @@
   HTC.data.trackInfo = {
     linux: { title: "Linux", blurb: "From never having opened a terminal to investigating a real-looking security alert on a server.", cert: "CompTIA A+ (Linux commands), LPI Linux Essentials, Linux+, Security+ log review" },
     python: { title: "Python", blurb: "From your first line of code to small scripts that automate IT chores. Runs real Python in your browser.", cert: "PCEP (Certified Entry-Level Python Programmer), AZ-104 and cloud automation" },
-    ccna: { title: "Cisco CCNA", blurb: "From what a router is to setting one up, securing it and reaching it over SSH, on a Cisco console.", cert: "Cisco CCNA 200-301" },
+    ccna: { title: "Cisco CCNA", blurb: "From what a router is to subnetting, VLANs, trunks and routing between networks, in clickable network labs.", cert: "Cisco CCNA 200-301 (v2.0 domains 1 to 4)" },
   };
 })(window.HTC);

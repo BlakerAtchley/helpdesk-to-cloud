@@ -17,25 +17,46 @@
       <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="5" y="4" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="13" width="22" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="22" width="22" height="7" rx="1.5" fill="currentColor"/><circle cx="9" cy="7.5" r="1.3" fill="currentColor"/><circle cx="9" cy="16.5" r="1.3" fill="currentColor"/></svg>
       <span>HelpDesk to Cloud</span>
     </a>
+    <button class="btn small menu-toggle" type="button" aria-expanded="false" aria-controls="menubar">Menu</button>
+    <nav class="menubar" id="menubar" aria-label="Main">
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m0">Get started <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m0" hidden>
+          <a href="#start" data-view="start">Start here</a>
+          <a href="#career" data-view="career">Career map</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m1">Work <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m1" hidden>
+          <a href="#helpdesk" data-view="helpdesk">Help Desk</a>
+          <a href="#records" data-view="records">Ticket records</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m2">Learn <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m2" hidden>
+          <a href="#linux" data-view="linux">Linux</a>
+          <a href="#python" data-view="python">Python</a>
+          <a href="#ccna" data-view="ccna">Cisco CCNA</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m3">Reference <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m3" hidden>
+          <a href="#procedures" data-view="procedures">Policies and procedures</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m4">You <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m4" hidden>
+          <a href="#profile" data-view="profile">Profile</a>
+          <a href="#options" data-view="options">Settings</a>
+        </div>
+      </div>
+    </nav>
     <div class="who" id="who"></div>
   </header>
-  <nav class="rail" aria-label="Main">
-    <p class="rail-group">Get started</p>
-    <a href="#start" data-view="start">Start here</a>
-    <a href="#career" data-view="career">Career map</a>
-    <p class="rail-group">Work</p>
-    <a href="#helpdesk" data-view="helpdesk">Help Desk queue</a>
-    <a href="#records" data-view="records">Ticket records</a>
-    <p class="rail-group">Learn</p>
-    <a href="#linux" data-view="linux">Linux</a>
-    <a href="#python" data-view="python">Python</a>
-    <a href="#ccna" data-view="ccna">Cisco CCNA</a>
-    <p class="rail-group">Reference</p>
-    <a href="#procedures" data-view="procedures">Policies and procedures</a>
-    <p class="rail-group">You</p>
-    <a href="#profile" data-view="profile">Profile</a>
-    <a href="#options" data-view="options">Settings</a>
-  </nav>
   <main id="main" tabindex="-1"></main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -48,12 +69,17 @@
 <script src="js/data/policies.js"></script>
 <script src="js/data/tickets.js"></script>
 <script src="js/data/quiz.js"></script>
+<script src="js/data/subnet.js"></script>
 <script src="js/data/course-linux.js"></script>
+<script src="js/data/course-linux-2.js"></script>
 <script src="js/data/course-python.js"></script>
+<script src="js/data/course-python-2.js"></script>
 <script src="js/data/course-ccna.js"></script>
 <script src="js/sim/terminal.js"></script>
 <script src="js/sim/linux.js"></script>
 <script src="js/sim/ios.js"></script>
+<script src="js/sim/switch.js"></script>
+<script src="js/sim/netlab.js"></script>
 <script src="js/sim/windows.js"></script>
 <script src="js/sim/python.js"></script>
 <script src="js/sim/caller.js"></script>

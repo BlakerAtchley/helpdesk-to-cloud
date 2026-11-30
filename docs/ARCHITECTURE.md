@@ -31,24 +31,29 @@ js/
     career.js         the six stages and their certifications; course descriptions
     kb.js             how-to articles
     policies.js       IT policies (POL-xx) and one procedure per ticket type (SOP-xxx-xx)
-    tickets.js        20 ticket templates, the fake company generator, and grading
+    tickets.js        24 ticket templates, the fake company generator, and grading
     quiz.js           Help Desk knowledge check
-    course-linux.js   Linux course
-    course-python.js  Python course
+    subnet.js         IPv4 math, subnetting question generator, worked solutions
+    course-linux.js   Linux course, units 1-2
+    course-linux-2.js Linux course, units 3-8
+    course-python.js  Python course, units 1-2
+    course-python-2.js Python course, units 3-8
     course-ccna.js    Cisco CCNA course
   sim/
     terminal.js       the shared terminal window used by every simulator
-    linux.js          Bash with an in-memory filesystem, pipes and permissions
-    ios.js            Cisco IOS router: modes, interfaces, passwords, SSH
+    linux.js          An Ubuntu server: files with owners, users and sudo, services, apt, network, ufw, scripts, tar, cron
+    ios.js            Cisco IOS router: modes, interfaces, subinterfaces, static routes, SSH
+    switch.js         Cisco Catalyst switch: VLANs, access ports, trunks, MAC table
+    netlab.js         CCNA network labs: diagram, consoles, PCs, Layer 2/3 forwarding
     windows.js        Windows command prompt for help desk Remote Desktop
     python.js         real Python through Pyodide (loaded on first use)
     caller.js         the person on the other end of a ticket chat
   views/
     start.js          Start here, tour, "How it's built"
     career.js         career map
-    helpdesk.js       queue, ticket workstation, result, knowledge check
+    helpdesk.js       the workstation: tool bar, tools, ticket panel, result, knowledge check
     records.js        ticket records
-    learn.js          the shared course screen for Linux, Python and CCNA
+    learn.js          courses: journey map, lesson screen, drills, recaps, XP and streak
     procedures.js     policies and procedures
     profile.js, options.js
   app.js              router: #start, #helpdesk, #linux ... picks a view
@@ -56,12 +61,12 @@ js/
 
 ## How a ticket works
 
-1. `HTC.newTicket()` picks a template from `tickets.js` (favoring types you've done least).
-2. `makeWorld()` invents a small company: 3 departments, 9 people, 9 workstations.
+1. When a shift starts, `HTC.makeWorld()` invents a company: 4 departments, 16 people and their PCs, 4 servers, asset records, loaner laptops, mailboxes and an email quarantine. The whole shift shares it.
+2. `HTC.newTicket(id, world)` picks a template (favoring types you've done least) and a person who isn't already in another open ticket.
 3. The template's `setup(world)` breaks something (locks an account, gives a PC a 169.254 address...) and writes the ticket text.
 4. The caller's verification details are removed from the text and stored in `tk.claim`. The learner must ask for them in Chat.
-5. Every tool action (verify, unlock, connect, run a command) changes the world and is written to `world.log`.
-6. On submit, `HTC.gradeTicket()` scores four parts: classification (20), fix or escalation (50, from the template's `check()`), security (15) and documentation (15).
+5. Every tool action (verify, unlock, connect, run a command, restart a service, release an email) changes the world and is written to `world.log`, tagged with the ticket it was done for.
+6. On submit, `HTC.gradeTicket()` looks at `HTC.ticketView(tk)` (the shared world, with only this ticket's actions in the log) and scores four parts: classification (20), fix or escalation (50, from the template's `check()`), security (15) and documentation (15).
 7. A record of the whole ticket goes into `HTC.state.helpdesk.history`, shown on the Ticket records page next to the matching SOP from `policies.js`.
 
 ### The caller chat
@@ -91,9 +96,13 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 }
 ```
 
-- `kind: "project"` items use `brief` instead of `learn`.
+- `kind: "project"` items use `brief` instead of `learn`. `kind: "recap"` items have `questions`. `kind: "drill"` items have a `drill` (see below).
+- Step-by-step hints and solutions only show when the learner turns on hints (`HTC.settings.stepHints`).
 - After every command, `learn.js` runs the current step's `check(sim, last)`. `last` is `{ cmd, out }` for the command just entered. When it returns true, the step ticks off.
-- Python items use `task`, `starter`, `tests`, `hints` and `answer` instead of `steps`. `tests` is Python code run after the learner's code; it can read `__out__` (what was printed) and `__src__` (their code).
+- The challenge shows finished steps and the current one only. A step can add `why` (a short note shown under the current step) and `file: { path, content, root }` for steps done in the nano editor; with hints on, a button fills the editor for you.
+- Linux checks can read the server's state: `sim.users`, `sim.groupIds`, `sim.services`, `sim.procs`, `sim.pkgs`, `sim.fw`, `sim.crontab`, `sim.vars`, plus files through `HTC.sim.linux.stat()`. `setup` helpers in `course-linux-2.js` add you to sudo, install packages or start a rogue process.
+- Python items use `starter` and either one task (`task`, `tests`, `hints`, `answer`) or `parts`: a list of those, done one at a time in the same `main.py`. Each part's `answer` is the whole program so far. `tests` is Python code run after the learner's code; it can read `__out__` (what was printed) and `__src__` (their code). Each top-level `assert` is one numbered test.
+- `files: { "auth.log": "..." }` are written to Python's working folder before every run (which starts empty), and appear as read-only tabs.
 
 ### Adding a lesson
 
@@ -106,6 +115,19 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 1. Add a template to `T` in `js/data/tickets.js` with `setup`, `check`, `hints`, `solution`, `kb` and `obj`.
 2. Add its caller facts to `FACTS` in `js/sim/caller.js`.
 3. Add its procedure to `HTC.data.sops` in `js/data/policies.js`.
+
+## How a CCNA lab works
+
+A lesson's `lab` lists devices (with x/y positions for the diagram) and links (`[deviceA, portA, deviceB, portB]`). `HTC.netlab.create(lab)` builds a router, switch or PC state for each device, and `mount()` draws the diagram and one console per device.
+
+- **Layer 2** (`l2`): a frame leaves a port, enters a switch, and is assigned the access port's VLAN (or keeps its 802.1Q tag on a trunk). It can leave through any port in that VLAN or any trunk that allows it.
+- **Layer 3** (`l3`): a PC sends to its own subnet directly; otherwise to its gateway (a router interface or subinterface reachable at Layer 2). The router delivers to a connected subnet or forwards to the next hop of its longest-matching static route. A ping only succeeds if the reply can make the same trip back.
+
+Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for the most recent command on any device, and PCs remember `lastPing`.
+
+## Subnetting drills
+
+Items with `kind: "drill"` name question types (`prefix2mask`, `network`, `range`, `fit`, `nth`...) and how many correct answers are needed. `js/data/subnet.js` generates each question with its answer and a worked, step-by-step solution.
 
 ## The terminal
 
@@ -120,8 +142,8 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 Draft releases are checked with a Playwright script that:
 
 - plays every ticket type perfectly (each must score 100) and badly (each must score well below 70);
-- works the training ticket, a password reset and an APIPA ticket through the real UI;
-- completes every lesson and project in all three courses;
+- works the training ticket and seven more tickets through the real workstation UI, two of them at once;
+- completes every lesson, drill, recap and project in all three courses;
 - checks for console errors and horizontal scrolling at phone width.
 
 Moving that script into the repository and running it in GitHub Actions is on the roadmap.

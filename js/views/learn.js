@@ -1,255 +1,459 @@
-// Course screens for Linux, Python and Cisco CCNA (routes #linux, #python, #ccna).
-// Every lesson has two parts, one right after the other:
-//   1. Learn: a short explanation with examples.
-//   2. Practice: do it yourself in a realistic terminal (or code editor); each step is checked live.
-// After a few lessons, a Project gives a work scenario that uses everything so far.
+// Courses (routes #linux, #python, #ccna), laid out like a code-practice app:
+//  - Journey: each unit is a winding path of hexagon lessons (done, current, locked),
+//    with XP and a day streak at the top.
+//  - Lesson: instructions on the left (Lesson tab, then Challenge tab), the practice
+//    environment on the right: a terminal (Linux), a network lab (CCNA) or an editor
+//    with Run, Check and numbered tests (Python).
+//  - Recap: a short quiz at the end of each unit. Project: a work scenario that uses the unit.
 (function (HTC) {
   "use strict";
   const { esc, $, $$ } = HTC;
   const SESS = (HTC.learnSession = HTC.learnSession || {});
+  const XP = { lesson: 10, project: 25, recap: 5 };
 
-  const allItems = (c) => c.units.flatMap((u) => u.items.map((it) => Object.assign({ unit: u.title }, it)));
+  const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
   const isDone = (track, id) => !!(HTC.state.tracks[track] || {})[id];
   const stripTags = (h) => String(h).replace(/<[^>]+>/g, "");
-
-  function sessionFor(track) {
-    const c = HTC.data.courses[track];
-    if (!SESS[track]) {
-      const items = allItems(c);
-      const first = items.find((i) => !isDone(track, i.id)) || items[0];
-      SESS[track] = { id: first.id, phase: "learn" };
-    }
-    return SESS[track];
-  }
+  const frontier = (track, items) => { const i = items.findIndex((x) => !isDone(track, x.id)); return i < 0 ? items.length : i; };
 
   function open(track, id, phase) {
-    SESS[track] = { id, phase: phase || "learn" };
+    SESS[track] = { view: "lesson", id, tab: phase === "practice" ? "challenge" : "learn" };
+  }
+  function markDone(track, item) {
+    HTC.state.tracks[track] = HTC.state.tracks[track] || {};
+    if (HTC.state.tracks[track][item.id]) return 0;
+    HTC.state.tracks[track][item.id] = { date: new Date().toISOString() };
+    const xp = item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson;
+    HTC.award(xp);
+    return xp;
   }
 
-  function markDone(track, id) {
-    HTC.state.tracks[track] = HTC.state.tracks[track] || {};
-    if (!HTC.state.tracks[track][id]) {
-      HTC.state.tracks[track][id] = { date: new Date().toISOString() };
-      HTC.save();
-    }
+  // Step-by-step hints are off unless the learner turns them on (remembered in Settings).
+  const hintsOn = () => !!HTC.settings.stepHints;
+  const hintToggle = () => `<div class="hint-toggle"><span class="small">Step-by-step hints: <strong>${hintsOn() ? "On" : "Off"}</strong></span><button class="btn small ghost" data-act="hinttoggle">${hintsOn() ? "Turn off" : "Turn on"}</button></div>`;
+  function wireHintToggle(root, repaint) {
+    const b = root.querySelector("[data-act=hinttoggle]");
+    if (b) b.addEventListener("click", () => { HTC.settings.stepHints = !hintsOn(); HTC.saveSettings(); repaint(); });
   }
+
+  const flame = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-7 1-10z" fill="currentColor"/></svg>';
+  const bolt = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>';
+  const statBar = () => `<div class="stats"><span class="stat streak" title="Day streak">${flame}<b>${HTC.state.streak.days}</b> day${HTC.state.streak.days === 1 ? "" : "s"}</span><span class="stat xp" title="Experience points">${bolt}<b>${HTC.state.xp}</b> XP</span></div>`;
 
   function render(main, track) {
+    const S = SESS[track] || (SESS[track] = { view: "map" });
     const c = HTC.data.courses[track];
-    const info = HTC.data.trackInfo[track];
     const items = allItems(c);
-    const S = sessionFor(track);
-    const item = items.find((i) => i.id === S.id) || items[0];
-    const idx = items.indexOf(item);
-    const doneN = items.filter((i) => isDone(track, i.id)).length;
-    const isProj = item.kind === "project";
-
-    main.innerHTML = `
-<div class="pagehead"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(info.blurb)}</p><p class="small muted" style="margin:0">Supports: ${esc(info.cert)}</p></div>
-<div style="min-width:220px"><p class="small muted" style="margin:0 0 6px" id="doneN">${doneN} of ${items.length} done</p><div class="meter good"><i id="doneBar" style="width:${Math.round((doneN / items.length) * 100)}%"></i></div></div></div>
-<div class="course ${S.phase === "practice" ? "wide" : ""}">
-  <nav class="outline" aria-label="${esc(c.title)} lessons" ${S.phase === "practice" && !S.showOutline ? "hidden" : ""}>
-    ${c.units.map((u) => `<p class="unit-name">${esc(u.title)}</p>${u.items.map((it) => {
-      const d = isDone(track, it.id);
-      return `<button data-item="${it.id}" aria-current="${it.id === item.id}"><span class="st ${d ? "done" : ""}">${d ? "✓" : ""}</span><span>${esc(it.title.replace(/^Project: /, ""))}</span>${it.kind === "project" ? `<span class="proj">Project</span>` : `<span class="small muted">${it.minutes}m</span>`}</button>`;
-    }).join("")}`).join("")}
-  </nav>
-  <section id="lessonArea">
-    ${S.phase === "practice" ? `<button class="btn small ghost" data-act="outline" style="margin-bottom:10px">${S.showOutline ? "Hide" : "Show"} all lessons</button>` : ""}
-    <p class="crumb">${esc(item.unit)} · ${isProj ? "Project" : "Lesson " + (items.filter((x) => x.kind !== "project").indexOf(item) + 1)} · ${esc(item.obj)}</p>
-    <h2 style="margin:0 0 12px;font-size:28px">${esc(item.title)}</h2>
-    <div class="phase">${isProj
-      ? `<span class="${S.phase === "learn" ? "on" : "done"}">1 · Brief</span><span class="${S.phase === "practice" ? "on" : ""}">2 · Build it</span>`
-      : `<span class="${S.phase === "learn" ? "on" : "done"}">1 · Learn</span><span class="${S.phase === "practice" ? "on" : ""}">2 · Practice</span>`}</div>
-    <div id="phaseBody"></div>
-  </section>
-</div>`;
-
-    $$("[data-item]", main).forEach((b) => b.addEventListener("click", () => {
-      open(track, b.dataset.item);
-      render(main, track);
-      $("#lessonArea", main).scrollIntoView({ block: "start" });
-    }));
-
-    const ob = $("[data-act=outline]", main);
-    if (ob) ob.addEventListener("click", () => { S.showOutline = !S.showOutline; $(".outline", main).hidden = !S.showOutline; $(".course", main).classList.toggle("wide", !S.showOutline); ob.textContent = (S.showOutline ? "Hide" : "Show") + " all lessons"; });
-    if (S.phase === "practice" && S.showOutline) $(".course", main).classList.remove("wide");
-    const body = $("#phaseBody", main);
-    const next = items[idx + 1];
-    if (S.phase === "learn") {
-      body.innerHTML = `<article class="card-learn">${isProj ? `<div class="brief">${item.brief}</div>` : item.learn}</article>
-<div class="row"><button class="btn primary" data-act="practice">${isProj ? "Start the project" : "Start practice"}</button>${isDone(track, item.id) ? `<span class="pill good">Done</span>` : ""}</div>`;
-      $("[data-act=practice]", body).addEventListener("click", () => { S.phase = "practice"; render(main, track); $(".phase", main).scrollIntoView({ block: "start" }); });
-      return;
+    if (S.view === "lesson") {
+      const item = items.find((i) => i.id === S.id);
+      if (item) return renderLesson(main, track, c, items, item, S);
     }
-    const onComplete = () => {
-      markDone(track, item.id);
-      const n = items.filter((i) => isDone(track, i.id)).length;
-      $("#doneN", main).textContent = n + " of " + items.length + " done";
-      $("#doneBar", main).style.width = Math.round((n / items.length) * 100) + "%";
-      $$("[data-item]", main).forEach((b) => { if (b.dataset.item === item.id) b.querySelector(".st").outerHTML = `<span class="st done">✓</span>`; });
-    };
-    const goNext = () => { if (next) { open(track, next.id); render(main, track); main.focus(); $("#lessonArea", main).scrollIntoView({ block: "start" }); } };
-    if (c.sim === "python") renderPython(body, track, item, S, onComplete, next, goNext, () => { S.phase = "learn"; render(main, track); });
-    else renderTerminal(body, track, item, S, onComplete, next, goNext, () => { S.phase = "learn"; render(main, track); });
+    renderMap(main, track, c, items, S);
   }
 
-  // ---------- Linux and Cisco practice ----------
-  function renderTerminal(body, track, item, S, onComplete, next, goNext, back) {
-    const api = HTC.sim[HTC.data.courses[track].sim];
-    if (!S.sim) {
-      S.sim = api.create();
-      if (item.setup) item.setup(S.sim);
-      S.step = 0; S.hints = {}; S.answers = {};
-    }
-    const steps = item.steps;
-    body.innerHTML = `
-<div class="practice">
-  <div>
-    ${item.kind === "project" ? `<details class="brief" style="margin-bottom:12px"><summary>Project brief</summary>${item.brief}</details>` : ""}
-    <ol class="task-list" id="tasks"></ol>
-    <div id="doneBox"></div>
-    <div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="learn">${item.kind === "project" ? "Re-read the brief" : "Back to Learn"}</button><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
-    <div id="ai"></div>
-  </div>
-  <div><div id="term"></div><p class="small muted" style="margin-top:8px">${track === "linux" ? "Click the terminal and type. <kbd>Tab</kbd> completes names, <kbd>↑</kbd> repeats a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears. <code>help</code> lists commands." : "Click the console and type. <code>?</code> lists commands for the mode you're in, <kbd>Tab</kbd> completes words, short forms like <code>conf t</code> work."}</p></div>
-</div>`;
+  // ---------- journey map ----------
+  function renderMap(main, track, c, items, S) {
+    const info = HTC.data.trackInfo[track];
+    const front = frontier(track, items);
+    const doneN = items.filter((i) => isDone(track, i.id)).length;
+    const glyph = (it, i) => it.kind === "project" ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+      : it.kind === "recap" ? "?" : String(items.filter((x, j) => j <= i && (x.kind === "lesson" || x.kind === "drill")).length);
+    main.innerHTML = `
+<div class="pagehead"><div><h1>${esc(c.title)}</h1><p class="lead">${esc(info.blurb)}</p><p class="small muted" style="margin:0">Supports: ${esc(info.cert)}</p></div>
+<div>${statBar()}<p class="small muted" style="margin:8px 0 4px">${doneN} of ${items.length} done</p><div class="meter good" style="min-width:220px"><i style="width:${Math.round((doneN / items.length) * 100)}%"></i></div></div></div>
+${c.examMap ? examMapHtml(c, track) : ""}
+<div class="journey">${c.units.map((u, ui) => {
+      const its = items.filter((x) => x.unitIndex === ui);
+      const uDone = its.filter((x) => isDone(track, x.id)).length;
+      const next = its.find((x) => !isDone(track, x.id));
+      const nextIdx = next ? items.indexOf(next) : -1;
+      const unlocked = nextIdx === -1 || nextIdx <= front;
+      const H = 124;
+      const pts = its.map((x, k) => [210 + Math.sin(k * 1.2) * 115, 50 + k * H]);
+      const d = pts.map(([x, y], k) => (k ? "S " + (pts[k - 1][0] + x) / 2 + " " + (y - H / 2) + " " + x + " " + y : "M " + x + " " + y)).join(" ");
+      return `<section class="unit-card">
+  <div class="unit-top"><div><p class="small muted" style="margin:0">${uDone} of ${its.length} done</p><h2 style="margin:2px 0 0">${esc(u.title)}</h2></div>
+  ${next ? `<button class="btn ${unlocked ? "primary" : ""}" data-open="${next.id}" ${unlocked ? "" : "disabled"}>${uDone ? "Continue" : unlocked ? "Start" : "Locked"}</button>` : `<span class="pill good">Complete</span>`}</div>
+  <div class="path" style="height:${50 + (its.length - 1) * H + 70}px">
+    <svg class="path-line" viewBox="0 0 420 ${50 + (its.length - 1) * H + 70}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/></svg>
+    ${its.map((x, k) => {
+      const gi = items.indexOf(x);
+      const st = isDone(track, x.id) ? "done" : gi === front ? "current" : gi < front ? "done" : "locked";
+      return `<button class="hex-node ${st} k-${x.kind}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
+        <span class="hex">${st === "done" ? "✓" : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^Project: /, ""))}</span></button>`;
+    }).join("")}
+  </div></section>`;
+    }).join("")}</div>
+<p class="small muted">Finish a lesson to unlock the next one. Lessons earn ${XP.lesson} XP, recaps ${XP.recap} XP per question, projects ${XP.project} XP. Finish something every day to grow your streak.</p>`;
+    $$("[data-open]", main).forEach((b) => b.addEventListener("click", () => { open(track, b.dataset.open); render(main, track); main.focus(); window.scrollTo(0, 0); }));
+  }
 
-    const paintTasks = () => {
-      $("#tasks", body).innerHTML = steps.map((st, i) => {
-        const cls = i < S.step ? "done" : i === S.step ? "current" : "";
-        let extra = "";
-        if (i === S.step) {
-          const single = !/\s{3}|\(press/.test(st.answer);
-          extra = `<div class="row" style="margin-top:8px">${S.hints[i] ? "" : `<button class="btn small" data-hint="${i}">Hint</button>`}${S.answers[i] ? "" : `<button class="btn small" data-ans="${i}">Show answer</button>`}</div>
-${S.hints[i] ? `<p class="small" style="margin:8px 0 0">${esc(st.hint)}</p>` : ""}
-${S.answers[i] ? `<div class="example" style="margin-bottom:0">${esc(st.answer)}</div>${single ? `<button class="btn small" data-type="${i}" style="margin-top:6px">Type it for me</button>` : ""}` : ""}`;
-        }
-        return `<li class="${cls}">${st.text}${extra}</li>`;
-      }).join("");
-      $$("[data-hint]", body).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; paintTasks(); }));
-      $$("[data-ans]", body).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; paintTasks(); }));
-      $$("[data-type]", body).forEach((b) => b.addEventListener("click", () => term.type(steps[b.dataset.type].answer)));
-      const finished = S.step >= steps.length;
-      $("#doneBox", body).innerHTML = finished
-        ? `<div class="result pass" style="margin-top:12px"><h3 style="margin-top:0">${item.kind === "project" ? "Project complete" : "Lesson complete"}</h3><p>${item.kind === "project" ? "That's a real task, done the way you'd do it on the job." : "Keep experimenting in the terminal, or move on."}</p>${next ? `<button class="btn primary" data-act="next">Next: ${esc(next.title)}</button>` : `<p class="ok-t" style="margin:0">You've finished this course.</p>`}</div>`
-        : "";
-      const nb = $("[data-act=next]", body);
-      if (nb) nb.addEventListener("click", goNext);
+  /** Which exam domains the units cover (CCNA). */
+  function examMapHtml(c, track) {
+    const m = c.examMap;
+    return `<details class="exam-map" ${SESS[track].examOpen ? "open" : ""}><summary><strong>${esc(m.title)}</strong> <span class="small muted">${esc(m.note)}</span></summary>
+<div class="scroll"><table><thead><tr><th>Domain</th><th class="num">Weight</th><th>Covered here</th><th>Coming later</th></tr></thead><tbody>
+${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%</td><td>${d.units.length ? d.units.map((u) => `<span class="pill">${esc(u)}</span>`).join(" ") : `<span class="muted small">Not yet</span>`}</td><td class="small muted">${esc(d.next)}</td></tr>`).join("")}
+</tbody></table></div><p class="small muted">${m.source}</p></details>`;
+  }
+
+  // ---------- lesson screen ----------
+  function renderLesson(main, track, c, items, item, S) {
+    const idx = items.indexOf(item);
+    const next = items[idx + 1];
+    const isProj = item.kind === "project";
+    const steps = item.steps || [];
+    const reward = item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson;
+    main.innerHTML = `
+<div class="lessonbar">
+  <button class="btn small ghost" data-act="map">← Journey</button>
+  <div class="lb-title"><span class="small muted">${esc(item.unit)}</span><strong>${esc(item.title)}</strong></div>
+  <div class="segbar" aria-label="Progress">${(steps.length ? steps : item.kind === "drill" ? Array(item.drill.need).fill(0) : item.kind === "recap" ? item.questions : item.parts ? item.parts : [0]).map((_, i) => `<i data-seg="${i}"></i>`).join("")}</div>
+  <span class="pill accent">+${reward} XP</span>
+  ${statBar()}
+</div>
+<div id="lessonBody"></div>`;
+    const body = $("#lessonBody", main);
+    const toMap = () => { SESS[track] = { view: "map" }; render(main, track); window.scrollTo(0, 0); };
+    $("[data-act=map]", main).addEventListener("click", toMap);
+    const goNext = () => { if (next) { open(track, next.id); render(main, track); window.scrollTo(0, 0); main.focus(); } else toMap(); };
+    const paintSeg = (n) => $$("[data-seg]", main).forEach((s, i) => s.classList.toggle("on", i < n));
+    const finish = (box) => {
+      const xp = markDone(track, item);
+      paintSeg(99);
+      box.innerHTML = `<div class="done-card"><div class="done-xp">${xp ? "+" + xp + " XP" : "Done"}</div><h3>${item.kind === "project" ? "Project complete" : item.kind === "recap" ? "Recap complete" : "Lesson complete"}</h3><p class="small muted">${HTC.state.streak.days}-day streak · ${HTC.state.xp} XP total</p>${next ? `<button class="btn primary" data-act="next">Next: ${esc(next.title)}</button>` : `<button class="btn primary" data-act="next">Back to the journey</button>`}</div>`;
+      $("[data-act=next]", box).addEventListener("click", goNext);
+      $$(".stat.xp b", main).forEach((b) => (b.textContent = HTC.state.xp));
+      $$(".stat.streak b", main).forEach((b) => (b.textContent = HTC.state.streak.days));
     };
 
+    if (item.kind === "recap") return renderRecap(body, item, finish, paintSeg);
+    if (item.kind === "drill") return renderDrill(body, item, S, finish, paintSeg);
+
+    const tabs = isProj ? [["learn", "Brief"], ["challenge", "Build it"]] : [["learn", "Lesson"], ["challenge", "Challenge"]];
+    body.innerHTML = `
+<div class="lesson2">
+  <section class="lpanel">
+    <div class="ltabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join("")}</div>
+    <div class="lpane" id="lpane"></div>
+  </section>
+  <section class="wpanel" id="work"></section>
+</div>`;
+    const ctx = { track, item, S, steps, body, finish, paintSeg, next, goNext };
+    const pane = $("#lpane", body);
+    const showTab = () => {
+      $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
+      if (S.tab === "learn") {
+        pane.innerHTML = `<article class="lesson-text">${isProj ? `<div class="brief">${item.brief}</div>` : item.learn}</article>
+<button class="btn primary" data-act="go" style="margin-top:12px">${isProj ? "Start building" : "Start the challenge"}</button>
+<p class="small muted">You can try things on the right while you read.</p>`;
+        $("[data-act=go]", pane).addEventListener("click", () => { S.tab = "challenge"; showTab(); if (ctx.focus) ctx.focus(); });
+      } else ctx.paintChallenge();
+    };
+    ctx.showTab = showTab;
+    $$("[data-tab]", body).forEach((t) => t.addEventListener("click", () => { S.tab = t.dataset.tab; showTab(); }));
+    if (c.sim === "python") setupPython(ctx, pane);
+    else setupShell(ctx, pane, c.sim);
+    showTab();
+  }
+
+  // ---------- recap quiz ----------
+  function renderRecap(body, item, finish, paintSeg) {
+    const qs = item.questions.map((q) => { const order = HTC.shuffle(q.a.map((_, i) => i)); return { q: q.q, a: order.map((i) => q.a[i]), c: order.indexOf(q.c), why: q.why }; });
+    const R = { i: 0, right: 0, picked: null };
+    const paint = () => {
+      paintSeg(R.i);
+      if (R.i >= qs.length) {
+        const pass = R.right >= Math.ceil(qs.length * 0.66);
+        body.innerHTML = `<div class="recap"><h2>${R.right} of ${qs.length} correct</h2><div id="doneBox"></div></div>`;
+        if (pass) finish($("#doneBox", body));
+        else {
+          $("#doneBox", body).innerHTML = `<p>Get ${Math.ceil(qs.length * 0.66)} right to pass. Review the unit's lessons and try again: the answers reshuffle.</p><button class="btn primary" data-act="again">Try again</button>`;
+          $("[data-act=again]", body).addEventListener("click", () => renderRecap(body, item, finish, paintSeg));
+        }
+        return;
+      }
+      const q = qs[R.i];
+      body.innerHTML = `<div class="recap"><p class="small muted">Question ${R.i + 1} of ${qs.length}</p><h2>${esc(q.q)}</h2>
+${q.a.map((a, i) => `<button class="quiz-opt ${R.picked == null ? "" : i === q.c ? "right" : i === R.picked ? "wrong" : ""}" data-i="${i}" ${R.picked == null ? "" : "disabled"}>${esc(a)}</button>`).join("")}
+${R.picked == null ? "" : `<div class="hint" style="margin:12px 0"><strong>${R.picked === q.c ? "Correct." : "Not quite."}</strong> ${esc(q.why)}</div><button class="btn primary" data-act="next">${R.i + 1 === qs.length ? "See my result" : "Next question"}</button>`}</div>`;
+      $$("[data-i]", body).forEach((b) => b.addEventListener("click", () => { R.picked = Number(b.dataset.i); if (R.picked === q.c) R.right++; paint(); }));
+      const n = $("[data-act=next]", body);
+      if (n) n.addEventListener("click", () => { R.i++; R.picked = null; paint(); });
+    };
+    paint();
+  }
+
+  // ---------- subnetting drill ----------
+  /** A live binary breakdown of any address/prefix: the learner's scratchpad. */
+  function helperHtml(ip, p) {
+    const sn = HTC.subnet;
+    const ok = /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) && ip.split(".").every((o) => +o <= 255) && p >= 0 && p <= 32;
+    if (!ok) return `<p class="small muted">Type an address and a prefix, like 192.168.10.77 and 26.</p>`;
+    const i = sn.info(ip, p);
+    const bits = ip.split(".").map((o) => sn.bin8(+o)).join("");
+    const shown = bits.split("").map((b, k) => `<span class="${k < p ? "nb" : "hb"}">${b}</span>${k % 8 === 7 && k < 31 ? "<span class=\"dot\">.</span>" : ""}`).join("");
+    return `<div class="bits mono">${shown}</div><p class="small" style="margin:6px 0"><span class="nb">network bits (${p})</span> · <span class="hb">host bits (${32 - p})</span></p>
+<dl class="kv small"><dt>Mask</dt><dd class="mono">${i.mask}</dd><dt>Network</dt><dd class="mono">${i.network}</dd><dt>Broadcast</dt><dd class="mono">${i.broadcast}</dd><dt>Usable</dt><dd class="mono">${i.first} – ${i.last} (${i.hosts} hosts)</dd></dl>`;
+  }
+  function mountHelper(el, S) {
+    S.helper = S.helper || { ip: "192.168.10.77", p: 26 };
+    el.innerHTML = `<div class="panel"><h3 style="margin-top:0">Binary helper</h3>
+<div class="row"><label class="field" style="flex:2">Address<input type="text" id="hip" value="${esc(S.helper.ip)}"></label><label class="field" style="flex:1">Prefix<input type="text" id="hp" value="${esc(S.helper.p)}"></label></div>
+<div id="hout" style="margin-top:10px"></div></div>`;
+    const paint = () => { S.helper = { ip: $("#hip", el).value.trim(), p: Number(String($("#hp", el).value).replace("/", "")) }; $("#hout", el).innerHTML = helperHtml(S.helper.ip, S.helper.p); };
+    $("#hip", el).addEventListener("input", paint); $("#hp", el).addEventListener("input", paint);
+    paint();
+  }
+
+  function renderDrill(body, item, S, finish, paintSeg) {
+    const D = item.drill;
+    S.drill = S.drill || { right: 0, q: HTC.subnetQuestion(D.types), shown: 0, result: null, done: false };
+    const R = S.drill;
+    body.innerHTML = `<div class="lesson2">
+  <section class="lpanel"><div class="ltabs" role="tablist"><button role="tab" data-tab="learn" aria-selected="${S.tab === "learn"}">Lesson</button><button role="tab" data-tab="challenge" aria-selected="${S.tab === "challenge"}">Challenge</button></div><div class="lpane" id="lpane"></div></section>
+  <section class="wpanel" id="work"></section></div>`;
+    const pane = $("#lpane", body), work = $("#work", body);
+    const paintWork = () => {
+      paintSeg(R.right);
+      if (S.tab === "learn") { mountHelper(work, S); return; }
+      const q = R.q;
+      work.innerHTML = `<div class="panel drill">
+<p class="small muted" style="margin:0">${R.right} of ${D.need} correct</p>
+<h3 style="margin:6px 0 12px">${esc(q.q)}</h3>
+<form id="dform" autocomplete="off" class="grid2">${q.fields.map((f, i) => `<label class="field">${esc(f.label)}<input type="text" class="mono" data-f="${i}" placeholder="${esc(f.placeholder || "")}" ${R.result ? "disabled" : ""} value="${esc(R.result ? R.result.values[i] : "")}"></label>`).join("")}</form>
+${R.result ? `<div class="callout ${R.result.ok ? "good" : "bad"}" style="margin-top:12px"><p style="margin:0">${R.result.ok ? "<strong>Correct.</strong>" : "<strong>Not quite.</strong> The answer is " + q.fields.map((f) => `<code>${esc(f.answer)}</code>`).join(" and ") + "."}</p></div>
+<ol class="small worked">${q.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+${R.done ? "" : `<button class="btn primary" data-act="nextq">Next question</button>`}`
+        : `<div class="row" style="margin-top:12px"><button class="btn primary" data-act="checkq">Check</button></div>
+${hintsOn() ? `${R.shown ? `<ol class="small worked">${q.steps.slice(0, R.shown).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${R.shown < q.steps.length ? `<button class="btn small" data-act="step">Show step ${R.shown + 1} of ${q.steps.length}</button>` : ""}` : ""}`}
+<div id="doneBox"></div></div>
+${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
+      const form = $("#dform", work);
+      const check = () => {
+        const values = $$("[data-f]", form).map((x) => x.value);
+        const ok = q.fields.every((f, i) => HTC.subnetAnswerOk(f, values[i]));
+        R.result = { ok, values };
+        if (ok) R.right++;
+        if (R.right >= D.need) R.done = true;
+        paintWork();
+        if (R.done) finish($("#doneBox", work));
+      };
+      const c = $("[data-act=checkq]", work); if (c) c.addEventListener("click", check);
+      form.addEventListener("submit", (e) => { e.preventDefault(); if (!R.result) check(); });
+      $$("[data-f]", form).forEach((x) => x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!R.result) check(); } }));
+      const n = $("[data-act=nextq]", work); if (n) n.addEventListener("click", () => { R.q = HTC.subnetQuestion(D.types); R.result = null; R.shown = 0; paintWork(); const f = $("[data-f]", work); if (f) f.focus(); });
+      const st = $("[data-act=step]", work); if (st) st.addEventListener("click", () => { R.shown++; paintWork(); });
+      if (R.done) finish($("#doneBox", work));
+      const h = $("#helper", work); if (h) mountHelper(h, S);
+      const f0 = $("[data-f]", work); if (f0 && !R.result) f0.focus({ preventScroll: true });
+    };
+    const paintPane = () => {
+      $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
+      if (S.tab === "learn") {
+        pane.innerHTML = `<article class="lesson-text">${item.learn}</article><button class="btn primary" data-act="go" style="margin-top:12px">Start the challenge</button><p class="small muted">Try addresses in the binary helper on the right while you read.</p>`;
+        $("[data-act=go]", pane).addEventListener("click", () => { S.tab = "challenge"; paintPane(); paintWork(); });
+      } else {
+        pane.innerHTML = `<div class="brief"><strong>Challenge</strong><p style="margin:6px 0 0">Get ${D.need} questions right. Each one is new, so you can keep practicing.</p></div>
+<p class="small muted">After each answer you'll see the worked solution.</p>${hintToggle()}<p class="small muted">With hints on, you can reveal the solution one step at a time and use the binary helper.</p>`;
+        wireHintToggle(pane, () => { paintPane(); paintWork(); });
+      }
+    };
+    $$("[data-tab]", body).forEach((t) => t.addEventListener("click", () => { S.tab = t.dataset.tab; paintPane(); paintWork(); }));
+    paintPane(); paintWork();
+  }
+
+  // ---------- Linux terminal or CCNA network lab ----------
+  function routerLab() {
+    return {
+      devices: [{ id: "R1", kind: "router", x: 380, y: 60 }, { id: "LAN", kind: "pc", x: 220, y: 210, console: false, label: "LAN PC" }, { id: "ISP", kind: "cloud", x: 560, y: 210, console: false, label: "Internet" }],
+      links: [["R1", "GigabitEthernet0/0", "LAN", "eth0"], ["R1", "GigabitEthernet0/1", "ISP", "wan"]],
+    };
+  }
+
+  function setupShell(ctx, pane, simName) {
+    const { item, S, steps, finish, paintSeg } = ctx;
+    const work = $("#work", ctx.body);
+    const isLab = simName === "ios";
+    if (!S.lab && !S.sim) {
+      if (isLab) {
+        S.lab = HTC.netlab.create(item.lab || routerLab());
+        const main = S.lab.devices.find((d) => d.kind === "router" || d.kind === "switch");
+        S.sim = main.state;
+        if (item.setup) item.setup(S.sim, S.lab);
+      } else {
+        S.sim = HTC.sim.linux.create();
+        if (item.setup) item.setup(S.sim);
+      }
+      S.step = 0; S.hints = {}; S.answers = {};
+    }
+    const last = () => (isLab ? S.lab.last : S.sim.last);
+    let api;
     const check = () => {
       const before = S.step;
       while (S.step < steps.length) {
         let ok = false;
-        try { ok = steps[S.step].check(S.sim, S.sim.last); } catch (e) { ok = false; }
+        try { ok = steps[S.step].check(S.sim, last(), S.lab); } catch (e) { ok = false; }
         if (!ok) break;
         S.step++;
       }
       if (S.step !== before) {
-        paintTasks();
-        if (S.step >= steps.length) onComplete();
+        paintSeg(S.step);
+        if (S.step >= steps.length) S.tab = "challenge";
+        if (S.tab === "challenge") ctx.showTab();
       }
     };
-
-    const term = HTC.term($("#term", body), {
-      title: () => api.title(S.sim),
-      prompt: () => api.prompt(S.sim),
-      banner: api.banner,
-      size: "tall",
-      complete: (line) => api.complete(S.sim, line),
-      onCommand: (line) => {
-        const r = api.run(S.sim, line);
-        check();
-        return r;
-      },
-    });
-    paintTasks();
-    $("[data-act=learn]", body).addEventListener("click", back);
-    $("[data-act=reset]", body).addEventListener("click", () => { S.sim = null; renderTerminal(body, track, item, S, onComplete, next, goNext, back); });
-    HTC.aiBox($("#ai", body), () => "Course: " + track + ". Lesson: " + item.title + ". Current task: " + stripTags((steps[S.step] || { text: "all tasks done" }).text) +
-      ". Recent commands: " + (S.sim.history || []).slice(-6).join(" ; ") + ". The learner is a complete beginner; this is a simulated " + (track === "linux" ? "Ubuntu Bash shell" : "Cisco IOS router console") + ".");
-    term.focus();
+    if (isLab) {
+      work.innerHTML = `<div id="lab"></div><p class="small muted" style="margin-top:8px">Click a device to open its console. <code>?</code> lists commands, <kbd>Tab</kbd> completes, short forms like <code>conf t</code> work.</p>`;
+      api = HTC.netlab.mount($("#lab", work), S.lab, { onCommand: () => check() });
+    } else {
+      const L = HTC.sim.linux;
+      work.innerHTML = `<div id="term"></div><div id="nano"></div><p class="small muted" style="margin-top:8px"><kbd>Tab</kbd> completes names, <kbd>↑</kbd> repeats a command, <kbd>Ctrl</kbd>+<kbd>L</kbd> clears. <code>help</code> lists commands.</p>`;
+      /** A small nano-style editor that opens over the terminal for nano / crontab -e. */
+      const openNano = (ed) => {
+        S.sim.edit = ed;
+        const box = $("#nano", work);
+        const label = ed.path === "crontab" ? "crontab -e (your schedule)" : ed.path;
+        box.innerHTML = `<div class="nano"><div class="nano-bar"><span>GNU nano 7.2</span><span class="mono">${esc(label)}</span><span></span></div>
+<textarea id="nanoText" spellcheck="false" aria-label="Editing ${esc(label)}">${esc(ed.content)}</textarea>
+<div class="nano-keys"><button class="btn small primary" data-nano="save">Save and exit (Ctrl+O, Ctrl+X)</button><button class="btn small ghost" data-nano="cancel">Exit without saving</button><span class="small muted" id="nanoMsg" role="status"></span></div></div>`;
+        $("#term", work).hidden = true;
+        const ta = $("#nanoText", box);
+        ta.focus();
+        const close = (msg, isErr) => { box.innerHTML = ""; $("#term", work).hidden = false; if (msg) api.write(isErr ? "\x1b[31m" + msg + "\x1b[0m" : msg); S.sim.last = { cmd: "nano-save", out: msg || "" }; check(); api.focus(); };
+        const save = () => { const r = L.saveEdit(S.sim, ed.path, ta.value); if (r.err) { $("#nanoMsg", box).textContent = r.err; return; } close(r.ok); };
+        ta.addEventListener("keydown", (e) => {
+          if (e.ctrlKey && (e.key === "o" || e.key === "s" || e.key === "x")) { e.preventDefault(); save(); }
+          if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); }
+        });
+        $("[data-nano=save]", box).addEventListener("click", save);
+        $("[data-nano=cancel]", box).addEventListener("click", () => { S.sim.edit = null; close(""); });
+      };
+      ctx.openNano = openNano;
+      api = HTC.term($("#term", work), {
+        title: () => L.title(S.sim), prompt: () => L.prompt(S.sim), banner: L.banner, size: "tall",
+        complete: (line) => L.complete(S.sim, line),
+        onCommand: (line) => {
+          const r = L.run(S.sim, line);
+          if (r && r.edit) { setTimeout(() => openNano(r.edit), 0); return ""; }
+          check();
+          return r;
+        },
+      });
+    }
+    ctx.focus = () => api.focus();
+    paintSeg(S.step);
+    ctx.paintChallenge = () => {
+      const finished = S.step >= steps.length;
+      pane.innerHTML = `${item.kind === "project" ? `<details class="brief" style="margin-bottom:12px"><summary>Project brief</summary>${item.brief}</details>` : ""}
+<p class="small muted" style="margin:0 0 8px">Step ${Math.min(S.step + 1, steps.length)} of ${steps.length}${finished ? " · all done" : ""}</p>
+<ol class="task-list">${steps.map((st, i) => {
+        if (i > S.step) return "";
+        const cls = i < S.step ? "done" : i === S.step ? "current" : "";
+        let extra = "";
+        if (i === S.step) {
+          const single = !/\s{3}|\(press|\.\.\.|\(and /.test(st.answer);
+          extra = !hintsOn() ? "" : `<div class="row" style="margin-top:8px">${S.hints[i] ? "" : `<button class="btn small" data-hint="${i}">Get a hint</button>`}${S.answers[i] ? "" : `<button class="btn small ghost" data-ans="${i}">Show solution</button>`}</div>
+${S.hints[i] ? `<p class="small" style="margin:8px 0 0">${esc(st.hint)}</p>` : ""}
+${S.answers[i] ? `<div class="example" style="margin-bottom:0">${esc(st.answer)}</div>${single ? `<button class="btn small" data-type="${i}" style="margin-top:6px">Type it for me</button>` : ""}` : ""}`;
+        }
+        return `<li class="${cls}">${st.text}${i === S.step && st.why ? `<div class="why">${st.why}</div>` : ""}${i === S.step && st.file && hintsOn() ? `<button class="btn small" data-fill="${i}" style="margin-top:6px">Put this in the editor for me</button>` : ""}${extra}</li>`;
+      }).join("")}</ol>
+${!finished && S.step < steps.length - 1 ? `<p class="small muted">${steps.length - S.step - 1} more step${steps.length - S.step - 1 === 1 ? "" : "s"} after this one.</p>` : ""}
+<div id="doneBox"></div>
+${hintToggle()}
+<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
+<div id="ai"></div>`;
+      $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; ctx.paintChallenge(); }));
+      $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; ctx.paintChallenge(); }));
+      $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => api.type(steps[b.dataset.type].answer)));
+      $$("[data-fill]", pane).forEach((b) => b.addEventListener("click", () => { const f = steps[b.dataset.fill].file; ctx.openNano({ path: f.path === "crontab" ? "crontab" : HTC.sim.linux.norm(S.sim, f.path), content: f.content, root: !!f.root }); }));
+      $("[data-act=reset]", pane).addEventListener("click", () => { S.sim = null; S.lab = null; setupShell(ctx, pane, simName); ctx.paintChallenge(); });
+      wireHintToggle(pane, ctx.paintChallenge);
+      if (finished) finish($("#doneBox", pane));
+      HTC.aiBox($("#ai", pane), () => "Course: " + ctx.track + " for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags((steps[S.step] || { text: "all tasks done" }).text) +
+        ". Recent commands: " + (isLab ? S.lab.devices.flatMap((d) => (d.state.history || []).slice(-3).map((h) => d.id + ": " + h)).join(" ; ") : (S.sim.history || []).slice(-6).join(" ; ")) +
+        ". This is a simulated " + (isLab ? "Cisco network lab (switches, routers and PCs; click a device for its console)" : "Ubuntu Bash shell") + ". Give a hint, never the full answer.");
+    };
   }
 
-  // ---------- Python practice ----------
-  function renderPython(body, track, item, S, onComplete, next, goNext, back) {
-    if (S.code == null) { S.code = item.starter; S.hintN = 0; S.answer = false; S.passed = false; }
-    body.innerHTML = `
-<div class="practice">
-  <div>
-    ${item.kind === "project" ? `<div class="brief">${item.brief}</div>` : `<div class="brief"><strong>Your task</strong><p style="margin:6px 0 0">${item.task}</p></div>`}
-    <div id="hints"></div>
-    <div id="doneBox"></div>
-    <div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="learn">${item.kind === "project" ? "Back to the brief" : "Back to Learn"}</button><button class="btn small ghost" data-act="reset">Start over</button></div>
-    <div id="ai"></div>
-  </div>
-  <div>
-    <div class="editor"><div class="editor-tab"><b>main.py</b></div><div class="gutter" id="gut" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code editor for main.py">${esc(S.code)}</textarea></div>
-    <div class="row" style="margin:10px 0"><button class="btn primary" data-act="run">Run main.py</button><span class="small muted">Runs <code>python3 main.py</code> and checks your work. Or type <code>python3</code> in the terminal to try lines one at a time.</span></div>
-    <div id="term"></div>
-  </div>
-</div>`;
-    const ta = $("#code", body);
-    const gut = $("#gut", body);
+  // ---------- Python editor, Run, Check and tests ----------
+  // A lesson is one task, or several `parts` done one at a time in the same main.py.
+  const partsOf = (item) => item.parts || [{ task: item.task, tests: item.tests, hints: item.hints, answer: item.answer }];
+  function setupPython(ctx, pane) {
+    const { item, S, finish, paintSeg } = ctx;
+    const parts = partsOf(item);
+    if (S.code == null) { S.code = item.starter; S.part = 0; S.hintN = 0; S.answer = false; S.results = null; S.passed = false; }
+    const part = () => parts[Math.min(S.part, parts.length - 1)];
+    const files = item.files || {};
+    const work = $("#work", ctx.body);
+    work.innerHTML = `
+<div class="editor"><div class="editor-tab"><span class="ftabs"><button data-file="main.py" aria-pressed="true">main.py</button>${Object.keys(files).map((f) => `<button data-file="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join("")}</span><span class="small" style="float:right">Python 3</span></div><div class="gutter" id="gut" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code editor for main.py">${esc(S.code)}</textarea></div>
+<div class="row" style="margin:10px 0"><button class="btn" data-act="run">Run</button><button class="btn primary" data-act="check">Check</button><span class="small muted"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> checks</span></div>
+<div class="tests" id="tests"></div>
+<div id="term"></div>`;
+    const ta = $("#code", work), gut = $("#gut", work);
+    let viewing = "main.py";
     const paintGutter = () => { gut.textContent = ta.value.split("\n").map((_, i) => i + 1).join("\n"); gut.scrollTop = ta.scrollTop; };
     paintGutter();
-    ta.addEventListener("input", () => { S.code = ta.value; paintGutter(); });
+    // file tabs: main.py is yours; the others are the lesson's starting files (read-only)
+    $$("[data-file]", work).forEach((b) => b.addEventListener("click", () => {
+      viewing = b.dataset.file;
+      $$("[data-file]", work).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      ta.value = viewing === "main.py" ? S.code : files[viewing];
+      ta.readOnly = viewing !== "main.py";
+      ta.classList.toggle("ro", ta.readOnly);
+      paintGutter();
+    }));
+    ta.addEventListener("input", () => { if (viewing === "main.py") S.code = ta.value; paintGutter(); });
     ta.addEventListener("scroll", () => (gut.scrollTop = ta.scrollTop));
     ta.addEventListener("keydown", (e) => {
-      if (e.key === "Tab" && !e.shiftKey) {
-        e.preventDefault();
-        const a = ta.selectionStart;
-        ta.setRangeText("    ", a, ta.selectionEnd, "end");
-        S.code = ta.value; paintGutter();
-      } else if (e.key === "Enter") {
-        // keep the indentation of the current line, and indent after a colon
-        const a = ta.selectionStart;
-        const lineStart = ta.value.lastIndexOf("\n", a - 1) + 1;
-        const cur = ta.value.slice(lineStart, a);
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); doCheck(); return; }
+      if (ta.readOnly) return;
+      if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); S.code = ta.value; paintGutter(); }
+      else if (e.key === "Enter") {
+        const a = ta.selectionStart, ls = ta.value.lastIndexOf("\n", a - 1) + 1, cur = ta.value.slice(ls, a);
         let ind = (cur.match(/^\s*/) || [""])[0];
         if (/:\s*$/.test(cur)) ind += "    ";
-        e.preventDefault();
-        ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end");
-        S.code = ta.value; paintGutter();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault(); runMain();
+        e.preventDefault(); ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end"); S.code = ta.value; paintGutter();
       }
     });
-
-    const paintSide = () => {
-      const hs = item.hints.slice(0, S.hintN);
-      $("#hints", body).innerHTML = `${hs.map((h) => `<div class="callout" style="margin:8px 0"><p style="margin:0">${esc(h)}</p></div>`).join("")}
-<div class="row">${S.hintN < item.hints.length ? `<button class="btn small" data-act="hint">Hint ${S.hintN + 1} of ${item.hints.length}</button>` : ""}${S.answer ? "" : `<button class="btn small" data-act="answer">Show a solution</button>`}</div>
-${S.answer ? `<div class="example">${esc(item.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}`;
-      const h = $("[data-act=hint]", body); if (h) h.addEventListener("click", () => { S.hintN++; paintSide(); });
-      const a = $("[data-act=answer]", body); if (a) a.addEventListener("click", () => { S.answer = true; paintSide(); });
-      const u = $("[data-act=use]", body); if (u) u.addEventListener("click", () => { ta.value = S.code = item.answer; paintGutter(); });
-      $("#doneBox", body).innerHTML = S.passed
-        ? `<div class="result pass" style="margin-top:12px"><h3 style="margin-top:0">${item.kind === "project" ? "Project complete" : "Lesson complete"}</h3><p>All checks passed.</p>${next ? `<button class="btn primary" data-act="next">Next: ${esc(next.title)}</button>` : `<p class="ok-t" style="margin:0">You've finished this course.</p>`}</div>`
-        : "";
-      const nb = $("[data-act=next]", body); if (nb) nb.addEventListener("click", goNext);
+    const showMain = () => { if (viewing !== "main.py") $("[data-file='main.py']", work).click(); };
+    const paintTests = () => {
+      const r = S.results;
+      $("#tests", work).innerHTML = !r ? "" : r.error ? `<div class="test bad"><b>Error</b> ${esc(r.error)}</div>`
+        : r.results.map((t) => `<div class="test ${t.ok ? "ok" : "bad"}"><b>${t.ok ? "✓" : "✗"} Test #${t.n}</b> ${t.ok ? "Passed" : esc(t.msg)}</div>`).join("");
+      paintSeg(S.passed ? 99 : S.part);
     };
-    paintSide();
-
     let repl = false;
     const loadNote = async () => { if (!HTC.sim.python.ready()) term.write("\x1b[2mStarting Python (first time only, about 10 MB)…\x1b[0m"); await HTC.sim.python.load(); };
-    async function runFile() {
+    async function runOnly() {
       await loadNote();
-      const r = await HTC.sim.python.run(S.code, item.tests);
-      const out = [];
-      if (r.out) out.push(r.out.replace(/\n$/, ""));
-      if (r.error) out.push("\x1b[31mTraceback (most recent call last):\n  File \"main.py\"\n" + r.error + "\x1b[0m");
-      else if (r.passed) { out.push("\x1b[32m✓ All checks passed\x1b[0m"); S.passed = true; onComplete(); paintSide(); }
-      else if (r.passed === false) out.push("\x1b[33m✗ Check: " + r.fail + "\x1b[0m");
-      return out.join("\n");
+      const r = await HTC.sim.python.run(S.code, null, files);
+      return (r.out ? r.out.replace(/\n$/, "") : "") + (r.error ? (r.out ? "\n" : "") + "\x1b[31mTraceback (most recent call last):\n  File \"main.py\"\n" + r.error + "\x1b[0m" : "");
     }
-    const term = HTC.term($("#term", body), {
-      title: () => (repl ? "python3" : "student@lab: ~/" + track),
+    async function doCheck() {
+      showMain();
+      term.write("\x1b[1;32mstudent@lab\x1b[0m:\x1b[1;34m~/python\x1b[0m$ python3 -m check main.py" + (parts.length > 1 ? "   # part " + (S.part + 1) + " of " + parts.length : ""));
+      await loadNote();
+      const r = await HTC.sim.python.runTests(S.code, part().tests, files);
+      S.results = r;
+      const passed = !r.error && r.results.length && r.results.every((t) => t.ok);
+      if (r.out) term.write(r.out.replace(/\n$/, ""));
+      term.write(r.error ? "\x1b[31m" + r.error + "\x1b[0m" : passed ? "\x1b[32m✓ " + (r.results.length === 1 ? "The test passed" : "All " + r.results.length + " tests passed") + "\x1b[0m" : "\x1b[33m" + r.results.filter((t) => t.ok).length + " of " + r.results.length + " tests passed\x1b[0m");
+      if (passed && !S.passed) {
+        if (S.part < parts.length - 1) { S.part++; S.hintN = 0; S.answer = false; term.write("\x1b[32mPart " + S.part + " done. On to part " + (S.part + 1) + ".\x1b[0m"); S.results = null; paintTests(); S.tab = "challenge"; ctx.showTab(); return; }
+        else S.passed = true;
+        S.tab = "challenge"; ctx.showTab();
+      }
+      paintTests();
+    }
+    const term = HTC.term($("#term", work), {
+      title: () => (repl ? "python3" : "student@lab: ~/python"),
       prompt: () => (repl ? ">>> " : "\x1b[1;32mstudent@lab\x1b[0m:\x1b[1;34m~/python\x1b[0m$ "),
       size: "short",
-      banner: "Type \x1b[1mpython3 main.py\x1b[0m (or press Run) to run your code.",
-      complete: (line) => (repl ? [] : ["python3", "ls", "cat", "clear", "main.py"].filter((c) => c.startsWith(line.split(/\s+/).pop()))),
+      banner: "Run shows your output. Check runs the tests. Type \x1b[1mpython3\x1b[0m to try lines one at a time." + (Object.keys(files).length ? "\nFiles for this lesson: " + Object.keys(files).join(", ") : ""),
+      complete: (line) => (repl ? [] : ["python3", "ls", "cat", "clear", "main.py"].concat(Object.keys(files)).filter((x) => x.startsWith(line.split(/\s+/).pop()))),
       ctrlC: () => (repl ? "KeyboardInterrupt" : ""),
       onCommand: async (line) => {
         const t = line.trim();
@@ -260,22 +464,54 @@ ${S.answer ? `<div class="example">${esc(item.answer)}</div><button class="btn s
           return (r.out ? r.out.replace(/\n$/, "") : "") + (r.error ? (r.out ? "\n" : "") + "\x1b[31m" + r.error + "\x1b[0m" : "");
         }
         if (!t) return "";
-        if (/^python3?\s+main\.py$/.test(t)) return runFile();
+        if (/^python3?\s+main\.py$/.test(t)) return runOnly();
         if (/^python3?$/.test(t)) { await loadNote(); repl = true; HTC.sim.python.resetRepl(); return "Python 3.12 (in your browser)\nType exit() to go back."; }
-        if (t === "ls") return "main.py";
-        if (t === "cat main.py") return S.code;
+        if (t === "ls") { const l = HTC.sim.python.listFiles(); const names = l ? await l : []; return Array.from(new Set(["main.py"].concat(Object.keys(files), names))).join("  "); }
+        const c = t.match(/^cat\s+(\S+)$/);
+        if (c) {
+          if (c[1] === "main.py") return S.code;
+          const live = HTC.sim.python.ready() ? await HTC.sim.python.readFile(c[1]) : null;
+          if (live != null) return live.replace(/\n$/, "");
+          if (files[c[1]] != null) return files[c[1]].replace(/\n$/, "");
+          return { err: "cat: " + c[1] + ": No such file or directory (files your code writes appear after you Run it)" };
+        }
         if (t === "clear") return { clear: true };
-        if (t === "help") return "python3 main.py   run your code and check it\npython3           try Python one line at a time\nls, cat main.py, clear";
+        if (t === "help") return "python3 main.py   run your code\npython3           try Python one line at a time\nls, cat FILE, clear";
         return { err: t.split(" ")[0] + ": command not found (try: python3 main.py)" };
       },
     });
-    function runMain() { term.run("python3 main.py"); }
-    $("[data-act=run]", body).addEventListener("click", runMain);
-    $("[data-act=learn]", body).addEventListener("click", back);
-    $("[data-act=reset]", body).addEventListener("click", () => { S.code = item.starter; S.passed = false; renderPython(body, track, item, S, onComplete, next, goNext, back); });
-    HTC.aiBox($("#ai", body), () => "Course: Python for IT beginners. Lesson: " + item.title + ". Task: " + stripTags(item.task || item.brief) + "\nLearner's code:\n" + S.code);
+    $("[data-act=run]", work).addEventListener("click", () => { showMain(); term.run("python3 main.py"); });
+    $("[data-act=check]", work).addEventListener("click", doCheck);
+    ctx.focus = () => ta.focus();
+    paintTests();
+    ctx.paintChallenge = () => {
+      const p = part();
+      const hints = p.hints || [];
+      const hs = hints.slice(0, S.hintN);
+      const done = parts.slice(0, S.part);
+      pane.innerHTML = `${item.kind === "project" ? `<details class="brief" ${S.part ? "" : "open"} style="margin-bottom:12px"><summary>Project brief</summary>${item.brief}</details>` : ""}
+${parts.length > 1 ? `<p class="small muted" style="margin:0 0 8px">Part ${Math.min(S.part + 1, parts.length)} of ${parts.length}${S.passed ? " · all done" : ""}</p>
+<ol class="task-list">${done.map((d) => `<li class="done">${d.task}</li>`).join("")}${S.passed ? "" : `<li class="current">${p.task}</li>`}</ol>
+${!S.passed && S.part < parts.length - 1 ? `<p class="small muted">${parts.length - S.part - 1} more part${parts.length - S.part - 1 === 1 ? "" : "s"} after this one. Keep your code: each part builds on the last.</p>` : ""}`
+        : item.kind === "project" ? "" : `<div class="brief"><strong>Challenge</strong><p style="margin:6px 0 0">${p.task}</p></div>`}
+${parts.length === 1 && item.kind === "project" ? `<div class="brief"><p style="margin:0">${p.task || ""}</p></div>` : ""}
+<p class="small muted">Write your code in <code>main.py</code>, press <strong>Run</strong> to see the output, then <strong>Check</strong> to run the tests.</p>
+${hintsOn() ? hs.map((h) => `<div class="callout" style="margin:8px 0"><p style="margin:0">${esc(h)}</p></div>`).join("") : ""}
+${hintToggle()}
+<div class="row">${hintsOn() && S.hintN < hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
+${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
+<div id="doneBox"></div><div id="ai"></div>`;
+      const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; ctx.paintChallenge(); });
+      const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; ctx.paintChallenge(); });
+      const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { showMain(); ta.value = S.code = p.answer; paintGutter(); });
+      $("[data-act=reset]", pane).addEventListener("click", () => { showMain(); ta.value = S.code = item.starter; S.part = 0; S.passed = false; S.results = null; paintGutter(); paintTests(); ctx.paintChallenge(); });
+      wireHintToggle(pane, ctx.paintChallenge);
+      if (S.passed) finish($("#doneBox", pane));
+      HTC.aiBox($("#ai", pane), () => "Course: Python for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags(p.task || item.brief) + "\nLearner's code:\n" + S.code + (S.results && S.results.results ? "\nFailing tests: " + S.results.results.filter((t) => !t.ok).map((t) => t.msg).join("; ") : "") + "\nGive a hint, never the full answer.");
+    };
   }
 
   ["linux", "python", "ccna"].forEach((t) => (HTC.views[t] = (main) => render(main, t)));
   HTC.courseOpen = (track, id, phase) => open(track, id, phase);
+  HTC.courseMap = (track) => { SESS[track] = { view: "map" }; };
 })(window.HTC);

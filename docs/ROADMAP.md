@@ -6,7 +6,7 @@ The simulator follows one career path: six stages, each a job, each unlocked by 
 
 | Stage | Simulator content | Mastery idea | Status |
 | --- | --- | --- | --- |
-| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 2) |
+| 1. Help Desk Technician | Ticket queue worked by chat: Directory, Remote Desktop, command prompt, policies and procedures, ticket records | 20 passed tickets, 85 average, all categories, 80% quiz | Playable (Draft 5) |
 | 2. Systems Administrator | Active Directory OUs and Group Policy, Windows Server roles, DNS/DHCP scopes, patching, backups and restores, Linux servers (users, permissions, services, cron) | Scenario projects plus a Network+ / Linux Essentials check | Planned |
 | 3. Network Technician | Multi-device Cisco labs: VLANs, trunks, inter-VLAN routing, static routes, OSPF, ACLs, NAT, DHCP; subnetting drills | Lab challenges with graded configs plus a CCNA check | Planned |
 | 4. Security Analyst | SOC alert queue: phishing triage, sign-in log review, malware response, hardening (STIG/CIS), incident reports | Alert queue score plus a Security+ check | Planned |
@@ -17,15 +17,17 @@ The simulator follows one career path: six stages, each a job, each unlocked by 
 
 Each unit is a few Learn → Practice lessons followed by a project.
 
-- **Linux** (Units 1-2 done): next, users and groups (`sudo`, `chown`), processes, packages with `apt`, services with `systemctl`, and a "harden a new server" project.
-- **Python** (Units 1-2 done): next, files and CSVs, error handling, a log parser project, and calling a REST API.
-- **CCNA** (Units 1-2 done): next, subnetting drills, a switch with VLANs and trunks, static routes, OSPF, and a two-site lab project.
+- **Linux** (Units 1-8 done): next, SSH keys and `sshd_config` hardening, storage (partitions, `mount`, LVM), logs with `logrotate`, and a Linux VM in Azure (cloud-init, NSGs versus ufw).
+- **Python** (Units 1-8 done): next, calling REST APIs with `requests`, virtual environments and `pip`, and the Azure SDK for Python (list VMs, check storage).
+- **CCNA** (Units 1-5 done: routers, SSH, VLANs, trunks, subnetting, router on a stick, static routes): next, Unit 6 DHCP, ACLs and NAT; Unit 7 OSPF and IPv6; Unit 8 Layer 2 security and STP. Mapped to the CCNA 200-301 v2.0 domains.
 
 ## Features
 
 - [x] AI "callers" you can chat with (Draft 2; optional, bring your own key)
 - [ ] AI-generated tickets
-- [ ] Several chats at once, like a real chat queue
+- [x] Several chats at once, like a real chat queue (Draft 4)
+- [x] Server Room, PC Shelf, Asset Management, Mail Admin and Mail Security tools (Draft 4)
+- [ ] Voicemail inbox and a timed shift with SLA timers
 - [ ] Ticket channels: voicemail and live chat transcripts
 - [ ] Timed shifts: a queue that fills while you work, with SLA timers
 - [ ] Printable practice certificates
