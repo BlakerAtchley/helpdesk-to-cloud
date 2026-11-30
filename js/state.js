@@ -56,7 +56,9 @@
   }
 
   HTC.state = normalize(readLocal(KEY));
-  HTC.settings = Object.assign({ aiKey: "", aiModel: "claude-haiku-5-5", chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
+  HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
+  // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
+  if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
 
   // ---- optional cloud copy (Claude artifact only) ----
   let remote = null; // { ref } once connected
@@ -133,7 +135,7 @@
     const f = fresh();
     if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
     else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; HTC.state.activity = {}; HTC.state.badges = {}; }
-    else if (cat === "settings") { const key = HTC.settings.aiKey; HTC.settings = { aiKey: key, aiModel: "claude-haiku-5-5", chatMode: "auto" }; HTC.saveSettings(); return; }
+    else if (cat === "settings") { HTC.settings = { chatMode: "auto" }; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
     else HTC.state.tracks[cat] = {};
     HTC.save();
   };

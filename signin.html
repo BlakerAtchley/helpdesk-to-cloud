@@ -24,16 +24,16 @@
 
   <section class="panel" id="local">
     <h2>Profile on this device</h2>
-    <p class="small muted">Keeps each person's progress separate on a shared computer. Your passphrase is hashed on this device and never sent anywhere. This isn't a cloud account: clearing the browser's data removes it.</p>
-    <form id="inForm" autocomplete="on" hidden>
-      <label class="field">Profile<select id="inId" required></select></label>
-      <label class="field">Passphrase<input id="inPass" type="password" autocomplete="current-password" required></label>
+    <p class="small muted">Keeps each person's progress separate on a shared computer. Your password is hashed on this device and never sent anywhere. This isn't a cloud account: clearing the browser's data removes it.</p>
+    <form id="inForm" autocomplete="on">
+      <label class="field">Name<input id="inName" class="name-only" maxlength="40" pattern="[A-Za-z0-9 ]+" title="Letters, numbers and spaces only" autocomplete="username" required></label>
+      <label class="field">Password<input id="inPass" type="password" autocomplete="current-password" required></label>
       <div class="row"><button class="btn primary" type="submit">Sign in</button></div>
     </form>
     <details id="createBox"><summary>Create a profile</summary>
       <form id="newForm" autocomplete="on">
-        <label class="field">Name<input id="newName" maxlength="40" autocomplete="username" required></label>
-        <label class="field">Passphrase (10+ characters; a few random words is easiest)<input id="newPass" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="field">Name (letters, numbers and spaces only)<input id="newName" class="name-only" maxlength="40" pattern="[A-Za-z0-9 ]+" title="Letters, numbers and spaces only" autocomplete="username" required></label>
+        <label class="field">Password (10+ characters; a few random words is easiest)<input id="newPass" type="password" minlength="10" autocomplete="new-password" required></label>
         <label class="field">Type it again<input id="newPass2" type="password" minlength="10" autocomplete="new-password" required></label>
         <label class="hp" aria-hidden="true">Leave this empty<input id="website" tabindex="-1" autocomplete="off"></label>
         <fieldset class="human"><legend>Quick check that you're a person</legend><p id="hq" class="small"></p><input id="ha" inputmode="numeric" autocomplete="off" aria-label="Your answer" required></fieldset>

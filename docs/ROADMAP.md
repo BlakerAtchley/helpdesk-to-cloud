@@ -41,6 +41,7 @@ Each unit is a few Learn → Practice lessons followed by a project.
 - [x] Mastery practice: repeat lessons from memory until clean (Draft 8)
 - [x] Placement questionnaire and per-stage study plan (Draft 8)
 - [x] Adaptive placement check, study sessions, courses by stage, free resources, sign-in and admin (Draft 9)
+- [x] Owner account, Claude pairing, appearance themes and layout, sign-in name rules (Draft 10)
 - [ ] Host on Azure Static Web Apps with GitHub sign-in and the `admin` role assigned to the owner
 - [ ] Accessibility audit (screen reader pass, keyboard-only pass)
 - [ ] Automated tests (Playwright) run in GitHub Actions

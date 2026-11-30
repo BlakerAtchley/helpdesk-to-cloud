@@ -7,6 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.10.0](#0100---2026-11-30-draft-10) | 2026-11-30 | Draft 10: owner account with full access, letters-and-numbers-only names, Claude pairing replaces API keys, admin page removed, themes and layout options | [draft 10](docs/devlog/2026-11-30-draft-10.md) |
 | [0.9.0](#090---2026-11-30-draft-9) | 2026-11-30 | Draft 9: adaptive placement, all stages reachable by level, study sessions (30 min to 8 h), courses by stage, free resources, sign-in, admin, security hardening | [draft 9](docs/devlog/2026-11-30-draft-9.md) |
 | [0.8.0](#080---2026-11-30-draft-8) | 2026-11-30 | Draft 8: mastery practice, word-by-word command explanations, beginner units for five courses, deeper Python, realistic caller answers, A+/ITIL question bank, placement and study plans | [draft 8](docs/devlog/2026-11-30-draft-8.md) |
 | [0.7.0](#070---2026-11-30-draft-7) | 2026-11-30 | Draft 7: Windows-style remote desktop, Entra-style directory, searchable docs, click-to-reveal hints, rewards and analytics, Linux and Networking capstones | [draft 7](docs/devlog/2026-11-30-draft-7.md) |
@@ -17,6 +18,22 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.10.0] - 2026-11-30: Draft 10
+
+### Added
+- **Owner account.** The project owner signs in on `signin.html` with a name and password and gets full access: every career stage and every course lesson is open. Only a salted PBKDF2-SHA256 hash (600,000 iterations) is in the code; the password is not stored anywhere in the repo.
+- **Pair your Claude.** Settings → AI explains how to sign in to Claude in another tab and open the simulator there, the same way you'd stay signed in to email. AI hints and AI callers then run on your own Claude account.
+- **Appearance.** Settings → Appearance: five themes (dark, light, midnight, forest, high contrast), five backgrounds (plain, grid, dots, glow, circuit), page width (standard, wide, full), density (comfortable, compact) and text size (small, medium, large). Choices apply to every page, including sign-in, and are saved with your settings.
+
+### Changed
+- **Names allow only letters, numbers and spaces.** Special characters are removed as you type on both the sign-in and create-profile forms and are rejected by `auth.js`. Wrong-name and wrong-password errors give the same message.
+- Sign-in wording says "password" instead of "passphrase".
+
+### Removed
+- **Admin page** (`#admin`) and its menu link. Owner access replaces it.
+- **API key section.** The Anthropic API key and model fields are gone, any saved key is deleted on load, and the content security policy no longer allows `api.anthropic.com`.
+- The on-device owner passphrase setup from Draft 9.
 
 ## [0.9.0] - 2026-11-30: Draft 9
 

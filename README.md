@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 9 (version 0.9.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 10 (version 0.10.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -22,7 +22,7 @@ Built by a career changer, for anyone breaking into tech who wants practice that
 - **Start at your level**: a placement (experience, certifications, goals, daily study time) plus an adaptive skills check that climbs from A+ to AZ-500/SC-200 level unlocks every career stage you're ready for and builds a study plan for it. Every course stays open to everyone.
 - **Study sessions** from 30 minutes to 8 hours: timed focus blocks of extra practice (practice rounds, question drills, tickets and free resources) on top of the courses.
 - **Courses grouped by career stage**, and a **free resources** page (Professor Messer, Microsoft Learn, Jeremy's IT Lab, Cisco Networking Academy and more).
-- **Sign in** (`signin.html`): GitHub or Microsoft through Azure Static Web Apps, or a passphrase-protected profile on this device, with a human check; each profile keeps its own progress. An **Admin** page for the owner. See [SECURITY.md](SECURITY.md).
+- **Sign in** (`signin.html`): GitHub or Microsoft through Azure Static Web Apps, or a password-protected profile on this device (names use letters, numbers and spaces only), with a human check; each profile keeps its own progress. Settings → Appearance has themes, backgrounds, page width, density and text size. The owner account gets full access to every stage and lesson. See [SECURITY.md](SECURITY.md).
 - **Knowledge check bank**: 135 practice questions across A+ Core 1 (220-1201), A+ Core 2 (220-1202) and ITIL 4 Foundation, with missed questions saved for drilling.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
 - **Learn eight courses from zero** (Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
@@ -62,7 +62,7 @@ Progress saves automatically in your browser (the top bar shows when it last sav
 
 ### Optional AI
 
-The simulator works fully without AI. To turn on AI hints and AI-played callers, add your own Anthropic API key in **Settings**. The key is stored only in your browser and sent only to `api.anthropic.com`. When the app runs as a Claude artifact, AI uses Claude directly with no key needed.
+The simulator works fully without AI. To turn on AI hints and AI-played callers, **pair your Claude**: sign in to Claude in a browser tab and open the simulator there (Settings → Pair your Claude). AI then runs on your own Claude account. No API keys are used or stored.
 
 ## How it's built
 
@@ -70,7 +70,7 @@ No server, no database, no build step: plain HTML, CSS and JavaScript that run i
 
 ```
 index.html            the page and menu
-css/styles.css        dark theme and layout
+css/styles.css        themes, backgrounds and layout
 js/util.js            helpers (escaping, toast, temporary passwords)
 js/state.js           progress storage (localStorage, optional Claude account sync)
 js/ai.js              optional AI (hint coach and AI caller)
