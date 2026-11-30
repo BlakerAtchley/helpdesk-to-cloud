@@ -596,3 +596,23 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .signin-page .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .signin-page .human{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
 .signin-link{font-size:13px;color:var(--accent);margin-left:10px}
+/* Draft 10: themes, backgrounds and layout (Settings → Appearance) */
+[data-theme=light]{color-scheme:light;--bg:#f6f4f0;--surface:#ffffff;--raised:#f0ede7;--line:#d9d4cb;--ink:#1d1b18;--muted:#5f5a52;--accent:#b85c1a;--accent-ink:#fff;--accent-soft:rgba(184,92,26,.12);--good:#1f8a57;--warn:#9a6b00;--bad:#c23b38}
+[data-theme=midnight]{--bg:#0d1320;--surface:#141c2c;--raised:#1b2538;--line:#2a3750;--ink:#e3e9f4;--muted:#94a1b8;--accent:#5aa7ff;--accent-ink:#06121f;--accent-soft:rgba(90,167,255,.15)}
+[data-theme=forest]{--bg:#101612;--surface:#17201a;--raised:#1e2a22;--line:#2f3f33;--ink:#e4ede5;--muted:#9bb09f;--accent:#6fcf8a;--accent-ink:#0b1a10;--accent-soft:rgba(111,207,138,.14)}
+[data-theme=contrast]{--bg:#000;--surface:#0a0a0a;--raised:#141414;--line:#8a8a8a;--ink:#fff;--muted:#d6d6d6;--accent:#ffd400;--accent-ink:#000;--accent-soft:rgba(255,212,0,.18);--good:#5dff9d;--bad:#ff6b6b}
+[data-theme=contrast] a{text-decoration:underline}
+[data-bg=grid] body{background-size:40px 40px;background-attachment:fixed;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px)}
+[data-bg=dots] body{background-image:radial-gradient(color-mix(in srgb,var(--line) 70%,transparent) 1px,transparent 1.5px);background-size:22px 22px;background-attachment:fixed}
+[data-bg=glow] body{background-image:radial-gradient(1200px 600px at 85% -10%,var(--accent-soft),transparent 60%),radial-gradient(900px 500px at -10% 110%,var(--accent-soft),transparent 60%);background-attachment:fixed}
+[data-bg=circuit] body{background-image:linear-gradient(90deg,transparent 48%,color-mix(in srgb,var(--line) 40%,transparent) 48% 52%,transparent 52%),linear-gradient(transparent 48%,color-mix(in srgb,var(--line) 40%,transparent) 48% 52%,transparent 52%);background-size:120px 120px,120px 120px;background-position:0 0,60px 60px;background-attachment:fixed}
+[data-width=wide] main{max-width:1760px}
+[data-width=full] main{max-width:none}
+[data-density=compact] main{padding-top:14px;padding-bottom:40px}
+[data-density=compact] .panel,[data-density=compact] .unit-card,[data-density=compact] .stat{padding:10px 12px}
+[data-density=compact] .btn{min-height:34px;padding-top:4px;padding-bottom:4px}
+[data-density=compact] h1{margin-bottom:6px}
+[data-text=s] body{font-size:14px}
+[data-text=l] body{font-size:18px}
+.appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.pair-steps{padding-left:20px}.pair-steps li{margin:4px 0}

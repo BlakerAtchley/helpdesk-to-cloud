@@ -10,7 +10,7 @@
     let prevMastered = true;
     HTC.data.stages.forEach((s) => {
       let state;
-      const placed = HTC.settings.adminUnlockAll && HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
+      const placed = HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
       const idx = HTC.data.stages.indexOf(s);
       if (s.id === "helpdesk") state = hd.mastered ? "mastered" : placed > 0 ? "placed" : "active";
       else if (idx <= placed) state = idx === placed ? "active" : "placed";

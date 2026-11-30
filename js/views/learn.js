@@ -63,6 +63,7 @@
   function renderMap(main, track, c, items, S) {
     const info = HTC.data.trackInfo[track];
     const front = frontier(track, items);
+    const allOpen = HTC.isAdmin && HTC.isAdmin(); // the owner account sees every lesson unlocked
     const doneN = items.filter((i) => isDone(track, i.id)).length;
     const glyph = (it, i) => it.capstone ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' : it.kind === "project" ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
       : it.kind === "recap" ? "?" : String(items.filter((x, j) => j <= i && (x.kind === "lesson" || x.kind === "drill")).length);
@@ -80,7 +81,7 @@ ${c.examMap ? examMapHtml(c, track) : ""}
       const uDone = its.filter((x) => isDone(track, x.id)).length;
       const next = its.find((x) => !isDone(track, x.id));
       const nextIdx = next ? items.indexOf(next) : -1;
-      const unlocked = nextIdx === -1 || nextIdx <= front;
+      const unlocked = allOpen || nextIdx === -1 || nextIdx <= front;
       const H = 124;
       const pts = its.map((x, k) => [210 + Math.sin(k * 1.2) * 115, 50 + k * H]);
       const d = pts.map(([x, y], k) => (k ? "S " + (pts[k - 1][0] + x) / 2 + " " + (y - H / 2) + " " + x + " " + y : "M " + x + " " + y)).join(" ");
@@ -91,7 +92,7 @@ ${c.examMap ? examMapHtml(c, track) : ""}
     <svg class="path-line" viewBox="0 0 420 ${50 + (its.length - 1) * H + 70}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/></svg>
     ${its.map((x, k) => {
       const gi = items.indexOf(x);
-      const st = isDone(track, x.id) ? "done" : gi === front ? "current" : gi < front ? "done" : "locked";
+      const st = isDone(track, x.id) ? "done" : gi === front || allOpen ? "current" : gi < front ? "done" : "locked";
       const mcls = st === "done" && practicable(x) ? (isMastered(track, x) ? " mastered" : " needs-practice") : "";
       return `<button class="hex-node ${st}${mcls} k-${x.kind}${x.capstone ? " k-capstone" : ""}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
         <span class="hex">${st === "done" ? (isMastered(track, x) ? "★" : "✓") : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^(Project|Capstone): /, ""))}</span></button>`;

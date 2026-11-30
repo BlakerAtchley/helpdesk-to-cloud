@@ -1,8 +1,8 @@
-// Optional AI coach.
-// Order of preference:
-//   1. Running as a Claude artifact: ask Claude through the page's `sample` capability (no key).
-//   2. A personal Anthropic API key saved in Settings (kept in this browser only).
-//   3. Nothing: every AI button explains how to turn it on. The simulator works fully without AI.
+// Optional AI coach and AI callers, paired with the learner's own Claude account.
+// Pairing: sign in to Claude (claude.ai) in a browser tab and open the simulator there. The page
+// then asks Claude through its `sample` capability, on the learner's own Claude account. No API key
+// is used or stored. Without pairing, every AI button explains how to pair; the simulator works
+// fully without AI (callers use scripted replies).
 (function (HTC) {
   "use strict";
 
@@ -18,10 +18,9 @@
   }
 
   HTC.ai = {
-    /** Which provider is active right now: "claude" | "key" | "none". */
+    /** Which provider is active right now: "claude" (paired) | "none". */
     async provider() {
       if (await getSample()) return "claude";
-      if (HTC.settings.aiKey) return "key";
       return "none";
     },
 
@@ -39,32 +38,12 @@
         });
         return res.text;
       }
-      if (HTC.settings.aiKey) {
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": HTC.settings.aiKey,
-            "anthropic-version": "2023-06-01",
-            "anthropic-dangerous-direct-browser-access": "true",
-          },
-          body: JSON.stringify({
-            model: HTC.settings.aiModel || "claude-haiku-5-5",
-            max_tokens: 600,
-            system,
-            messages: [{ role: "user", content: prompt }],
-          }),
-        });
-        if (!r.ok) {
-          const body = await r.text().catch(() => "");
-          throw new Error("The AI service answered " + r.status + ". " + body.slice(0, 200));
-        }
-        const data = await r.json();
-        return (data.content || []).map((c) => c.text || "").join("");
-      }
-      throw new Error("AI coach is off. Add an Anthropic API key in Settings to turn it on.");
+      throw new Error("AI isn't paired yet. Sign in to Claude in another tab and open HelpDesk to Cloud there (Settings → Pair your Claude).");
     },
   };
+
+  /** Where to open the simulator inside Claude (the published page). */
+  HTC.CLAUDE_URL = "https://claude.ai/artifact/3agpZzJ8zTtzM41CLP61Dq";
 
   HTC.COACH_RULES =
     "You are a patient senior IT technician coaching a trainee inside a practice simulator. " +
@@ -83,7 +62,7 @@
     const stateEl = el.querySelector("[data-ai-state]");
     HTC.ai.provider().then((p) => {
       stateEl.textContent =
-        p === "claude" ? "Uses Claude" : p === "key" ? "Uses your API key" : "Off: add a key in Settings";
+        p === "claude" ? "Uses your Claude" : "Off: pair your Claude in Settings";
     });
     el.querySelector("[data-ai-go]").addEventListener("click", async (e) => {
       const btn = e.currentTarget;

@@ -607,6 +607,26 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .signin-page .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .signin-page .human{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
 .signin-link{font-size:13px;color:var(--accent);margin-left:10px}
+/* Draft 10: themes, backgrounds and layout (Settings → Appearance) */
+[data-theme=light]{color-scheme:light;--bg:#f6f4f0;--surface:#ffffff;--raised:#f0ede7;--line:#d9d4cb;--ink:#1d1b18;--muted:#5f5a52;--accent:#b85c1a;--accent-ink:#fff;--accent-soft:rgba(184,92,26,.12);--good:#1f8a57;--warn:#9a6b00;--bad:#c23b38}
+[data-theme=midnight]{--bg:#0d1320;--surface:#141c2c;--raised:#1b2538;--line:#2a3750;--ink:#e3e9f4;--muted:#94a1b8;--accent:#5aa7ff;--accent-ink:#06121f;--accent-soft:rgba(90,167,255,.15)}
+[data-theme=forest]{--bg:#101612;--surface:#17201a;--raised:#1e2a22;--line:#2f3f33;--ink:#e4ede5;--muted:#9bb09f;--accent:#6fcf8a;--accent-ink:#0b1a10;--accent-soft:rgba(111,207,138,.14)}
+[data-theme=contrast]{--bg:#000;--surface:#0a0a0a;--raised:#141414;--line:#8a8a8a;--ink:#fff;--muted:#d6d6d6;--accent:#ffd400;--accent-ink:#000;--accent-soft:rgba(255,212,0,.18);--good:#5dff9d;--bad:#ff6b6b}
+[data-theme=contrast] a{text-decoration:underline}
+[data-bg=grid] body{background-size:40px 40px;background-attachment:fixed;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px)}
+[data-bg=dots] body{background-image:radial-gradient(color-mix(in srgb,var(--line) 70%,transparent) 1px,transparent 1.5px);background-size:22px 22px;background-attachment:fixed}
+[data-bg=glow] body{background-image:radial-gradient(1200px 600px at 85% -10%,var(--accent-soft),transparent 60%),radial-gradient(900px 500px at -10% 110%,var(--accent-soft),transparent 60%);background-attachment:fixed}
+[data-bg=circuit] body{background-image:linear-gradient(90deg,transparent 48%,color-mix(in srgb,var(--line) 40%,transparent) 48% 52%,transparent 52%),linear-gradient(transparent 48%,color-mix(in srgb,var(--line) 40%,transparent) 48% 52%,transparent 52%);background-size:120px 120px,120px 120px;background-position:0 0,60px 60px;background-attachment:fixed}
+[data-width=wide] main{max-width:1760px}
+[data-width=full] main{max-width:none}
+[data-density=compact] main{padding-top:14px;padding-bottom:40px}
+[data-density=compact] .panel,[data-density=compact] .unit-card,[data-density=compact] .stat{padding:10px 12px}
+[data-density=compact] .btn{min-height:34px;padding-top:4px;padding-bottom:4px}
+[data-density=compact] h1{margin-bottom:6px}
+[data-text=s] body{font-size:14px}
+[data-text=l] body{font-size:18px}
+.appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.pair-steps{padding-left:20px}.pair-steps li{margin:4px 0}
 
 </style>
 </head>
@@ -662,7 +682,6 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
           <a href="#progress" data-view="progress">Progress and rewards</a>
           <a href="#profile" data-view="profile">Profile</a>
           <a href="signin.html">Sign in or switch profile</a>
-          <a href="#admin" data-view="admin">Admin</a>
           <a href="#options" data-view="options">Settings</a>
         </div>
       </div>
@@ -751,18 +770,24 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 //    server checks the account and provides roles (an "admin" role is assigned by invitation in
 //    the Azure portal). This is real, server-side authentication.
 // 2. Anywhere else (a file, GitHub Pages): a local profile on this device, protected by a
-//    passphrase hashed with PBKDF2-SHA-256 (WebCrypto, random salt, 210,000 iterations). It keeps
+//    password hashed with PBKDF2-SHA-256 (WebCrypto, random salt, 210,000 iterations). It keeps
 //    each person's progress separate on a shared computer. It is not server security: anyone
 //    with the device and its browser storage can still read local data.
 (function (HTC) {
   "use strict";
-  const AUTH_KEY = "htc.auth.v1", SESSION_KEY = "htc.session.v1", OWNER_KEY = "htc.owner.v1";
+  const AUTH_KEY = "htc.auth.v1", SESSION_KEY = "htc.session.v1";
   const read = (store, k) => { try { return JSON.parse(store.getItem(k) || "null"); } catch (e) { return null; } };
   const write = (store, k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
   const enc = new TextEncoder();
   const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const fromHex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
   const ITER = 210000;
+  // The project owner's account: only a salted PBKDF2 hash of "name + newline + password" is stored
+  // (600,000 iterations). Neither the name nor the password appears anywhere in the code.
+  const OWNER = { salt: "2fb80e7bb2f8e92f21d6cd38b12e5a4c", iter: 600000, hash: "58a987186f7eb91e4e4340be3fdfdcb499e97db74d975c76de347cad3ae5a56f" };
+  /** Names may only use letters, numbers and single spaces. */
+  const NAME_OK = /^[A-Za-z0-9]+( [A-Za-z0-9]+)*$/;
+  const normName = (n) => String(n || "").trim().replace(/\s+/g, " ");
 
   async function derive(secret, saltHex, iter) {
     const key = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveBits"]);
@@ -771,7 +796,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
   /** Constant-time-ish comparison of two hex strings. */
   const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
   const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-  const idOf = (name) => name.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "-").slice(0, 40);
+  const idOf = (name) => normName(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
 
   const db = () => read(localStorage, AUTH_KEY) || { profiles: {} };
   const A = {
@@ -779,13 +804,14 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     required: () => Object.keys(db().profiles).length > 0 && !read(localStorage, "htc.auth.optional"),
     session: () => read(sessionStorage, SESSION_KEY),
     /** The localStorage key for this person's progress (guests keep the original key). */
-    progressKey: (base) => { const s = A.session(); return s && s.method === "local" ? base + ":" + s.id : s && s.method === "swa" ? base + ":swa-" + s.id : base; },
-    signOut: () => { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem("htc.owner.unlocked"); },
+    progressKey: (base) => { const s = A.session(); return s && (s.method === "local" || s.method === "owner") ? base + ":" + s.id : s && s.method === "swa" ? base + ":swa-" + s.id : base; },
+    signOut: () => { sessionStorage.removeItem(SESSION_KEY); },
+    nameOk: (n) => NAME_OK.test(normName(n)),
     guest: () => write(sessionStorage, SESSION_KEY, { method: "guest", name: "Guest", at: Date.now() }),
     async create(name, pass) {
-      name = String(name || "").trim();
-      if (!/^[\w .'-]{2,40}$/.test(name)) throw new Error("Use 2 to 40 letters, numbers, spaces, dots or dashes for the name.");
-      if (String(pass).length < 10) throw new Error("Use a passphrase of at least 10 characters (a few words is easiest to remember).");
+      name = normName(name);
+      if (name.length < 2 || name.length > 40 || !NAME_OK.test(name)) throw new Error("Names can use letters, numbers and spaces only (2 to 40 characters).");
+      if (String(pass).length < 10) throw new Error("Use a password of at least 10 characters (a few words is easiest to remember).");
       const d = db(), id = idOf(name);
       if (d.profiles[id]) throw new Error("A profile with that name already exists on this device.");
       const salt = newSalt();
@@ -793,10 +819,24 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
       write(localStorage, AUTH_KEY, d);
       write(sessionStorage, SESSION_KEY, { method: "local", id, name, at: Date.now() });
     },
-    async signIn(id, pass) {
-      const d = db(), p = d.profiles[id];
-      if (!p) throw new Error("No profile with that name on this device.");
-      const now = Date.now();
+    async signIn(name, pass) {
+      name = normName(name);
+      if (!NAME_OK.test(name)) throw new Error("Names can use letters, numbers and spaces only.");
+      const d = db(), id = idOf(name), now = Date.now();
+      d.ownerFails = d.ownerFails || { n: 0, until: 0 };
+      if (d.ownerFails.until > now) throw new Error("Too many wrong tries. Wait " + Math.ceil((d.ownerFails.until - now) / 1000) + " seconds.");
+      // The owner account: full access to the whole project.
+      if (same(await derive(name.toLowerCase() + "\n" + pass, OWNER.salt, OWNER.iter), OWNER.hash)) {
+        d.ownerFails = { n: 0, until: 0 }; write(localStorage, AUTH_KEY, d);
+        write(sessionStorage, SESSION_KEY, { method: "owner", id: "owner", name, roles: ["owner", "admin"], at: now });
+        return;
+      }
+      const p = d.profiles[id];
+      if (!p) {
+        d.ownerFails.n++; if (d.ownerFails.n >= 5) d.ownerFails.until = now + Math.min(3600, 30 * 2 ** (d.ownerFails.n - 5)) * 1000;
+        write(localStorage, AUTH_KEY, d);
+        throw new Error("That name and password don't match a profile on this device.");
+      }
       if (p.lockUntil > now) throw new Error("Too many wrong tries. Wait " + Math.ceil((p.lockUntil - now) / 1000) + " seconds.");
       const ok = same(await derive(pass, p.salt, p.iter), p.hash);
       if (!ok) {
@@ -804,7 +844,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
         // After 5 misses, lock for 30 s, doubling each further miss (capped at 1 hour).
         if (p.fails >= 5) p.lockUntil = now + Math.min(3600, 30 * 2 ** (p.fails - 5)) * 1000;
         write(localStorage, AUTH_KEY, d);
-        throw new Error("That passphrase doesn't match." + (p.fails >= 5 ? " The profile is locked for a while." : ""));
+        throw new Error("That name and password don't match a profile on this device." + (p.fails >= 5 ? " The profile is locked for a while." : ""));
       }
       p.fails = 0; p.lockUntil = 0;
       write(localStorage, AUTH_KEY, d);
@@ -816,15 +856,29 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
       if (!/^https?:$/.test(location.protocol)) return null;
       try { const r = await fetch("/.auth/me", { credentials: "same-origin" }); if (!r.ok) return null; const j = await r.json(); return j && j.clientPrincipal ? j.clientPrincipal : null; } catch (e) { return null; }
     },
-    // ---- Owner (admin) mode on this device: a separate passphrase, set once, unlocked per tab.
-    ownerSet: () => !!read(localStorage, OWNER_KEY),
-    ownerUnlocked: () => !!read(sessionStorage, "htc.owner.unlocked"),
-    async ownerSetup(pass) { if (String(pass).length < 12) throw new Error("Use at least 12 characters."); if (A.ownerSet()) throw new Error("An owner passphrase is already set on this device."); const salt = newSalt(); write(localStorage, OWNER_KEY, { salt, iter: ITER, hash: await derive(pass, salt, ITER) }); write(sessionStorage, "htc.owner.unlocked", true); },
-    async ownerUnlock(pass) { const o = read(localStorage, OWNER_KEY); if (!o) throw new Error("No owner passphrase set."); if (!same(await derive(pass, o.salt, o.iter), o.hash)) throw new Error("That isn't the owner passphrase."); write(sessionStorage, "htc.owner.unlocked", true); },
   };
   HTC.auth = A;
-  /** Admin: the server-assigned "admin" role (Azure), or owner mode unlocked on this device. */
-  HTC.isAdmin = () => { const s = A.session(); return (s && s.method === "swa" && (s.roles || []).includes("admin")) || A.ownerUnlocked(); };
+
+  // Appearance (theme, background, layout), applied before anything draws, on every page.
+  HTC.APPEARANCE = {
+    theme: [["dark", "Dark"], ["light", "Light"], ["midnight", "Midnight blue"], ["forest", "Forest"], ["contrast", "High contrast"]],
+    bg: [["plain", "Plain"], ["grid", "Grid"], ["dots", "Dots"], ["glow", "Soft glow"], ["circuit", "Circuit lines"]],
+    width: [["standard", "Standard width"], ["wide", "Wide"], ["full", "Full width"]],
+    density: [["comfortable", "Comfortable"], ["compact", "Compact"]],
+    text: [["s", "Small text"], ["m", "Medium text"], ["l", "Large text"]],
+  };
+  HTC.applyAppearance = (set) => {
+    const s = set || read(localStorage, "htc.settings.v1") || {};
+    const el = document.documentElement;
+    Object.keys(HTC.APPEARANCE).forEach((k) => {
+      const ok = HTC.APPEARANCE[k].map(([v]) => v);
+      const v = ok.includes(s["ui_" + k]) ? s["ui_" + k] : ok[k === "text" ? 1 : 0];
+      el.setAttribute(k === "theme" ? "data-theme" : "data-" + k, v);
+    });
+  };
+  HTC.applyAppearance();
+  /** Full access: the owner account, or the server-assigned "admin" role on Azure. */
+  HTC.isAdmin = () => { const s = A.session(); return !!s && (s.method === "owner" || (s.method === "swa" && (s.roles || []).includes("admin"))); };
 
   // On the main app: send people to sign in when profiles exist on this device and nobody is signed in.
   if (document.documentElement.dataset.page === "app" && !document.documentElement.dataset.single) {
@@ -894,7 +948,9 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
   }
 
   HTC.state = normalize(readLocal(KEY));
-  HTC.settings = Object.assign({ aiKey: "", aiModel: "claude-haiku-5-5", chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
+  HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
+  // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
+  if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
 
   // ---- optional cloud copy (Claude artifact only) ----
   let remote = null; // { ref } once connected
@@ -971,7 +1027,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     const f = fresh();
     if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
     else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; HTC.state.activity = {}; HTC.state.badges = {}; }
-    else if (cat === "settings") { const key = HTC.settings.aiKey; HTC.settings = { aiKey: key, aiModel: "claude-haiku-5-5", chatMode: "auto" }; HTC.saveSettings(); return; }
+    else if (cat === "settings") { HTC.settings = { chatMode: "auto" }; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
     else HTC.state.tracks[cat] = {};
     HTC.save();
   };
@@ -1002,11 +1058,11 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 </script>
 <script>
 /* js/ai.js */
-// Optional AI coach.
-// Order of preference:
-//   1. Running as a Claude artifact: ask Claude through the page's `sample` capability (no key).
-//   2. A personal Anthropic API key saved in Settings (kept in this browser only).
-//   3. Nothing: every AI button explains how to turn it on. The simulator works fully without AI.
+// Optional AI coach and AI callers, paired with the learner's own Claude account.
+// Pairing: sign in to Claude (claude.ai) in a browser tab and open the simulator there. The page
+// then asks Claude through its `sample` capability, on the learner's own Claude account. No API key
+// is used or stored. Without pairing, every AI button explains how to pair; the simulator works
+// fully without AI (callers use scripted replies).
 (function (HTC) {
   "use strict";
 
@@ -1022,10 +1078,9 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
   }
 
   HTC.ai = {
-    /** Which provider is active right now: "claude" | "key" | "none". */
+    /** Which provider is active right now: "claude" (paired) | "none". */
     async provider() {
       if (await getSample()) return "claude";
-      if (HTC.settings.aiKey) return "key";
       return "none";
     },
 
@@ -1043,32 +1098,12 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
         });
         return res.text;
       }
-      if (HTC.settings.aiKey) {
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": HTC.settings.aiKey,
-            "anthropic-version": "2023-06-01",
-            "anthropic-dangerous-direct-browser-access": "true",
-          },
-          body: JSON.stringify({
-            model: HTC.settings.aiModel || "claude-haiku-5-5",
-            max_tokens: 600,
-            system,
-            messages: [{ role: "user", content: prompt }],
-          }),
-        });
-        if (!r.ok) {
-          const body = await r.text().catch(() => "");
-          throw new Error("The AI service answered " + r.status + ". " + body.slice(0, 200));
-        }
-        const data = await r.json();
-        return (data.content || []).map((c) => c.text || "").join("");
-      }
-      throw new Error("AI coach is off. Add an Anthropic API key in Settings to turn it on.");
+      throw new Error("AI isn't paired yet. Sign in to Claude in another tab and open HelpDesk to Cloud there (Settings → Pair your Claude).");
     },
   };
+
+  /** Where to open the simulator inside Claude (the published page). */
+  HTC.CLAUDE_URL = "https://claude.ai/artifact/3agpZzJ8zTtzM41CLP61Dq";
 
   HTC.COACH_RULES =
     "You are a patient senior IT technician coaching a trainee inside a practice simulator. " +
@@ -1087,7 +1122,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     const stateEl = el.querySelector("[data-ai-state]");
     HTC.ai.provider().then((p) => {
       stateEl.textContent =
-        p === "claude" ? "Uses Claude" : p === "key" ? "Uses your API key" : "Off: add a key in Settings";
+        p === "claude" ? "Uses your Claude" : "Off: pair your Claude in Settings";
     });
     el.querySelector("[data-ai-go]").addEventListener("click", async (e) => {
       const btn = e.currentTarget;
@@ -14280,7 +14315,7 @@ ${consoles.map((d) => `<div class="nl-con" data-con="${esc(d.id)}" hidden></div>
 // The person on the other end of a ticket, as a chat conversation (no phone call needed).
 //
 // Two ways to answer:
-//  - AI: when AI is on (Claude artifact or your own API key), the caller is role-played by AI,
+//  - AI: when AI is on (paired with the learner's Claude), the caller is role-played by AI,
 //    so you can ask anything in your own words.
 //  - Scripted: without AI, the caller recognizes common questions (employee ID, manager,
 //    computer name, when it started, error messages, "try again now"...) and answers in character.
@@ -14751,7 +14786,7 @@ docs/                 <span class="d">roadmap, architecture, devlog</span></div>
     let prevMastered = true;
     HTC.data.stages.forEach((s) => {
       let state;
-      const placed = HTC.settings.adminUnlockAll && HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
+      const placed = HTC.isAdmin && HTC.isAdmin() ? HTC.data.stages.length - 1 : HTC.placementStage ? HTC.placementStage() : 0;
       const idx = HTC.data.stages.indexOf(s);
       if (s.id === "helpdesk") state = hd.mastered ? "mastered" : placed > 0 ? "placed" : "active";
       else if (idx <= placed) state = idx === placed ? "active" : "placed";
@@ -16351,6 +16386,7 @@ ${cmds.map((c) => `<div class="cmd-card"><code class="cmd-line">${esc(c)}</code>
   function renderMap(main, track, c, items, S) {
     const info = HTC.data.trackInfo[track];
     const front = frontier(track, items);
+    const allOpen = HTC.isAdmin && HTC.isAdmin(); // the owner account sees every lesson unlocked
     const doneN = items.filter((i) => isDone(track, i.id)).length;
     const glyph = (it, i) => it.capstone ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' : it.kind === "project" ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
       : it.kind === "recap" ? "?" : String(items.filter((x, j) => j <= i && (x.kind === "lesson" || x.kind === "drill")).length);
@@ -16368,7 +16404,7 @@ ${c.examMap ? examMapHtml(c, track) : ""}
       const uDone = its.filter((x) => isDone(track, x.id)).length;
       const next = its.find((x) => !isDone(track, x.id));
       const nextIdx = next ? items.indexOf(next) : -1;
-      const unlocked = nextIdx === -1 || nextIdx <= front;
+      const unlocked = allOpen || nextIdx === -1 || nextIdx <= front;
       const H = 124;
       const pts = its.map((x, k) => [210 + Math.sin(k * 1.2) * 115, 50 + k * H]);
       const d = pts.map(([x, y], k) => (k ? "S " + (pts[k - 1][0] + x) / 2 + " " + (y - H / 2) + " " + x + " " + y : "M " + x + " " + y)).join(" ");
@@ -16379,7 +16415,7 @@ ${c.examMap ? examMapHtml(c, track) : ""}
     <svg class="path-line" viewBox="0 0 420 ${50 + (its.length - 1) * H + 70}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/></svg>
     ${its.map((x, k) => {
       const gi = items.indexOf(x);
-      const st = isDone(track, x.id) ? "done" : gi === front ? "current" : gi < front ? "done" : "locked";
+      const st = isDone(track, x.id) ? "done" : gi === front || allOpen ? "current" : gi < front ? "done" : "locked";
       const mcls = st === "done" && practicable(x) ? (isMastered(track, x) ? " mastered" : " needs-practice") : "";
       return `<button class="hex-node ${st}${mcls} k-${x.kind}${x.capstone ? " k-capstone" : ""}" style="left:${pts[k][0]}px;top:${pts[k][1]}px" data-open="${x.id}" ${st === "locked" ? "disabled" : ""} aria-label="${esc(x.title)}${st === "locked" ? " (locked)" : st === "done" ? " (done)" : ""}">
         <span class="hex">${st === "done" ? (isMastered(track, x) ? "★" : "✓") : glyph(x, gi)}</span><span class="hex-label">${esc(x.kind === "recap" ? "Recap quiz" : x.title.replace(/^(Project|Capstone): /, ""))}</span></button>`;
@@ -17424,80 +17460,11 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
 
 </script>
 <script>
-/* js/views/admin.js */
-// #admin: owner tools. Access: the "admin" role from Azure Static Web Apps sign-in (assigned by
-// invitation in the Azure portal), or owner mode on this device (a separate passphrase).
-// Everything here works on public course content and this browser's own data; there's no
-// private server data to protect, so the page is about convenience, not secrecy.
-(function (HTC) {
-  "use strict";
-  const { esc, $, $$ } = HTC;
-  const A = () => HTC.auth;
-
-  function gate(main) {
-    const set = A().ownerSet();
-    main.innerHTML = `<h1>Admin</h1>
-<p class="lead muted">Owner tools: preview every stage, override placement, and see what content exists.</p>
-<div class="grid2">
-<section class="panel"><h2>On the hosted site (Azure)</h2><p class="small">Sign in with GitHub or Microsoft. The site owner gives your account the <code>admin</code> role in the Azure portal (Static Web App → Role management → Invite). The role comes from Azure's server, so it can't be faked by editing the page.</p><a class="btn" href="signin.html?next=%23admin">Go to sign in</a></section>
-<section class="panel"><h2>Owner mode on this device</h2>
-${set ? `<form id="own"><label class="field">Owner passphrase<input type="password" id="op" autocomplete="current-password" required></label><button class="btn primary" type="submit">Unlock admin</button></form>`
-      : `<p class="small">No owner passphrase is set on this device yet. The first person to set one becomes the owner here. Use 12+ characters you don't use anywhere else.</p><form id="own"><label class="field">New owner passphrase<input type="password" id="op" minlength="12" autocomplete="new-password" required></label><label class="field">Again<input type="password" id="op2" minlength="12" autocomplete="new-password" required></label><button class="btn primary" type="submit">Set and unlock</button></form>`}
-<p class="small muted" id="omsg" role="status"></p></section></div>`;
-    $("#own", main).addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const m = $("#omsg", main);
-      try {
-        if (set) await A().ownerUnlock($("#op", main).value);
-        else { if ($("#op", main).value !== $("#op2", main).value) throw new Error("They don't match."); await A().ownerSetup($("#op", main).value); }
-        HTC.views.admin(main);
-      } catch (err) { m.textContent = err.message; }
-    });
-  }
-
-  HTC.views.admin = (main) => {
-    if (!HTC.isAdmin()) return gate(main);
-    const st = HTC.data.stages;
-    const courses = Object.entries(HTC.data.courses);
-    const banks = {};
-    HTC.data.quiz.forEach((q) => { const k = (q.obj || "Other").split(":")[0]; banks[k] = (banks[k] || 0) + 1; });
-    const levels = (HTC.data.placementLevels || []).map((l, i) => [l, (HTC.data.placementBank || []).filter((q) => q.level === i).length]);
-    const p = HTC.state.placement;
-    const sess = A().session();
-    main.innerHTML = `<h1>Admin</h1>
-<p class="small muted">Signed in as ${esc(sess ? sess.name + " (" + sess.method + ")" : "owner on this device")}${A().ownerUnlocked() ? " · owner mode on" : ""}.</p>
-<section class="panel"><h2 style="margin-top:0">Preview</h2>
-<label class="chip"><input type="checkbox" id="unlockAll" ${HTC.settings.adminUnlockAll ? "checked" : ""}><span>Unlock every career stage on this device, whatever the placement</span></label>
-<div class="row" style="margin-top:10px"><label class="field">Set my placement to<select id="ovr">${st.map((s, i) => `<option value="${i}" ${p && p.stage === i ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select></label><button class="btn" data-act="ovr">Apply</button><a class="btn ghost" href="#career">Open the career map</a></div></section>
-
-<section class="panel" style="margin-top:14px"><h2 style="margin-top:0">Stages</h2>
-<div class="scroll"><table><thead><tr><th>Stage</th><th>Job simulator</th><th>Courses</th><th>Free resources</th><th>Certifications</th></tr></thead><tbody>
-${st.map((s) => `<tr><td><strong>${esc(s.title)}</strong></td><td>${s.status === "live" ? '<span class="ok-t">Live</span>' : "Planned"}</td><td>${(HTC.data.stageCourses[s.id] || []).length}</td><td>${(HTC.data.resources || []).filter((r) => r.stages.includes(s.id)).length}</td><td class="small">${esc(s.certs.map((c) => c.name).join(", "))}</td></tr>`).join("")}</tbody></table></div>
-<p class="small muted">Help Desk has the full job simulator. Later stages have their courses, placement questions and resources; their simulators are on the roadmap.</p></section>
-
-<div class="grid2" style="margin-top:14px">
-<section class="panel"><h2 style="margin-top:0">Courses</h2><table><tbody>${courses.map(([k, c]) => `<tr><td><a href="#${k}">${esc(c.title)}</a></td><td class="num">${c.units.length} units</td><td class="num">${c.units.flatMap((u) => u.items).length} items</td></tr>`).join("")}</tbody></table></section>
-<section class="panel"><h2 style="margin-top:0">Question banks</h2><table><tbody>${Object.entries(banks).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table>
-<h3>Placement check</h3><table><tbody>${levels.map(([l, n]) => `<tr><td>${esc(l)}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table></section></div>
-
-<section class="panel" style="margin-top:14px"><h2 style="margin-top:0">Profiles on this device</h2>
-${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${esc(x.name)}</td><td class="small muted">created ${esc(String(x.created).slice(0, 10))}</td><td><button class="btn small ghost" data-del="${esc(x.id)}">Delete profile and its progress</button></td></tr>`).join("")}</tbody></table>` : `<p class="small muted">None. People are using guest mode.</p>`}
-<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="lock">Leave admin (lock owner mode)</button></div></section>`;
-    $("#unlockAll", main).addEventListener("change", (e) => { HTC.settings.adminUnlockAll = e.target.checked; HTC.saveSettings(); HTC.toast && HTC.toast(e.target.checked ? "Every stage unlocked on this device" : "Stages follow placement again"); });
-    $("[data-act=ovr]", main).addEventListener("click", () => { HTC.state.placement = Object.assign(HTC.state.placement || { level: "admin", certs: [], studying: [], goal: "", hours: "60", score: 0 }, { stage: Number($("#ovr", main).value), date: new Date().toISOString() }); HTC.save(); HTC.toast && HTC.toast("Placement set"); });
-    let confirmId = null;
-    $$("[data-del]", main).forEach((b) => b.addEventListener("click", () => { if (confirmId !== b.dataset.del) { confirmId = b.dataset.del; b.textContent = "Click again to delete"; return; } A().deleteProfile(b.dataset.del); HTC.views.admin(main); }));
-    $("[data-act=lock]", main).addEventListener("click", () => { sessionStorage.removeItem("htc.owner.unlocked"); HTC.views.admin(main); });
-  };
-})(window.HTC);
-
-</script>
-<script>
 /* js/views/options.js */
 // Settings: name, AI coach, backup/restore, reset.
 (function (HTC) {
   "use strict";
-  const { esc, $ } = HTC;
+  const { esc, $, $$ } = HTC;
 
   HTC.views.options = (main) => {
     main.innerHTML = `
@@ -17508,15 +17475,19 @@ ${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${
   <div class="row" style="margin-top:10px"><button class="btn primary" id="saveName">Save name</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">AI coach and AI caller</h2>
-  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. Without it, callers use scripted replies.</p>
+  <h2 style="margin-top:0">Appearance</h2>
+  <p class="small muted" style="margin-top:0">Theme, background and layout. Saved in this browser and applied right away.</p>
+  <div class="appearance">${Object.entries(HTC.APPEARANCE).map(([k, opts]) => `<label class="field">${{ theme: "Theme", bg: "Background", width: "Page width", density: "Spacing", text: "Text size" }[k]}<select data-ui="${k}">${opts.map(([v, l]) => `<option value="${v}" ${(document.documentElement.getAttribute(k === "theme" ? "data-theme" : "data-" + k) === v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="uireset">Back to the defaults</button></div>
+</section>
+<section class="panel" style="max-width:720px;margin-top:16px">
+  <h2 style="margin-top:0">Pair your Claude</h2>
+  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. It uses <strong>your own Claude account</strong>: no API key, nothing to copy. Without it, callers use scripted replies.</p>
   <p id="aiState" class="small muted">Checking…</p>
-  <label class="field">Anthropic API key (optional)<input type="password" id="key" value="${esc(HTC.settings.aiKey)}" autocomplete="off" placeholder="sk-ant-…"></label>
-  <label class="field" style="margin-top:10px">Model<input type="text" id="model" value="${esc(HTC.settings.aiModel)}"></label>
-  <p class="small muted">Your key is stored only in this browser and sent only to api.anthropic.com. Each hint costs a fraction of a cent on your own account. Leave it blank to use the simulator without AI.</p>
+  <ol class="small pair-steps"><li>In another tab, <a href="https://claude.ai/login" target="_blank" rel="noopener noreferrer">sign in to Claude</a>, the same way you'd sign in to your email.</li><li><a href="${esc(HTC.CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open HelpDesk to Cloud in Claude</a>. Bookmark it.</li><li>Use the simulator from that tab. Your progress there is saved with your Claude account.</li></ol>
   <label class="field" style="margin-top:10px">Ticket chat
     <select id="chatMode"><option value="auto" ${HTC.settings.chatMode !== "scripted" ? "selected" : ""}>Use AI for callers when available</option><option value="scripted" ${HTC.settings.chatMode === "scripted" ? "selected" : ""}>Always use scripted callers (no AI)</option></select></label>
-  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save AI settings</button><button class="btn" id="clearKey">Remove key</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Course hints</h2>
@@ -17546,12 +17517,13 @@ ${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${
 </section>`;
 
     HTC.ai.provider().then((p) => {
-      $("#aiState", main).textContent = p === "claude" ? "Running inside Claude: the coach works without a key." : p === "key" ? "The coach uses your API key." : "The coach is off.";
+      { const el = $("#aiState", main); el.textContent = p === "claude" ? "✓ Paired: you're in Claude, so the coach and callers use your Claude account." : "Not paired here. Follow the steps below to use your Claude."; el.className = "small " + (p === "claude" ? "ok-t" : "muted"); }
     });
     $("#stepHints", main).addEventListener("change", (e) => { HTC.settings.stepHints = e.target.checked; HTC.saveSettings(); HTC.toast("Step-by-step hints " + (e.target.checked ? "on" : "off")); });
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
-    $("#saveKey", main).addEventListener("click", () => { HTC.settings.aiKey = $("#key", main).value.trim(); HTC.settings.aiModel = $("#model", main).value.trim() || "claude-haiku-5-5"; HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("AI settings saved"); HTC.views.options(main); });
-    $("#clearKey", main).addEventListener("click", () => { HTC.settings.aiKey = ""; HTC.saveSettings(); HTC.toast("Key removed"); HTC.views.options(main); });
+    $$("[data-ui]", main).forEach((sel) => sel.addEventListener("change", () => { HTC.settings["ui_" + sel.dataset.ui] = sel.value; HTC.saveSettings(); HTC.applyAppearance(HTC.settings); }));
+    $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
+    $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
     $("#dl", main).addEventListener("click", () => {
       try {
@@ -17574,7 +17546,7 @@ ${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${
     const tr = HTC.state.tracks;
     const cats = [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }]
       .concat((HTC.tracks || []).filter((t) => HTC.data.courses[t]).map((t) => { const items = HTC.data.courses[t].units.flatMap((u) => u.items); return { id: t, name: HTC.data.courses[t].title + " course", what: items.filter((x) => tr[t] && tr[t][x.id]).length + " of " + items.length + " lessons and projects done (XP you earned stays)" }; }))
-      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, AI model and chat mode (your API key stays)" }]);
+      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, chat mode, theme and layout" }]);
     $("#resets", main).innerHTML = cats.map((c) => `<div class="reset-row"><div><strong>${esc(c.name)}</strong><p class="small muted">${esc(c.what)}</p></div><button class="btn small" data-reset="${c.id}">Reset</button></div>`).join("");
     main.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.armed) {
@@ -17608,7 +17580,7 @@ ${A().profiles().length ? `<table><tbody>${A().profiles().map((x) => `<tr><td>${
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "session", "resources", "admin", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "session", "resources", "profile", "options"];
   const main = document.getElementById("main");
 
   const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");

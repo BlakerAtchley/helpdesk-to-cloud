@@ -1,7 +1,7 @@
 // Settings: name, AI coach, backup/restore, reset.
 (function (HTC) {
   "use strict";
-  const { esc, $ } = HTC;
+  const { esc, $, $$ } = HTC;
 
   HTC.views.options = (main) => {
     main.innerHTML = `
@@ -12,15 +12,19 @@
   <div class="row" style="margin-top:10px"><button class="btn primary" id="saveName">Save name</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">AI coach and AI caller</h2>
-  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. Without it, callers use scripted replies.</p>
+  <h2 style="margin-top:0">Appearance</h2>
+  <p class="small muted" style="margin-top:0">Theme, background and layout. Saved in this browser and applied right away.</p>
+  <div class="appearance">${Object.entries(HTC.APPEARANCE).map(([k, opts]) => `<label class="field">${{ theme: "Theme", bg: "Background", width: "Page width", density: "Spacing", text: "Text size" }[k]}<select data-ui="${k}">${opts.map(([v, l]) => `<option value="${v}" ${(document.documentElement.getAttribute(k === "theme" ? "data-theme" : "data-" + k) === v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="uireset">Back to the defaults</button></div>
+</section>
+<section class="panel" style="max-width:720px;margin-top:16px">
+  <h2 style="margin-top:0">Pair your Claude</h2>
+  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. It uses <strong>your own Claude account</strong>: no API key, nothing to copy. Without it, callers use scripted replies.</p>
   <p id="aiState" class="small muted">Checking…</p>
-  <label class="field">Anthropic API key (optional)<input type="password" id="key" value="${esc(HTC.settings.aiKey)}" autocomplete="off" placeholder="sk-ant-…"></label>
-  <label class="field" style="margin-top:10px">Model<input type="text" id="model" value="${esc(HTC.settings.aiModel)}"></label>
-  <p class="small muted">Your key is stored only in this browser and sent only to api.anthropic.com. Each hint costs a fraction of a cent on your own account. Leave it blank to use the simulator without AI.</p>
+  <ol class="small pair-steps"><li>In another tab, <a href="https://claude.ai/login" target="_blank" rel="noopener noreferrer">sign in to Claude</a>, the same way you'd sign in to your email.</li><li><a href="${esc(HTC.CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open HelpDesk to Cloud in Claude</a>. Bookmark it.</li><li>Use the simulator from that tab. Your progress there is saved with your Claude account.</li></ol>
   <label class="field" style="margin-top:10px">Ticket chat
     <select id="chatMode"><option value="auto" ${HTC.settings.chatMode !== "scripted" ? "selected" : ""}>Use AI for callers when available</option><option value="scripted" ${HTC.settings.chatMode === "scripted" ? "selected" : ""}>Always use scripted callers (no AI)</option></select></label>
-  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save AI settings</button><button class="btn" id="clearKey">Remove key</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Course hints</h2>
@@ -50,12 +54,13 @@
 </section>`;
 
     HTC.ai.provider().then((p) => {
-      $("#aiState", main).textContent = p === "claude" ? "Running inside Claude: the coach works without a key." : p === "key" ? "The coach uses your API key." : "The coach is off.";
+      { const el = $("#aiState", main); el.textContent = p === "claude" ? "✓ Paired: you're in Claude, so the coach and callers use your Claude account." : "Not paired here. Follow the steps below to use your Claude."; el.className = "small " + (p === "claude" ? "ok-t" : "muted"); }
     });
     $("#stepHints", main).addEventListener("change", (e) => { HTC.settings.stepHints = e.target.checked; HTC.saveSettings(); HTC.toast("Step-by-step hints " + (e.target.checked ? "on" : "off")); });
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
-    $("#saveKey", main).addEventListener("click", () => { HTC.settings.aiKey = $("#key", main).value.trim(); HTC.settings.aiModel = $("#model", main).value.trim() || "claude-haiku-5-5"; HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("AI settings saved"); HTC.views.options(main); });
-    $("#clearKey", main).addEventListener("click", () => { HTC.settings.aiKey = ""; HTC.saveSettings(); HTC.toast("Key removed"); HTC.views.options(main); });
+    $$("[data-ui]", main).forEach((sel) => sel.addEventListener("change", () => { HTC.settings["ui_" + sel.dataset.ui] = sel.value; HTC.saveSettings(); HTC.applyAppearance(HTC.settings); }));
+    $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
+    $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
     $("#dl", main).addEventListener("click", () => {
       try {
@@ -78,7 +83,7 @@
     const tr = HTC.state.tracks;
     const cats = [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }]
       .concat((HTC.tracks || []).filter((t) => HTC.data.courses[t]).map((t) => { const items = HTC.data.courses[t].units.flatMap((u) => u.items); return { id: t, name: HTC.data.courses[t].title + " course", what: items.filter((x) => tr[t] && tr[t][x.id]).length + " of " + items.length + " lessons and projects done (XP you earned stays)" }; }))
-      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, AI model and chat mode (your API key stays)" }]);
+      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, chat mode, theme and layout" }]);
     $("#resets", main).innerHTML = cats.map((c) => `<div class="reset-row"><div><strong>${esc(c.name)}</strong><p class="small muted">${esc(c.what)}</p></div><button class="btn small" data-reset="${c.id}">Reset</button></div>`).join("");
     main.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.armed) {

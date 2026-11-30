@@ -1,7 +1,7 @@
 // The person on the other end of a ticket, as a chat conversation (no phone call needed).
 //
 // Two ways to answer:
-//  - AI: when AI is on (Claude artifact or your own API key), the caller is role-played by AI,
+//  - AI: when AI is on (paired with the learner's Claude), the caller is role-played by AI,
 //    so you can ask anything in your own words.
 //  - Scripted: without AI, the caller recognizes common questions (employee ID, manager,
 //    computer name, when it started, error messages, "try again now"...) and answers in character.

@@ -26,7 +26,7 @@ css/styles.css        dark theme; the comment at the top explains the design cho
 js/
   util.js             HTC.esc (escape HTML), $, toast, copy, HTC.tempPassword
   state.js            load/save progress; optional sync to a Claude account
-  ai.js               optional AI: Claude (inside Claude) or the learner's own API key
+  ai.js               optional AI, paired with the learner's own Claude account (no API keys)
   data/
     career.js         the six stages and their certifications; course descriptions
     kb.js             how-to articles
@@ -145,13 +145,14 @@ Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for th
 
 `learn.js` records each run of a lesson or project in `state.tracks[course][id]` as `runs` and `clean`. A run is clean when no hint, solution, "type it for me" or editor fill was used. A lesson is mastered after 2 clean runs, a project after 1 (`HTC.learnMastery`). "Practice again from memory" opens a fresh lab in the same lesson. The journey map marks mastered items with ★ and lists what still needs practice.
 
-## Sign-in, roles and admin
+## Sign-in, roles and owner access
 
 `js/auth.js` loads before `state.js` on every page. Progress is stored under `htc.progress.v1` for guests, and under `htc.progress.v1:<profile>` for each signed-in profile.
 
 - **Azure Static Web Apps:** `signin.html` reads `/.auth/me` and keeps the provider's roles in the session.
-- **Elsewhere:** local profiles use PBKDF2 passphrase hashes.
-- **Admin:** `HTC.isAdmin()` is true with the `admin` role or owner mode on the device. `staticwebapp.config.json` sets the security headers on Azure.
+- **Elsewhere:** local profiles use PBKDF2 password hashes. Names may contain only letters, numbers and spaces (`NAME_OK`).
+- **Owner:** the owner account is checked against a salted PBKDF2 hash embedded in `auth.js`; repeated failures lock it out for a while. `HTC.isAdmin()` is true for the owner session or the SWA `admin` role, and it opens every stage (`career.js`) and every lesson (`learn.js`).
+- **Appearance:** `HTC.applyAppearance()` sets `data-theme`, `data-bg`, `data-width`, `data-density` and `data-text` on `<html>` from the saved `ui_*` settings. `staticwebapp.config.json` sets the security headers on Azure.
 
 ## Placement
 
