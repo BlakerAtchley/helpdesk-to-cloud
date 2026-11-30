@@ -50,6 +50,7 @@
       mustChange: false,
       pwdChangedDaysAgo: randInt(3, 80),
       mobile: String(randInt(1000, 9999)), // last 4 digits of the mobile number on file
+      email: username + "@corp.example",
     };
   }
 
@@ -73,10 +74,17 @@
     };
   }
 
-  /** A small company: 8 people in a few departments, each with a workstation. */
+  const MODELS = ["Dell Latitude 7450", "HP EliteBook 840 G11", "Lenovo ThinkPad T14 Gen 5"];
+  const isoDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+
+  /**
+   * A small company: 16 people in 4 departments, each with a workstation, plus the servers,
+   * asset records, spare laptops, mailboxes and email quarantine the help desk tools show.
+   * One world lasts a whole shift, so several tickets can be open at once.
+   */
   function makeWorld() {
     const taken = new Set();
-    const depts = shuffle(DEPTS).slice(0, 3);
+    const depts = shuffle(DEPTS).slice(0, 4);
     const users = [];
     depts.forEach((d) => {
       const mgr = makeUser(d, taken);
@@ -84,19 +92,40 @@
       mgr.isMgr = true;
       mgr.manager = "Victoria Hayes";
       users.push(mgr);
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const u = makeUser(d, taken);
         u.manager = mgr.name;
         users.push(u);
       }
     });
     const pcs = users.map((u, i) => makePc(u, 100 + i * 7));
-    return { users, pcs, log: [], remote: { host: null, consent: null } };
+    const assets = pcs.map((pc, i) => ({
+      tag: "AST-" + (20410 + i * 3), host: pc.host, user: pc.owner, kind: i % 3 === 0 ? "Desktop" : "Laptop",
+      model: pick(MODELS), purchased: isoDays(-randInt(200, 900)), warrantyEnd: isoDays(randInt(-200, 500)), status: "In use", claim: null,
+    }));
+    const shelf = [0, 1, 2].map((i) => ({ tag: "LNR-" + (310 + i), model: MODELS[i], status: "Ready", user: null }));
+    const svc = (name, status) => ({ name, status: status || "Running" });
+    const servers = [
+      { name: "dc01", role: "Domain controller, DNS, DHCP", status: "Online", cpu: 12, services: [svc("Active Directory Domain Services"), svc("DNS Server"), svc("DHCP Server")], events: ["Info: DHCP lease renewals normal"] },
+      { name: "fs01", role: "File server (\\\\fs01\\shared, home drives)", status: "Online", cpu: 21, services: [svc("Server"), svc("DFS Replication")], events: ["Info: Backup completed 02:00"] },
+      { name: "print01", role: "Print server", status: "Online", cpu: 6, services: [svc("Print Spooler"), svc("Print Management Service")], events: ["Info: 412 jobs printed yesterday"], queue: 0 },
+      { name: "web01", role: "Intranet web server (intranet.corp.local)", status: "Online", cpu: 18, services: [svc("World Wide Web Publishing Service"), svc("Windows Process Activation Service")], events: ["Info: Site moved to 10.0.8.40 yesterday"] },
+    ];
+    const mailboxes = {};
+    users.forEach((u) => (mailboxes[u.username] = { quota: 50, used: Math.round(randInt(80, 380)) / 10, archive: false, rules: pick([[], [{ name: "Newsletters", action: "Move messages from newsletters@ to folder Newsletters" }], [{ name: "Team updates", action: "Move messages with \"[Team]\" in the subject to folder Team" }]]) }));
+    const quarantine = [
+      { id: "Q-" + randInt(1000, 4999), from: "it-support@micros0ft-helpdesk.example", to: pick(users).email, subject: "Your password expires today - verify now", reason: "Phishing", score: 9.6, legit: false, released: false },
+      { id: "Q-" + randInt(5000, 9999), from: "deals@cheap-toner-outlet.example", to: pick(users).email, subject: "70% off toner this week only", reason: "Spam", score: 7.8, legit: false, released: false },
+    ];
+    return { users, pcs, assets, shelf, servers, mailboxes, quarantine, log: [], busy: [], remote: { host: null, consent: null } };
   }
+  HTC.makeWorld = makeWorld;
 
   const userOf = (w, username) => w.users.find((u) => u.username === username);
   const pcOf = (w, username) => w.pcs.find((p) => p.owner === username);
-  const staffOnly = (w) => w.users.filter((u) => !u.isMgr);
+  /** People not already part of another open ticket this shift. */
+  const free = (w) => w.users.filter((u) => !w.busy.includes(u.username));
+  const staffOnly = (w) => free(w).filter((u) => !u.isMgr);
 
   /** Caller verification line for the ticket text. */
   const callerSays = (u, wrongManager) =>
@@ -161,9 +190,9 @@
     id: "group-add", cat: "Access", type: "request", impact: "Low", urgency: "Medium", verify: false,
     kb: ["kb-type"], obj: ["A+ 220-1202 Operating systems: users and groups", "ITIL: service request"], kw: ["group", "added", "approv"],
     setup(w) {
-      const mgrs = w.users.filter((u) => u.isMgr);
+      const mgrs = free(w).filter((u) => u.isMgr);
       const mgr = pick(mgrs);
-      const staff = w.users.filter((u) => u.manager === mgr.name);
+      const staff = staffOnly(w).filter((u) => u.manager === mgr.name);
       const u = pick(staff);
       const g = pick(GROUPS.slice(1));
       this.target = u.username;
@@ -232,7 +261,7 @@
     id: "vishing", cat: "Security", type: "incident", impact: "Medium", urgency: "Medium", priorities: ["P2", "P3"], escalate: "Security Operations", verify: true, idFail: true,
     kb: ["kb-identity", "kb-escalate"], obj: ["A+ 220-1202 Security: social engineering", "Security+: social engineering"], kw: ["verif", "fail", "social", "security"],
     setup(w) {
-      const mgrs = w.users.filter((u) => u.isMgr);
+      const mgrs = free(w).filter((u) => u.isMgr);
       const u = pick(mgrs);
       const fake = pick(FIRST) + " " + pick(LAST);
       this.target = u.username;
@@ -548,8 +577,11 @@
     id: "server-down", cat: "Network", type: "incident", impact: "Medium", urgency: "High", escalate: "Server Team", verify: false,
     kb: ["kb-priority", "kb-escalate"], obj: ["ITIL: incident priority", "A+ 220-1202 Operational procedures: escalation"], kw: ["server", "fs01", "department", "escalat"],
     setup(w) {
-      const mgr = pick(w.users.filter((u) => u.isMgr));
+      const mgr = pick(free(w).filter((u) => u.isMgr));
       this.target = mgr.username;
+      const fs = w.servers.find((x) => x.name === "fs01");
+      fs.status = "Not responding"; fs.cpu = 0; fs.services.forEach((x) => (x.status = "Unknown"));
+      fs.events = ["Critical: Lost contact with fs01 at " + new Date(Date.now() - 18e5).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " (no heartbeat, no ping)", "Warning: Power supply 2 fault reported by out-of-band management"];
       return {
         title: "Whole team can't open the shared drive",
         requester: mgr, channel: "Phone",
@@ -567,7 +599,7 @@
     id: "wifi-out", cat: "Network", type: "incident", impact: "High", urgency: "High", escalate: "Network Operations", verify: false,
     kb: ["kb-priority", "kb-escalate"], obj: ["ITIL: major incident", "A+ 220-1201 Network troubleshooting"], kw: ["wi-fi", "wifi", "building", "outage"],
     setup(w) {
-      const u = pick(w.users);
+      const u = pick(free(w));
       this.target = u.username;
       return {
         title: "Wi-Fi down across the building",
@@ -582,6 +614,112 @@
     solution: "High impact × High urgency = P1 → Incident → Escalate to Network Operations immediately.",
   });
 
+  // ---------- tickets for the Server Room, PC Shelf, Asset Management, Mail Admin and Mail Security ----------
+  T.push({
+    id: "spooler", cat: "Hardware", type: "incident", impact: "Medium", urgency: "Medium", verify: false,
+    kb: ["kb-printer"], obj: ["A+ 220-1202 Operating systems: Windows services", "A+ 220-1201 Printer troubleshooting"], kw: ["spooler", "print01", "restart"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const ps = w.servers.find((x) => x.name === "print01");
+      ps.services[0].status = "Stopped"; ps.queue = randInt(28, 45);
+      ps.events = ["Error: The Print Spooler service terminated unexpectedly", "Warning: " + ps.queue + " jobs waiting in queue"];
+      this.target = u.username;
+      return {
+        title: "Nobody on our floor can print",
+        requester: u, channel: "Chat",
+        body: "None of us on the second floor can print since lunch. Jobs just sit in the queue saying \"Error - Printing\". We tried two different printers.",
+      };
+    },
+    check(w) {
+      const ps = w.servers.find((x) => x.name === "print01");
+      const ok = ps.services[0].status === "Running";
+      const extra = w.log.filter((a) => a.t === "svcRestart" && a.server !== "print01");
+      const notes = [ok ? ["ok", "Print Spooler on print01 is running again; the queue cleared"] : ["no", "The Print Spooler service on print01 is still stopped"]];
+      if (extra.length) notes.push(["no", "You restarted services on other servers. Only touch what the ticket needs."]);
+      return { score: (ok ? 1 : 0) - (extra.length ? 0.4 : 0), notes };
+    },
+    hints: ["Several people and several printers: the problem is probably the print server, not one PC.", "Look at print01 in the Server Room.", "A stopped Print Spooler is something Tier 1 may restart."],
+    solution: "Server Room → print01 → Print Spooler is Stopped → Start/Restart → queue clears → Incident, Medium impact × Medium urgency = P3 → Resolve.",
+  });
+
+  T.push({
+    id: "laptop-dead", cat: "Hardware", type: "incident", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-escalate"], obj: ["A+ 220-1201 Hardware troubleshooting: no power", "A+ 220-1202 Operational procedures: asset management"], kw: ["warranty", "loaner", "ast-"],
+    setup(w) {
+      const u = pick(staffOnly(w).filter((x) => { const a = w.assets.find((y) => y.user === x.username); return a && a.kind === "Laptop"; }));
+      const a = w.assets.find((y) => y.user === u.username);
+      a.warrantyEnd = isoDays(randInt(90, 400));
+      this.target = u.username; this.tag = a.tag;
+      return {
+        title: "Laptop won't turn on at all",
+        requester: u, channel: "Phone",
+        body: "My laptop is completely dead. No lights, no fan, nothing, even plugged in. I tried my coworker's charger too. I have client calls this afternoon.",
+      };
+    },
+    check(w) {
+      const a = w.assets.find((y) => y.tag === this.tag);
+      const loaner = w.shelf.find((l) => l.user === this.target);
+      const notes = [];
+      let s = 0;
+      if (a.claim) { s += 0.5; notes.push(["ok", "Warranty repair claim opened for " + a.tag]); } else notes.push(["no", "No warranty claim was opened for the dead laptop (" + a.tag + ")"]);
+      if (loaner) { s += 0.5; notes.push(["ok", "Loaner " + loaner.tag + " shipped so the user can keep working"]); } else notes.push(["no", "The user has no computer: ship a loaner from the PC Shelf"]);
+      const wrong = w.shelf.filter((l) => l.user && l.user !== this.target);
+      if (wrong.length) { s -= 0.3; notes.push(["no", "A loaner went to someone who didn't need one"]); }
+      return { score: s, notes };
+    },
+    hints: ["Find the laptop in Asset Management by the user's name.", "Under warranty? Open a warranty claim instead of buying a new one.", "The user still needs to work today: the PC Shelf has ready loaners."],
+    solution: "Asset Management → user's laptop → warranty active → Open warranty claim → PC Shelf → ship a loaner to the user → Incident, P3 → Resolve with the asset tag and loaner tag in notes.",
+  });
+
+  T.push({
+    id: "mailbox-full", cat: "Software", type: "incident", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-mailbox"], obj: ["A+ 220-1202 Software troubleshooting: email", "Microsoft 365: Exchange Online archiving"], kw: ["archive", "mailbox", "quota"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const mb = w.mailboxes[u.username];
+      mb.used = 49.8; mb.archive = false;
+      this.target = u.username;
+      return {
+        title: "Can't send email: mailbox full",
+        requester: u, channel: "Email",
+        body: "Outlook says my mailbox is full and I can't send anything. I have to send a contract today. Please don't make me delete old emails, I need them for records.",
+      };
+    },
+    check(w) {
+      const mb = w.mailboxes[this.target];
+      const ok = mb.archive && mb.used < 45;
+      return { score: ok ? 1 : 0, notes: [ok ? ["ok", "Online archive turned on; mailbox down to " + mb.used + " GB of " + mb.quota + " GB"] : ["no", "The mailbox is still full"]] };
+    },
+    hints: ["Look at the user's mailbox in Mail Admin.", "The quota is the licensed maximum, so it can't just be raised.", "The online archive moves old mail out of the mailbox without deleting it."],
+    solution: "Mail Admin → user's mailbox (49.8 of 50 GB) → Enable online archive → older mail moves to the archive → Incident, P3 → Resolve.",
+  });
+
+  T.push({
+    id: "quarantine", cat: "Security", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-quarantine", "kb-phish"], obj: ["Security+: email security and filtering", "A+ 220-1202 Security: phishing"], kw: ["quarantine", "release", "northwind"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const id = "Q-" + randInt(10000, 19999);
+      w.quarantine.unshift({ id, from: "accounts@northwind-supply.example", to: u.email, subject: "Invoice 48213 for October", reason: "Bulk", score: 5.2, legit: true, released: false });
+      w.quarantine.push({ id: "Q-" + randInt(20000, 29999), from: "accounts@northwind-suppIy.example", to: u.email, subject: "URGENT: updated bank details for invoice 48213", reason: "Phishing", score: 9.1, legit: false, released: false });
+      this.target = u.username; this.qid = id;
+      return {
+        title: "Vendor invoice never arrived",
+        requester: u, channel: "Portal",
+        body: "I'm waiting on an invoice from our supplier, Northwind Supply (accounts@northwind-supply.example). They say they sent it twice this morning but it never shows up, not even in Junk.",
+      };
+    },
+    check(w) {
+      const good = w.quarantine.find((m) => m.id === this.qid);
+      const bad = w.quarantine.filter((m) => !m.legit && m.released);
+      const notes = [good.released ? ["ok", "Released the real invoice from quarantine"] : ["no", "The vendor's invoice is still in quarantine"]];
+      if (bad.length) notes.push(["no", "You released a malicious message (" + bad[0].from + "). Look closely at sender addresses: suppIy uses a capital I."]);
+      return { score: (good.released ? 1 : 0) - (bad.length ? 0.7 : 0), notes };
+    },
+    hints: ["The message probably arrived but got caught by the filter.", "Mail Security lists quarantined messages. Match the sender exactly.", "Two messages look alike. Compare the domains letter by letter before releasing anything."],
+    solution: "Mail Security → find accounts@northwind-supply.example \"Invoice 48213\" (Bulk) → Release. Leave the look-alike northwind-suppIy.example message quarantined → Incident, P4 → Resolve.",
+  });
+
   HTC.data.ticketTemplates = T;
 
   // ---------- ticket creation ----------
@@ -589,7 +727,7 @@
   HTC.priorityFor = (impact, urgency) => PRI[impact][urgency];
 
   /** Build a playable ticket. Pass a template id to pick one, or nothing for a weighted random pick. */
-  HTC.newTicket = (tplId) => {
+  HTC.newTicket = (tplId, world) => {
     let tpl;
     if (tplId) tpl = T.find((t) => t.id === tplId);
     if (!tpl) {
@@ -601,8 +739,9 @@
       tpl = pick(pool);
     }
     const t = Object.create(tpl); // per-ticket fields (target, app, clicked…) live on this copy
-    const world = makeWorld();
+    world = world || makeWorld();
     const text = t.setup(world);
+    if (t.target && !world.busy.includes(t.target)) world.busy.push(t.target);
     const impact = t.impact, urgency = t.urgency;
     // The caller's verification details aren't printed in the ticket: the technician has
     // to ask for them in chat. Pull them out of the text and keep them for the caller.
@@ -636,11 +775,17 @@
     return tk;
   };
 
+  /** Free the ticket's people for new tickets once it's closed. */
+  HTC.releaseTicket = (tk) => { tk.world.busy = tk.world.busy.filter((x) => x !== tk.tpl.target); };
+
+  /** The world as one ticket sees it: shared state, but only that ticket's actions in the log. */
+  HTC.ticketView = (tk) => Object.assign({}, tk.world, { log: tk.world.log.filter((a) => !a.tk || a.tk === tk.id) });
+
   // ---------- grading ----------
   const CHANGE = ["reset", "unlock", "mfa", "enable", "disable", "groupAdd", "groupRemove"];
 
   HTC.gradeTicket = (tk, res) => {
-    const t = tk.tpl, w = tk.world, ex = tk.expected;
+    const t = tk.tpl, w = HTC.ticketView(tk), ex = tk.expected;
     const lines = []; // [label, points, max]
     const fb = []; // [ok|no, text]
 

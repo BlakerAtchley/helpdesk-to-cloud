@@ -72,6 +72,15 @@ ${ex('host = "db01"\ncpu = 93\nprint(f"{host} CPU is at {cpu}%")', "db01 CPU is 
             answer: 'host = "web01"\ncpu = 93\nprint(f"{host} CPU is at {cpu}%")',
           },
           {
+            id: "py-r1", kind: "recap", title: "Recap: check what you learned", minutes: 3,
+            obj: "Theory check for this unit",
+            questions: [
+              { q: "Which of these is a string?", a: ["\"web01\"", "web01", "42", "print"], c: 0, why: "Text in quotes is a string. web01 without quotes would be a variable name." },
+              { q: "What is 75 // 60?", a: ["1", "1.25", "15", "60"], c: 0, why: "// divides and drops the remainder." },
+              { q: "name = \"db01\"; print(f\"Host: {name}\") prints\u2026", a: ["Host: db01", "Host: {name}", "Host: name", "f\"Host: db01\""], c: 0, why: "An f-string swaps {name} for the variable's value." },
+            ],
+          },
+          {
             id: "py-p1", kind: "project", title: "Project: Ticket time report", minutes: 10,
             obj: "Uses lessons 1 to 4",
             brief: `<p>Your help desk lead wants a quick summary printed for each closed ticket. The ticket details are already in variables. Print three lines, exactly like this:</p>
@@ -154,6 +163,15 @@ ${ex('free = {"web01": 42, "db01": 6}\nprint(free["db01"])\nfree["fs01"] = 3\nfo
             tests: 'lines = [l.strip() for l in __out__.strip().splitlines()]\nassert lines == ["web01: 42 GB free", "db01: 6 GB free", "fs01: 3 GB free"], "Expected one line per server, like web01: 42 GB free. Got: " + repr(lines)',
             hints: ["for name, gb in free.items():", "print(f\"{name}: {gb} GB free\")"],
             answer: 'free = {"web01": 42, "db01": 6, "fs01": 3}\nfor name, gb in free.items():\n    print(f"{name}: {gb} GB free")',
+          },
+          {
+            id: "py-r2", kind: "recap", title: "Recap: check what you learned", minutes: 3,
+            obj: "Theory check for this unit",
+            questions: [
+              { q: "servers = [\"a\", \"b\", \"c\"]. What is servers[0]?", a: ["\"a\"", "\"b\"", "\"c\"", "3"], c: 0, why: "Counting starts at 0, so [0] is the first item." },
+              { q: "What does == do?", a: ["Compares two values", "Stores a value in a variable", "Adds two numbers", "Ends an if statement"], c: 0, why: "= assigns, == compares." },
+              { q: "free = {\"web01\": 42}. What is free[\"web01\"]?", a: ["42", "\"web01\"", "An error", "True"], c: 0, why: "A dictionary looks up the value stored under a key." },
+            ],
           },
           {
             id: "py-p2", kind: "project", title: "Project: Low disk space alert", minutes: 15,
