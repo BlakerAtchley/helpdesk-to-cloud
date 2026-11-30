@@ -151,6 +151,7 @@ Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for th
 
 - **Azure Static Web Apps:** `signin.html` reads `/.auth/me` and keeps the provider's roles in the session.
 - **Elsewhere:** local profiles use PBKDF2 password hashes. Names may contain only letters, numbers and spaces (`NAME_OK`).
+- **Claude artifact:** the viewer's Claude account (`user` capability) is the sign-in; progress syncs to `data/users/<id>/progress` in the artifact database. `HTC.store` wraps browser storage and falls back to memory when it's blocked.
 - **Owner:** the owner account is checked against a salted PBKDF2 hash embedded in `auth.js`; repeated failures lock it out for a while. `HTC.isAdmin()` is true for the owner session or the SWA `admin` role, and it opens every stage (`career.js`) and every lesson (`learn.js`).
 - **Appearance:** `HTC.applyAppearance()` sets `data-theme`, `data-bg`, `data-width`, `data-density` and `data-text` on `<html>` from the saved `ui_*` settings. `staticwebapp.config.json` sets the security headers on Azure.
 
