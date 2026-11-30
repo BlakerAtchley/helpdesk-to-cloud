@@ -54,10 +54,11 @@
     ["Read the ticket, then go to the Chat tab and say hello.", (tk) => tk.chat.msgs.some((m) => m.from === "me")],
     ["Ask the caller for their employee ID and their manager (tap the suggested questions or type your own).", (tk) => tk.chat.learned.empId && tk.chat.learned.manager],
     ["Open Directory and select the caller's account.", (tk) => tk.ui.dirSel === tk.tpl.target],
-    ["Click Verify identity and compare what they told you with the record. Both match? Choose Identity verified.", (tk) => tk.world.log.some((a) => a.t === "verify" && a.ok)],
+    ["Click Verify identity, then Send code: a 6-digit code goes by text to the phone on file, and the caller reads it back in Chat.", (tk) => tk.verifyCode && tk.chat.learned.code === tk.verifyCode.code],
+    ["Everything matches (ID, manager and code)? Choose Identity verified.", (tk) => tk.world.log.some((a) => a.t === "verify" && a.ok)],
     ["The status says Locked out and they know their password, so click Unlock (no reset needed).", (tk) => { const u = tk.world.users.find((x) => x.username === tk.tpl.target); return u && !u.locked; }],
     ["Back in Chat, ask them to try signing in again.", (tk) => tk.chat.confirmed],
-    ["Classify it: it's broken, so Incident. One person who can't work = P3.", (tk) => tk.res.type === "incident" && tk.res.priority === "P3"],
+    ["Classify it: something is broken, so Incident. Then answer the two priority questions: one person, and they can't work. That makes P3.", (tk) => tk.res.type === "incident" && tk.res.priority === "P3"],
     ["Write work notes: what was wrong, how you verified, what you did, how you confirmed.", (tk) => (tk.res.notes || "").trim().length >= 40],
     ["Click Resolve ticket.", () => false],
   ];
@@ -132,9 +133,15 @@
     <div class="resolve panel" style="display:grid;gap:14px">
     <h3 style="margin:0">Classify and close</h3>
     <div><div class="small muted" style="margin-bottom:6px">Ticket type</div>
-      <div class="seg">${radio("type", "incident", "Incident", res.type)}${radio("type", "request", "Service request", res.type)}</div></div>
-    <div><div class="small muted" style="margin-bottom:6px">Priority <a href="#" data-kb="POL-05" class="small">(see the matrix)</a></div>
-      <div class="seg">${["P1", "P2", "P3", "P4"].map((p) => radio("priority", p, p, res.priority)).join("")}</div></div>
+      <div class="seg">${radio("type", "incident", "Incident", res.type)}${radio("type", "request", "Service request", res.type)}</div>
+      <p class="small muted" style="margin:6px 0 0"><strong>Incident:</strong> something is broken or not working right. <strong>Service request:</strong> the user is asking for something normal (access, a reset, an install).</p></div>
+    <div><div class="small muted" style="margin-bottom:6px">How many people are affected?</div>
+      <div class="seg">${radio("impact", "Low", "One person", res.impact)}${radio("impact", "Medium", "A team or department", res.impact)}${radio("impact", "High", "Whole site or many teams", res.impact)}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">Can they still work?</div>
+      <div class="seg">${radio("urgency", "High", "No, they're stopped", res.urgency)}${radio("urgency", "Medium", "Slowed down", res.urgency)}${radio("urgency", "Low", "Yes, it can wait", res.urgency)}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">Priority</div>
+      <div class="seg">${["P1", "P2", "P3", "P4"].map((p) => radio("priority", p, p, res.priority)).join("")}</div>
+      <p class="small" id="priWhy" style="margin:6px 0 0">${priWhy(res)}</p></div>
     <div><div class="small muted" style="margin-bottom:6px">Outcome</div>
       <div class="seg">${radio("action", "resolve", "Resolve", res.action)}${radio("action", "escalate", "Escalate", res.action)}</div></div>
     <label class="field" ${res.action === "escalate" ? "" : "hidden"} id="teamWrap">Escalate to
@@ -166,6 +173,12 @@
     $$("[data-tab]", main).forEach((b) => b.addEventListener("click", () => { ui.tab = b.dataset.tab; renderTool(); $$("[data-tab]", main).forEach((x) => x.setAttribute("aria-selected", x === b)); }));
     $$(".resolve input[type=radio]", main).forEach((inp) => inp.addEventListener("change", () => {
       res[inp.name] = inp.value;
+      if ((inp.name === "impact" || inp.name === "urgency") && res.impact && res.urgency) {
+        res.priority = HTC.priorityFor(res.impact, res.urgency);
+        const pr = $("input[name=priority][value=" + res.priority + "]", main);
+        if (pr) pr.checked = true;
+      }
+      $("#priWhy", main).innerHTML = priWhy(res);
       if (inp.name === "action") {
         $("#teamWrap", main).hidden = inp.value !== "escalate";
         $("[data-act=submit]", main).textContent = inp.value === "escalate" ? "Escalate ticket" : "Resolve ticket";
@@ -174,7 +187,6 @@
     }));
     $("#team", main).addEventListener("change", (e) => (res.team = e.target.value));
     $("#notes", main).addEventListener("input", (e) => { res.notes = e.target.value; refreshGuide(); });
-    $("[data-kb=POL-05]", main).addEventListener("click", (e) => { e.preventDefault(); ui.tab = "kb"; ui.kb = "POL-05"; renderTool(); $$("[data-tab]", main).forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === "kb")); });
     $("[data-act=submit]", main).addEventListener("click", () => {
       const msg = $("#formMsg", main);
       if (!res.type || !res.priority) { msg.textContent = "Pick a ticket type and a priority first."; return; }
@@ -216,7 +228,7 @@
       id: tk.id, tpl: tk.tpl.id, cat: tk.tpl.cat, title: tk.text.title, training: !!tk.training,
       requester: tk.text.requester.name + " (" + tk.text.requester.dept + ")", channel: tk.text.channel, body: tk.text.body,
       score: g.total, passed: g.passed, date: new Date().toISOString(),
-      yours: { type: res.type, priority: res.priority, action: res.action, team: res.team, notes: res.notes },
+      yours: { type: res.type, priority: res.priority, impact: res.impact, urgency: res.urgency, action: res.action, team: res.team, notes: res.notes },
       expected: { type: tk.expected.type, priorities: tk.expected.priorities, escalate: tk.expected.escalate },
       actions: tk.world.log.filter((a) => a.t !== "cmd" || a.cmd).map(sum).slice(0, 60),
       chat: (tk.chat ? tk.chat.msgs : []).slice(0, 60).map((m) => ({ from: m.from, text: tk.tempPw ? m.text.split(tk.tempPw).join("[temporary password]") : m.text })),
@@ -233,11 +245,11 @@
   <div class="chat-log" id="clog" aria-live="polite"></div>
   <div class="typing" id="typing" hidden>${esc(tk.text.requester.first)} is typing…</div>
   <div class="chat-input">
-    <div class="quick">${HTC.callerQuick.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <div class="quick">${HTC.callerQuick.concat(tk.verifyCode ? ["Can you read me the code I texted you?"] : []).map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
     <form id="cform" autocomplete="off"><input type="text" id="cmsg" aria-label="Message to the caller" placeholder="Type a message to ${esc(tk.text.requester.first)}…"><button class="btn primary" type="submit">Send</button></form>
   </div>
 </div>
-<p class="small muted">Prefer typing to talking on the phone? Every ticket is worked by chat here. ${tk.tempPw ? "To give the user their temporary password, paste it into the chat." : ""}</p>`;
+<p class="small muted">Prefer typing to talking on the phone? Every ticket is worked by chat here. Verification codes and temporary passwords are sent from the Directory tab.</p>`;
     HTC.caller.mode().then((m) => { const x = $("[data-mode]", el); if (x) x.textContent = m === "ai" ? "AI caller: ask anything" : "Scripted caller (turn on AI in Settings for free-form chat)"; });
     const log = $("#clog", el);
     const paint = () => {
@@ -265,6 +277,16 @@
     }
     $("#cform", el).addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
     $$("[data-q]", el).forEach((b) => b.addEventListener("click", () => send(b.dataset.q)));
+  }
+  const P_TEXT = { P1: "P1 (critical): fix now, page on-call", P2: "P2 (high): work it right away", P3: "P3 (normal): today", P4: "P4 (low): when time allows" };
+  /** One line explaining the priority the two answers add up to. */
+  function priWhy(res) {
+    if (!res.impact || !res.urgency) return `<span class="muted">Answer the two questions above and the priority is filled in for you.</span>`;
+    const p = HTC.priorityFor(res.impact, res.urgency);
+    const who = { Low: "One person", Medium: "A team", High: "Many people" }[res.impact];
+    const how = { High: "can't work", Medium: "is slowed down", Low: "can still work" }[res.urgency];
+    const note = res.priority && res.priority !== p ? ` <span class="bad-t">You changed it to ${esc(res.priority)}.</span>` : "";
+    return `${esc(who)} who ${esc(how)} = <strong>${esc(P_TEXT[p])}</strong>.${note}`;
   }
   const radio = (name, val, label, cur) => `<label><input type="radio" name="${name}" value="${val}" ${cur === val ? "checked" : ""}>${esc(label)}</label>`;
 
@@ -298,14 +320,15 @@
     const callerLine = !isCaller ? `<p class="small">This person isn't the one you're talking to. Verify the caller instead.</p>`
       : `<table><thead><tr><th></th><th>Caller told you</th><th>Directory record</th></tr></thead><tbody>
 <tr><td>Employee ID</td><td>${L.empId ? esc(said.empId) : `<span class="muted">Not asked yet</span>`}</td><td>${esc(u.empId)}</td></tr>
-<tr><td>Manager</td><td>${L.manager ? esc(said.manager) : `<span class="muted">Not asked yet</span>`}</td><td>${esc(u.manager)}</td></tr></tbody></table>
-${L.empId && L.manager ? "" : `<p class="small">Ask the caller in <strong>Chat</strong> for anything marked "Not asked yet" before you decide.</p>`}`;
+<tr><td>Manager</td><td>${L.manager ? esc(said.manager) : `<span class="muted">Not asked yet</span>`}</td><td>${esc(u.manager)}</td></tr>
+<tr><td>One-time code</td><td>${!tk.verifyCode ? `<span class="muted">Not sent</span>` : L.code ? esc(L.code) : `<span class="muted">Waiting for the caller</span>`}</td><td>${tk.verifyCode ? esc(tk.verifyCode.code) + ` <span class="small muted">texted to •••-•••-${esc(tk.verifyCode.mobile)}</span>` : `<button class="btn small" data-a="sendCode">Send code to •••-•••-${esc(u.mobile)}</button>`}</td></tr></tbody></table>
+${L.empId && L.manager && L.code ? "" : `<p class="small">Ask the caller in <strong>Chat</strong> for anything marked "Not asked yet", and send the code: it goes to the phone on file, so only the real user can read it back.</p>`}`;
     return `<div class="panel">
   <h3 style="margin-top:0">${esc(u.name)}</h3>
   <dl class="kv">
     <dt>Username</dt><dd>${esc(u.username)}</dd><dt>Title</dt><dd>${esc(u.title)}</dd><dt>Department</dt><dd>${esc(u.dept)}</dd>
     <dt>Employee ID</dt><dd>${esc(u.empId)}</dd><dt>Manager</dt><dd>${esc(u.manager)}</dd>
-    <dt>Status</dt><dd>${status}</dd><dt>MFA</dt><dd>${esc(u.mfa)}</dd>
+    <dt>Mobile on file</dt><dd>•••-•••-${esc(u.mobile)}</dd><dt>Status</dt><dd>${status}</dd><dt>MFA</dt><dd>${esc(u.mfa)}</dd>
     <dt>Password</dt><dd>${u.mustChange ? "Temporary (must change at next sign-in)" : "Last changed " + u.pwdChangedDaysAgo + " days ago"}</dd>
     <dt>Groups</dt><dd>${u.groups.map(esc).join(", ")}</dd>
     <dt>Identity check</dt><dd>${verified ? (verified.ok ? `<span class="ok-t">Verified</span>` : `<span class="bad-t">Failed</span>`) : "Not done yet"}</dd>
@@ -317,9 +340,9 @@ ${L.empId && L.manager ? "" : `<p class="small">Ask the caller in <strong>Chat</
     <button class="btn small" data-a="mfa">Reset MFA</button>
     <button class="btn small" data-a="${u.enabled ? "disable" : "enable"}">${u.enabled ? "Disable" : "Enable"}</button>
   </div>
-  ${ui.verifyOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:8px"><strong>Compare</strong> what the caller said with the record. Both must match exactly.</p>${callerLine}<div class="row" style="margin-top:10px"><button class="btn small primary" data-v="1">Identity verified</button><button class="btn small danger" data-v="0">Identity failed</button></div></div>` : ""}
+  ${ui.verifyOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:8px"><strong>Compare</strong> what the caller said with the record. All three must match exactly.</p>${callerLine}<div class="row" style="margin-top:10px"><button class="btn small primary" data-v="1">Identity verified</button><button class="btn small danger" data-v="0">Identity failed</button></div></div>` : ""}
   ${ui.resetOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:6px">Temporary password, generated for you:</p><div class="row"><span class="pw" id="tmpPw">${esc(ui.tmpPw)}</span><button class="btn small" data-a="newPw">New one</button><button class="btn small" data-a="copyPw">Copy</button></div><label class="row small" style="margin:10px 0"><input type="checkbox" id="mustChange" ${ui.mustChange !== false ? "checked" : ""}> User must change password at next sign-in</label><div class="row"><button class="btn small primary" data-a="doReset">Set password</button><button class="btn small" data-a="cancelReset">Cancel</button></div></div>` : ""}
-  ${tk.tempPw && tk.tempPwUser === u.username && !ui.resetOpen ? `<p class="small" style="margin-top:10px">Temporary password set: <span class="pw" style="font-size:14px;padding:2px 8px">${esc(tk.tempPw)}</span> Give it to the verified user in Chat. Don't put it in your notes.</p>` : ""}
+  ${tk.tempPw && tk.tempPwUser === u.username && !ui.resetOpen ? `<div class="hint" style="margin-top:12px"><p style="margin-bottom:8px">Temporary password set: <span class="pw" style="font-size:14px;padding:2px 8px">${esc(tk.tempPw)}</span></p>${tk.chat && tk.chat.pwSent ? `<p class="ok-t small" style="margin:0">Sent to ${esc(u.first)} through the secure chat.</p>` : `<div class="row"><button class="btn small primary" data-a="sendPw">Send to ${esc(u.first)} in chat</button><span class="small muted">Delivered securely; never put it in your notes.</span></div>`}</div>` : ""}
   <h3>Groups</h3>
   <div class="row"><select id="grp" style="max-width:240px">${HTC.data.GROUPS.filter((g) => !u.groups.includes(g)).map((g) => `<option>${esc(g)}</option>`).join("")}</select><button class="btn small" data-a="gadd">Add to group</button></div>
   <div class="row" style="margin-top:8px">${u.groups.filter((g) => g !== "All-Staff").map((g) => `<button class="btn small" data-grem="${esc(g)}">Remove ${esc(g)}</button>`).join("")}</div>
@@ -337,6 +360,8 @@ ${L.empId && L.manager ? "" : `<p class="small">Ask the caller in <strong>Chat</
       if (a === "reset") { ui.resetOpen = true; ui.verifyOpen = false; ui.tmpPw = HTC.tempPassword(); return again(); }
       if (a === "newPw") { ui.tmpPw = HTC.tempPassword(); return again(); }
       if (a === "copyPw") { HTC.copy(ui.tmpPw); return; }
+      if (a === "sendCode") { b.disabled = true; HTC.caller.sendCode(tk, u).then(() => { HTC.toast("Code texted. " + u.first + " replied in Chat."); again(); }); return; }
+      if (a === "sendPw") { b.disabled = true; HTC.caller.sendPassword(tk).then(() => { HTC.toast("Temporary password sent to " + u.first); again(); }); return; }
       if (a === "cancelReset") { ui.resetOpen = false; return again(); }
       if (a === "doReset") {
         const must = $("#mustChange", el).checked;

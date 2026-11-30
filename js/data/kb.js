@@ -9,7 +9,8 @@
       title: "Verify identity before any account change",
       area: "Access",
       body: `<p>Never reset a password, unlock an account or reset MFA until the caller proves who they are. Attackers call help desks pretending to be employees; this is called <strong>vishing</strong> or social engineering.</p>
-<ol><li>In <strong>Chat</strong>, ask the caller for their employee ID and their manager's name. Never read the details to them; they have to tell you.</li><li>Open the user in <strong>Directory</strong> and compare their answers with the record.</li><li>Both match: choose <strong>Identity verified</strong>. Anything doesn't match: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
+<ol><li>In <strong>Chat</strong>, ask the caller for their employee ID and their manager's name. Never read the details to them; they have to tell you.</li><li>Open the user in <strong>Directory</strong>, click <strong>Verify identity</strong>, and <strong>Send code</strong>: a 6-digit code goes by text to the mobile number on file. Ask the caller to read it back in Chat.</li>
+<li>Compare all three answers (ID, manager, code) with the record.</li><li>All three match: choose <strong>Identity verified</strong>. Anything doesn't match, or no code: choose <strong>Identity failed</strong>, make no changes, and escalate to <strong>Security Operations</strong>.</li></ol>
 <p class="muted small">A+ 220-1202 Security: social engineering. Security+: identity proofing.</p>`,
     },
     {
