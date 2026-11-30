@@ -10,7 +10,7 @@
   const done = (t, id) => !!(HTC.state.tracks[t] || {})[id];
   const title = (t) => (HTC.data.trackInfo[t] || {}).title || t;
   const tickets = () => HTC.state.helpdesk.history.filter((x) => !x.training);
-  const LEVEL = 500; // XP per level
+  const LEVEL = HTC.LEVEL || 500; // XP per level (set with the titles in state.js)
 
   /** Certificates for resolved tickets, a ladder like a real service desk career. */
   const CERTS = [
@@ -45,6 +45,7 @@
       ["streak-7", "A full week", "Keep a 7-day streak", HTC.state.streak.days >= 7],
       ["xp-1000", "1,000 XP", "Earn 1,000 XP", HTC.state.xp >= 1000],
       ["xp-5000", "5,000 XP", "Earn 5,000 XP", HTC.state.xp >= 5000],
+      ["xp-15000", "15,000 XP", "Earn 15,000 XP", HTC.state.xp >= 15000],
     ];
     tracks.forEach((t) => { const its = items(t); if (its.length) list.push(["course-" + t, title(t) + " graduate", "Finish every item in " + title(t), its.every((i) => done(t, i.id))]); });
     return list.map(([id, name, need, ok]) => ({ id, name, need, ok }));
@@ -60,7 +61,7 @@
       const today = new Date().toISOString().slice(0, 10);
       fresh.forEach((b) => (HTC.state.badges[b.id] = today));
       HTC.save();
-      if (HTC.toast) HTC.toast((fresh.length === 1 ? "Badge earned: " + fresh[0].name : fresh.length + " badges earned") + " · see You → Progress");
+      if (HTC.toast) HTC.toast((fresh.length === 1 ? "Badge earned: " + fresh[0].name : fresh.length + " badges earned") + " · see You → Accomplishments");
     }
     checking = false;
   };
@@ -97,17 +98,6 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
     const lessons = tracks.reduce((n, t) => n + items(t).filter((i) => done(t, i.id)).length, 0);
     const total = tracks.reduce((n, t) => n + items(t).length, 0);
     const cert = CERTS.filter(([n]) => passed.length >= n).pop();
-    const nextCert = CERTS.find(([n]) => passed.length < n);
-    // Recognition: thank-you notes from the people you helped, and shout-outs from your lead.
-    const kudos = h.filter((x) => x.passed && x.score >= 90).slice(-6).reverse().map((x) => {
-      const said = (x.chat || []).filter((m) => m.from === "them").pop();
-      return { who: x.requester, text: said && /thank|working|in!|great|saved/i.test(said.text) ? said.text : "Thanks for sorting out \"" + x.title + "\" so quickly.", when: x.date };
-    });
-    const lead = [];
-    if (passed.length >= 10) lead.push("Ten tickets resolved. You're pulling your weight on the desk.");
-    if (h.slice(-5).length === 5 && h.slice(-5).every((x) => x.passed)) lead.push("Five clean tickets in a row. That's the consistency we look for in a Tier 2 promotion.");
-    if (passed.some((x) => x.tpl === "vishing")) lead.push("You stopped a social-engineering call. That one protects the whole company.");
-    if (st.streak.days >= 3) lead.push(st.streak.days + " days of practice in a row. Habits beat cramming.");
     // Analytics by category
     const cats = [...new Set(h.map((x) => x.cat))].sort();
     const hintTickets = h.filter((x) => x.hints || x.solution).length;
@@ -116,7 +106,7 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
     const topMiss = Object.entries(misses).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
     main.innerHTML = `
-<h1>Progress and rewards</h1>
+<h1>Progress and analytics</h1>
 <p class="lead muted">Everything you've done, worked out from your saved progress. It updates as you go.</p>
 <div class="stat-row">
   <div class="stat"><span class="small muted">Level</span><strong>${level}</strong><div class="meter" title="${into} of ${LEVEL} XP to level ${level + 1}"><i style="width:${(into / LEVEL) * 100}%"></i></div><span class="small muted">${st.xp} XP · ${LEVEL - into} to next</span></div>
@@ -126,18 +116,7 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
   <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${cert ? esc(cert[1]) : "No certificate yet"}</span></div>
 </div>
 
-<details class="pgroup" open><summary><h2>Rewards</h2></summary>
-<h3>Certificates</h3>
-<p class="small muted" style="margin-top:0">Earned by passing tickets.${nextCert ? " Next: <strong>" + esc(nextCert[1]) + "</strong> at " + nextCert[0] + " (" + (nextCert[0] - passed.length) + " to go)." : " You've earned them all."}</p>
-<div class="cert-row">${CERTS.map(([n, name]) => `<div class="cert ${passed.length >= n ? "got" : ""}"><strong>${esc(name)}</strong><span class="small">${n} tickets</span>${passed.length >= n ? `<button class="btn small ghost" data-cert="${esc(name)}">View</button>` : `<div class="meter"><i style="width:${Math.min(100, (passed.length / n) * 100)}%"></i></div>`}</div>`).join("")}</div>
-<h3>Badges</h3>
-<div class="badge-grid">${badges.map((b) => `<div class="badge ${st.badges[b.id] ? "got" : ""}" title="${esc(b.need)}"><span class="medal" aria-hidden="true">${st.badges[b.id] ? "★" : "☆"}</span><strong>${esc(b.name)}</strong><span class="small muted">${st.badges[b.id] ? "Earned " + esc(st.badges[b.id]) : esc(b.need)}</span></div>`).join("")}</div>
-</details>
-
-<details class="pgroup" open><summary><h2>Recognition</h2></summary>
-${lead.length ? `<div class="callout good"><p style="margin:0 0 4px"><strong>From your team lead</strong></p>${lead.map((l) => `<p style="margin:0">“${esc(l)}”</p>`).join("")}</div>` : ""}
-${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc(k.text)}”</p><footer class="small muted">${esc(k.who)} · ${esc(String(k.when).slice(0, 10))}</footer></blockquote>`).join("")}</div>` : `<p class="muted">Thank-you notes from the people you help show up here when you score 90 or more on a ticket.</p>`}
-</details>
+<p class="callout">Titles, ranks, certificates, badges and thank-you notes are on <a href="#accomplishments">Accomplishments</a>.</p>
 
 <details class="pgroup" open><summary><h2>Analytics</h2></summary>
 <div class="grid2">
@@ -152,6 +131,10 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
 <div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Courses</h3>
 <table><tbody>${tracks.map((t) => { const its = items(t), d = its.filter((i) => done(t, i.id)).length; return `<tr><td><a href="#${t}">${esc(title(t))}</a></td><td style="width:45%"><div class="meter"><i style="width:${(d / Math.max(1, its.length)) * 100}%"></i></div></td><td class="num small">${d} / ${its.length}</td><td class="small">${its.some((i) => i.capstone && done(t, i.id)) ? '<span class="ok-t">Capstone ✓</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>
 </details>`;
+    wireCerts(main);
+  };
+
+  function wireCerts(main) {
     main.querySelectorAll("[data-cert]").forEach((b) => b.addEventListener("click", () => {
       const name = b.dataset.cert;
       const w = window.open("", "_blank");
@@ -159,5 +142,79 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
       w.document.write(`<!doctype html><title>${esc(name)}</title><body style="font-family:Georgia,serif;text-align:center;padding:60px;border:12px double #b8860b;margin:30px"><p style="letter-spacing:.2em">HELPDESK TO CLOUD · PRACTICE CERTIFICATE</p><h1 style="font-size:40px;margin:10px 0">${esc(name)}</h1><p>awarded to</p><h2>${esc(HTC.state.name || "Technician")}</h2><p>for resolving ${CERTS.find((c) => c[1] === name)[0]}+ simulated help desk tickets with a passing score.</p><p style="color:#666">${new Date().toLocaleDateString()} · Practice achievement, not an industry credential.</p></body>`);
       w.document.close();
     }));
+  }
+
+  // #accomplishments: everything you've earned, in one place.
+  HTC.views.accomplishments = (main) => {
+    HTC.checkBadges();
+    const st = HTC.state, h = tickets(), passed = h.filter((x) => x.passed);
+    const badges = badgeList();
+    const T = HTC.titleFor(st.xp), hd = HTC.hdStats ? HTC.hdStats() : { rank: "Trainee", mastered: false };
+    const tracks = HTC.tracks || Object.keys(st.tracks);
+    const M = HTC.learnMastery;
+    const rows = tracks.map((t) => {
+      const its = items(t), prac = M ? its.filter(M.practicable) : [];
+      return { t, d: its.filter((i) => done(t, i.id)).length, n: its.length, m: M ? prac.filter((i) => M.isMastered(t, i)).length : 0, p: prac.length, cap: its.some((i) => i.capstone && done(t, i.id)) };
+    });
+    const finished = rows.filter((r) => r.n && r.d === r.n).length, caps = rows.filter((r) => r.cap).length;
+    const cert = CERTS.filter(([n]) => passed.length >= n).pop(), nextCert = CERTS.find(([n]) => passed.length < n);
+    const earned = badges.filter((b) => st.badges[b.id]).sort((x, y) => String(st.badges[y.id]).localeCompare(String(st.badges[x.id])));
+    const left = badges.filter((b) => !st.badges[b.id]);
+    const kudos = h.filter((x) => x.passed && x.score >= 90).slice(-6).reverse().map((x) => {
+      const said = (x.chat || []).filter((m) => m.from === "them").pop();
+      return { who: x.requester, text: said && /thank|working|in!|great|saved/i.test(said.text) ? said.text : "Thanks for sorting out \"" + x.title + "\" so quickly.", when: x.date };
+    });
+    const lead = [];
+    if (passed.length >= 10) lead.push("Ten tickets resolved. You're pulling your weight on the desk.");
+    if (h.slice(-5).length === 5 && h.slice(-5).every((x) => x.passed)) lead.push("Five clean tickets in a row. That's the consistency we look for in a Tier 2 promotion.");
+    if (passed.some((x) => x.tpl === "vishing")) lead.push("You stopped a social-engineering call. That one protects the whole company.");
+    if (st.streak.days >= 3) lead.push(st.streak.days + " days of practice in a row. Habits beat cramming.");
+    const placed = st.placement && HTC.data.stages ? HTC.data.stages[st.placement.stage] : null;
+
+    main.innerHTML = `
+<h1>Accomplishments</h1>
+<p class="lead muted">What you've earned so far: your title, ranks, certificates, finished courses and badges.</p>
+<div class="panel title-card">
+  <p class="small muted" style="margin:0">Your title</p>
+  <h2 style="margin:4px 0">${esc(T.name)}</h2>
+  <div class="meter" title="${T.pct}%"><i style="width:${T.pct}%"></i></div>
+  <p class="small muted" style="margin:6px 0 0">${st.xp.toLocaleString()} XP${T.next ? " · " + (T.next.min - st.xp).toLocaleString() + " XP to <strong>" + esc(T.next.name) + "</strong>" : " · the top title"}</p>
+</div>
+<div class="stat-row" style="margin-top:14px">
+  <div class="stat"><span class="small muted">Help desk rank</span><strong>${esc(hd.rank)}</strong><span class="small muted">${passed.length} tickets passed</span></div>
+  <div class="stat"><span class="small muted">Desk certificate</span><strong>${cert ? esc(cert[1]) : "None yet"}</strong><span class="small muted">${nextCert ? "Next at " + nextCert[0] + " tickets" : "All earned"}</span></div>
+  <div class="stat"><span class="small muted">Courses finished</span><strong>${finished}<span class="small muted"> / ${rows.length}</span></strong><span class="small muted">${caps} capstone${caps === 1 ? "" : "s"}</span></div>
+  <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${st.streak.days}-day streak</span></div>
+  ${placed ? `<div class="stat"><span class="small muted">Career stage</span><strong>${esc(placed.title)}</strong><span class="small muted">From your placement</span></div>` : ""}
+</div>
+
+<details class="pgroup" open><summary><h2>Career titles</h2></summary>
+<p class="small muted" style="margin-top:0">Every lesson, practice run, answer and ticket earns XP. Correct work without hints earns the most.</p>
+<ol class="title-ladder">${HTC.TITLES.map(([min, name], i) => `<li class="${i < T.index ? "got" : i === T.index ? "now" : ""}"><strong>${esc(name)}</strong><span class="small muted">${min.toLocaleString()} XP</span></li>`).join("")}</ol>
+</details>
+
+<details class="pgroup" open><summary><h2>Help desk certificates</h2></summary>
+<div class="cert-row">${CERTS.map(([n, name]) => `<div class="cert ${passed.length >= n ? "got" : ""}"><strong>${esc(name)}</strong><span class="small">${n} tickets</span>${passed.length >= n ? `<button class="btn small" data-cert="${esc(name)}">View certificate</button>` : ""}</div>`).join("")}</div>
+${hd.mastered ? `<p class="callout good">Help Desk stage mastered.</p>` : ""}
+</details>
+
+<details class="pgroup" open><summary><h2>Courses</h2></summary>
+<table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th></tr></thead><tbody>
+${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td></tr>`).join("")}
+</tbody></table>
+</details>
+
+<details class="pgroup" open><summary><h2>Badges earned (${earned.length})</h2></summary>
+${earned.length ? `<div class="badge-grid">${earned.map((b) => `<div class="badge got" title="${esc(b.need)}"><span class="medal" aria-hidden="true">★</span><strong>${esc(b.name)}</strong><span class="small muted">${esc(st.badges[b.id])}</span></div>`).join("")}</div>` : `<p class="muted">No badges yet. Close a ticket or finish a lesson to earn your first.</p>`}
+</details>
+<details class="pgroup"><summary><h2>Badges to earn (${left.length})</h2></summary>
+<div class="badge-grid">${left.map((b) => `<div class="badge"><span class="medal" aria-hidden="true">☆</span><strong>${esc(b.name)}</strong><span class="small muted">${esc(b.need)}</span></div>`).join("")}</div>
+</details>
+
+<details class="pgroup" open><summary><h2>Recognition</h2></summary>
+${lead.length ? `<div class="callout good"><p style="margin:0 0 4px"><strong>From your team lead</strong></p>${lead.map((l) => `<p style="margin:0">“${esc(l)}”</p>`).join("")}</div>` : ""}
+${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc(k.text)}”</p><footer class="small muted">${esc(k.who)} · ${esc(String(k.when).slice(0, 10))}</footer></blockquote>`).join("")}</div>` : `<p class="muted">Score 90 or more on a ticket and the people you help will say thanks here.</p>`}
+</details>`;
+    wireCerts(main);
   };
 })(window.HTC);

@@ -115,8 +115,34 @@
   };
   HTC.saveSettings = () => writeLocal(SETTINGS_KEY, HTC.settings);
 
+  // ---- XP: everything you do earns some; correct, unaided work earns the most ----
+  HTC.XP = {
+    lesson: 15, project: 40, capstone: 100,           // first time you finish a course item
+    cleanFirst: 5,                                    // bonus when that first run needed no help
+    practiceClean: 10, practiceHelped: 3,             // each later practice run (mastery)
+    answerRight: 5, answerWrong: 1,                   // recap, drill, knowledge-check and placement answers
+    ticketFail: 5, ticketPass: 30, ticketTop: 45,     // a closed ticket: failed, passed, 95+
+    ticketNoHelp: 10, training: 20,                   // passed with no hints or solution; the training ticket
+    placementDone: 15, studyMinute: 1, readDoc: 2,     // finishing placement, focus minutes, first read of a policy or SOP
+  };
+  // Career titles by total XP. A full run of the courses plus a busy help desk lands near the top.
+  HTC.TITLES = [
+    [0, "Trainee"], [250, "Help Desk Technician I"], [750, "Help Desk Technician II"],
+    [1500, "Desktop Support Technician"], [2500, "Junior Systems Administrator"], [4000, "Systems Administrator"],
+    [6000, "Network Engineer"], [8500, "Cloud Administrator"], [11500, "Cloud Engineer"], [15000, "Cloud Security Engineer"],
+  ];
+  HTC.LEVEL = 500; // XP per level
+  /** The title for an XP total, plus the next one and how far along you are. */
+  HTC.titleFor = (xp) => {
+    const i = HTC.TITLES.filter(([min]) => xp >= min).length - 1;
+    const [min, name] = HTC.TITLES[i], next = HTC.TITLES[i + 1] || null;
+    return { name, min, index: i, next: next ? { name: next[1], min: next[0] } : null, pct: next ? Math.round(((xp - min) / (next[0] - min)) * 100) : 100 };
+  };
+
   /** Award XP and keep the day streak: a day with any finished lesson extends it. */
   HTC.award = (xp) => {
+    xp = Math.max(0, Math.round(xp || 0));
+    if (!xp) return;
     HTC.state.xp += xp;
     const key = new Date().toISOString().slice(0, 10);
     HTC.state.activity[key] = (HTC.state.activity[key] || 0) + xp;

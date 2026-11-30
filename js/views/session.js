@@ -84,7 +84,7 @@ ${S && S.done ? `<div class="callout good" style="margin-top:14px"><p style="mar
 <div class="row">${b.go ? `<button class="btn primary" data-act="go">Open it</button>` : b.href ? `<a class="btn primary" href="${esc(b.href)}" target="_blank" rel="noopener noreferrer">Open (new tab)</a>` : ""}<button class="btn" data-act="pause">${S.running ? "Pause" : "Resume"}</button><button class="btn" data-act="next">${S.i + 1 < S.plan.length ? "Done, next block" : "Finish the session"}</button><button class="btn ghost" data-act="stop">End session</button></div></div>
 <ol class="small session-plan">${S.plan.map((x, i) => `<li class="k-${x.kind} ${i < S.i ? "done" : i === S.i ? "now" : ""}"><strong>${x.minutes} min</strong> · ${esc(x.title)}</li>`).join("")}</ol>`;
     const advance = () => {
-      if (b.kind !== "break") { const used = b.minutes - Math.floor(S.left / 60); S.focusDone += Math.max(0, used); const key = new Date().toISOString().slice(0, 10); HTC.state.studyMinutes = HTC.state.studyMinutes || {}; HTC.state.studyMinutes[key] = (HTC.state.studyMinutes[key] || 0) + Math.max(0, used); HTC.save(); }
+      if (b.kind !== "break") { const used = b.minutes - Math.floor(S.left / 60); S.focusDone += Math.max(0, used); HTC.award(Math.max(0, used) * HTC.XP.studyMinute); const key = new Date().toISOString().slice(0, 10); HTC.state.studyMinutes = HTC.state.studyMinutes || {}; HTC.state.studyMinutes[key] = (HTC.state.studyMinutes[key] || 0) + Math.max(0, used); HTC.save(); }
       S.i++;
       if (S.i >= S.plan.length) { S.done = true; S.running = false; HTC.toast && HTC.toast("Session complete: " + S.focusDone + " focus minutes"); }
       else S.left = S.plan[S.i].minutes * 60;

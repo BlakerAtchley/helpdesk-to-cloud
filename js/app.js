@@ -1,16 +1,36 @@
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "session", "resources", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "accomplishments", "placement", "session", "resources", "profile", "options"];
   const main = document.getElementById("main");
 
   const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");
-  HTC.on("saved", () => { const el = document.getElementById("saveState"); if (!el) return; el.textContent = saveText(); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); });
+  HTC.on("saved", () => { if (HTC.renderWho) HTC.renderWho(); const el = document.getElementById("saveState"); if (!el) return; el.textContent = saveText(); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); });
+  /** The header badge follows the learner: help desk rank on the desk, course progress in a course,
+   *  otherwise their career title. It links to Accomplishments. */
+  const whereAmI = () => {
+    const v = (location.hash || "").replace("#", "") || "start";
+    const T = HTC.titleFor(HTC.state.xp);
+    if (v === "helpdesk" || v === "records") return { label: "Help desk: " + HTC.hdStats().rank, tip: "Your help desk rank" };
+    const c = HTC.data.courses && HTC.data.courses[v];
+    if (c) {
+      const done = (id) => !!(HTC.state.tracks[v] || {})[id];
+      const n = c.units.length, u = c.units.findIndex((x) => x.items.some((i) => !done(i.id)));
+      const info = (HTC.data.trackInfo || {})[v] || {};
+      return { label: (info.title || v) + (u < 0 ? ": complete" : ": unit " + (u + 1) + " of " + n), tip: "Where you are in this course" };
+    }
+    if (v === "learn") {
+      const ts = HTC.tracks || [], all = ts.reduce((a, t) => a + (HTC.data.courses[t] ? HTC.data.courses[t].units.reduce((x, y) => x + y.items.length, 0) : 0), 0);
+      const d = ts.reduce((a, t) => a + Object.keys(HTC.state.tracks[t] || {}).length, 0);
+      return { label: "Courses: " + d + " of " + all + " done", tip: "Course items finished" };
+    }
+    return { label: (HTC.state.name ? T.name + " · " : "") + "Level " + (Math.floor(HTC.state.xp / HTC.LEVEL) + 1), tip: HTC.state.xp + " XP" + (T.next ? " · " + (T.next.min - HTC.state.xp) + " to " + T.next.name : "") };
+  };
   HTC.renderWho = () => {
-    const st = HTC.hdStats();
+    const w = whereAmI(), T = HTC.titleFor(HTC.state.xp);
     document.getElementById("who").innerHTML =
-      '<span class="name">' + HTC.esc(HTC.state.name || "Technician") + "</span>" +
-      '<span class="rank">' + HTC.esc(st.rank) + "</span>" +
+      '<span class="name">' + HTC.esc(HTC.state.name || T.name) + "</span>" +
+      '<a class="rank" href="#accomplishments" title="' + HTC.esc(w.tip) + ' · see your accomplishments">' + HTC.esc(w.label) + "</a>" +
       '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>" +
       (HTC.auth && HTC.auth.session() && HTC.auth.session().method !== "guest" ? '<a class="signin-link" href="signin.html?out=1" title="Signed in as ' + HTC.esc(HTC.auth.session().name) + '">Sign out</a>' : '<a class="signin-link" href="signin.html">Sign in</a>');
   };
@@ -26,6 +46,7 @@
     closeMenus();
     try {
       HTC.views[view](main);
+      HTC.renderWho();
     } catch (e) {
       main.innerHTML = '<h1>Something broke on this screen</h1><p>' + HTC.esc(e.message) + '</p><p><a class="btn" href="#start">Back to Start here</a></p>';
       console.error(e);
