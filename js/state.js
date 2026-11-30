@@ -1,7 +1,7 @@
 // Progress storage.
-// - Everywhere: the browser's localStorage (one person, one browser).
+// - Everywhere: the browser's localStorage (one person, one browser), or memory if it's blocked.
 // - When opened as a Claude artifact: also the artifact's private per-person
-//   database, so progress follows the owner across devices.
+//   database, keyed to the viewer's Claude account, so history follows each person across devices.
 // Settings (including any AI key) stay in localStorage only and never sync.
 (function (HTC) {
   "use strict";
@@ -9,12 +9,14 @@
   // Each signed-in profile keeps its own progress; guests use the original key.
   const KEY = HTC.auth ? HTC.auth.progressKey("htc.progress.v1") : "htc.progress.v1";
   const SETTINGS_KEY = "htc.settings.v1";
+  // Storage that won't throw when the browser blocks it (see auth.js); null only without auth.js.
+  const LSX = HTC.store ? HTC.store.local : (() => { try { return window.localStorage; } catch (e) { return null; } })();
 
   const fresh = () => ({
     v: 1,
     name: "",
     createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    updatedAt: "", // empty until the first save, so saved history from the account always wins over a blank start
     tourSeen: false,
     xp: 0,
     streak: { days: 0, last: "" },
@@ -26,7 +28,7 @@
 
   function readLocal(key) {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = LSX.getItem(key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -34,7 +36,7 @@
   }
   function writeLocal(key, val) {
     try {
-      localStorage.setItem(key, JSON.stringify(val));
+      LSX.setItem(key, JSON.stringify(val));
     } catch (e) {
       /* storage unavailable: progress lasts for this visit only */
     }

@@ -40,6 +40,16 @@
     catch (err) { say(err.message, true); }
   });
 
+  // Claude artifact: sign in with the Claude account the viewer is already using.
+  if (A.inArtifact()) {
+    $("#claude").hidden = false;
+    $("#claudeGo").addEventListener("click", async () => {
+      say("Connecting to your Claude account…");
+      try { await A.claudeSignIn(); location.replace(next()); } catch (err) { say(err.message, true); }
+    });
+  }
+  if (!HTC.store.persistent) say("This browser is blocking storage on this page, so a profile on this device can't be kept here." + (A.inArtifact() ? " Use Continue with Claude instead: your progress is saved to your Claude account." : " Progress will last for this visit only."), true);
+
   $("#guest").addEventListener("click", () => { A.guest(); location.replace(next()); });
 
   // On Azure Static Web Apps, offer GitHub/Microsoft sign-in, and if already signed in there,
@@ -48,7 +58,7 @@
     if (me === null && !/^https?:$/.test(location.protocol)) return;
     fetch("/.auth/me").then((r) => { if (r.ok) $("#swa").hidden = false; }).catch(() => {});
     if (me && me.userId) {
-      sessionStorage.setItem("htc.session.v1", JSON.stringify({ method: "swa", id: String(me.userId).slice(0, 40), name: me.userDetails || "Signed in", roles: me.userRoles || [], provider: me.identityProvider, at: Date.now() }));
+      HTC.store.session.setItem("htc.session.v1", JSON.stringify({ method: "swa", id: String(me.userId).slice(0, 40), name: me.userDetails || "Signed in", roles: me.userRoles || [], provider: me.identityProvider, at: Date.now() }));
       say("Signed in as " + (me.userDetails || "your account") + ".");
       if (!params.get("out")) location.replace(next());
     }

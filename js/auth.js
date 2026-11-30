@@ -10,6 +10,14 @@
 //    with the device and its browser storage can still read local data.
 (function (HTC) {
   "use strict";
+  // Browser storage can be blocked (Safari, or third-party storage blocked when the page is embedded,
+  // as in a Claude artifact). Touching it then throws, so fall back to memory instead of crashing.
+  function safeStore(name) {
+    try { const st = window[name], k = "__htc_test"; st.setItem(k, "1"); st.removeItem(k); return st; }
+    catch (e) { const m = new Map(); return { memory: true, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
+  }
+  const LS = safeStore("localStorage"), SS = safeStore("sessionStorage");
+  HTC.store = { local: LS, session: SS, persistent: !LS.memory };
   const AUTH_KEY = "htc.auth.v1", SESSION_KEY = "htc.session.v1";
   const read = (store, k) => { try { return JSON.parse(store.getItem(k) || "null"); } catch (e) { return null; } };
   const write = (store, k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
@@ -33,16 +41,29 @@
   const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
   const idOf = (name) => normName(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
 
-  const db = () => read(localStorage, AUTH_KEY) || { profiles: {} };
+  const db = () => read(LS, AUTH_KEY) || { profiles: {} };
   const A = {
     profiles: () => Object.values(db().profiles).map((p) => ({ id: p.id, name: p.name, created: p.created })),
-    required: () => Object.keys(db().profiles).length > 0 && !read(localStorage, "htc.auth.optional"),
-    session: () => read(sessionStorage, SESSION_KEY),
-    /** The localStorage key for this person's progress (guests keep the original key). */
-    progressKey: (base) => { const s = A.session(); return s && (s.method === "local" || s.method === "owner") ? base + ":" + s.id : s && s.method === "swa" ? base + ":swa-" + s.id : base; },
-    signOut: () => { sessionStorage.removeItem(SESSION_KEY); },
+    required: () => Object.keys(db().profiles).length > 0 && !read(LS, "htc.auth.optional"),
+    session: () => read(SS, SESSION_KEY),
+    /** The LS key for this person's progress (guests keep the original key). */
+    progressKey: (base) => { const s = A.session(); return s && (s.method === "local" || s.method === "owner") ? base + ":" + s.id : s && (s.method === "swa" || s.method === "claude") ? base + ":" + s.method + "-" + s.id : base; },
+    /** True when this page runs as a Claude artifact (the viewer is signed in to Claude). */
+    inArtifact: () => !!(window.claude && typeof window.claude.use === "function"),
+    /** Sign in with the viewer's Claude account. The artifact's owner gets full access. */
+    async claudeSignIn() {
+      const user = A.inArtifact() ? await window.claude.use("user") : null;
+      const id = user ? await user.id() : null;
+      if (!id) throw new Error("Couldn't reach your Claude account. Make sure you're signed in to Claude, then reload.");
+      let owner = false;
+      try { owner = !!(await user.isOwner()); } catch (e) { /* not told: treat as a learner */ }
+      const sess = { method: "claude", id: String(id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60), name: owner ? "Owner" : "Claude account", roles: owner ? ["owner", "admin"] : [], at: Date.now() };
+      write(SS, SESSION_KEY, sess);
+      return sess;
+    },
+    signOut: () => { SS.removeItem(SESSION_KEY); },
     nameOk: (n) => NAME_OK.test(normName(n)),
-    guest: () => write(sessionStorage, SESSION_KEY, { method: "guest", name: "Guest", at: Date.now() }),
+    guest: () => write(SS, SESSION_KEY, { method: "guest", name: "Guest", at: Date.now() }),
     async create(name, pass) {
       name = normName(name);
       if (name.length < 2 || name.length > 40 || !NAME_OK.test(name)) throw new Error("Names can use letters, numbers and spaces only (2 to 40 characters).");
@@ -51,8 +72,8 @@
       if (d.profiles[id]) throw new Error("A profile with that name already exists on this device.");
       const salt = newSalt();
       d.profiles[id] = { id, name, salt, iter: ITER, hash: await derive(pass, salt, ITER), created: new Date().toISOString(), fails: 0, lockUntil: 0 };
-      write(localStorage, AUTH_KEY, d);
-      write(sessionStorage, SESSION_KEY, { method: "local", id, name, at: Date.now() });
+      write(LS, AUTH_KEY, d);
+      write(SS, SESSION_KEY, { method: "local", id, name, at: Date.now() });
     },
     async signIn(name, pass) {
       name = normName(name);
@@ -62,14 +83,14 @@
       if (d.ownerFails.until > now) throw new Error("Too many wrong tries. Wait " + Math.ceil((d.ownerFails.until - now) / 1000) + " seconds.");
       // The owner account: full access to the whole project.
       if (same(await derive(name.toLowerCase() + "\n" + pass, OWNER.salt, OWNER.iter), OWNER.hash)) {
-        d.ownerFails = { n: 0, until: 0 }; write(localStorage, AUTH_KEY, d);
-        write(sessionStorage, SESSION_KEY, { method: "owner", id: "owner", name, roles: ["owner", "admin"], at: now });
+        d.ownerFails = { n: 0, until: 0 }; write(LS, AUTH_KEY, d);
+        write(SS, SESSION_KEY, { method: "owner", id: "owner", name, roles: ["owner", "admin"], at: now });
         return;
       }
       const p = d.profiles[id];
       if (!p) {
         d.ownerFails.n++; if (d.ownerFails.n >= 5) d.ownerFails.until = now + Math.min(3600, 30 * 2 ** (d.ownerFails.n - 5)) * 1000;
-        write(localStorage, AUTH_KEY, d);
+        write(LS, AUTH_KEY, d);
         throw new Error("That name and password don't match a profile on this device.");
       }
       if (p.lockUntil > now) throw new Error("Too many wrong tries. Wait " + Math.ceil((p.lockUntil - now) / 1000) + " seconds.");
@@ -78,14 +99,14 @@
         p.fails = (p.fails || 0) + 1;
         // After 5 misses, lock for 30 s, doubling each further miss (capped at 1 hour).
         if (p.fails >= 5) p.lockUntil = now + Math.min(3600, 30 * 2 ** (p.fails - 5)) * 1000;
-        write(localStorage, AUTH_KEY, d);
+        write(LS, AUTH_KEY, d);
         throw new Error("That name and password don't match a profile on this device." + (p.fails >= 5 ? " The profile is locked for a while." : ""));
       }
       p.fails = 0; p.lockUntil = 0;
-      write(localStorage, AUTH_KEY, d);
-      write(sessionStorage, SESSION_KEY, { method: "local", id, name: p.name, at: now });
+      write(LS, AUTH_KEY, d);
+      write(SS, SESSION_KEY, { method: "local", id, name: p.name, at: now });
     },
-    deleteProfile(id) { const d = db(); delete d.profiles[id]; write(localStorage, AUTH_KEY, d); try { localStorage.removeItem("htc.progress.v1:" + id); } catch (e) { /* ignore */ } },
+    deleteProfile(id) { const d = db(); delete d.profiles[id]; write(LS, AUTH_KEY, d); try { LS.removeItem("htc.progress.v1:" + id); } catch (e) { /* ignore */ } },
     /** Azure Static Web Apps: who the server says is signed in, and their roles. */
     async swaMe() {
       if (!/^https?:$/.test(location.protocol)) return null;
@@ -103,7 +124,7 @@
     text: [["s", "Small text"], ["m", "Medium text"], ["l", "Large text"]],
   };
   HTC.applyAppearance = (set) => {
-    const s = set || read(localStorage, "htc.settings.v1") || {};
+    const s = set || read(LS, "htc.settings.v1") || {};
     const el = document.documentElement;
     Object.keys(HTC.APPEARANCE).forEach((k) => {
       const ok = HTC.APPEARANCE[k].map(([v]) => v);
@@ -113,11 +134,14 @@
   };
   HTC.applyAppearance();
   /** Full access: the owner account, or the server-assigned "admin" role on Azure. */
-  HTC.isAdmin = () => { const s = A.session(); return !!s && (s.method === "owner" || (s.method === "swa" && (s.roles || []).includes("admin"))); };
+  HTC.isAdmin = () => { const s = A.session(); return !!s && (s.method === "owner" || ((s.method === "swa" || s.method === "claude") && (s.roles || []).includes("admin"))); };
 
   // On the main app: send people to sign in when profiles exist on this device and nobody is signed in.
   if (document.documentElement.dataset.page === "app" && !document.documentElement.dataset.single) {
     const s = A.session();
-    if (!s && A.required()) location.replace("signin.html" + (location.hash ? "?next=" + encodeURIComponent(location.hash) : ""));
+    if (A.inArtifact()) {
+      // In a Claude artifact the viewer is already signed in to Claude: use that account automatically.
+      if (!s || s.method === "guest") A.claudeSignIn().then(() => HTC.emit && HTC.emit("state")).catch(() => {});
+    } else if (!s && A.required()) location.replace("signin.html" + (location.hash ? "?next=" + encodeURIComponent(location.hash) : ""));
   }
 })(window.HTC = window.HTC || {});
