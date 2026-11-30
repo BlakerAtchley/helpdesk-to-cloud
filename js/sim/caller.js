@@ -48,6 +48,23 @@
 
   const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || {});
 
+  // Every caller gets a personality from their username, so the same person always sounds the same.
+  const hash = (str) => [...str].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const MOODS = {
+    friendly: { open: ["Hi there!", "Hey, thanks for grabbing this!", "Hi! Hope your day's going okay."], ack: ["Sure!", "Of course.", "Yep,"], unsure: ["Hmm, I'm not sure what you mean. Could you put it another way?", "Sorry, I'm not very techy. What should I look for?"], filler: ["", "", "Okay, ", "Oh, "], thanks: ["No, that's everything. You've been a big help, thank you!", "That's all! Thanks so much, have a good one."], wait: ["No problem, take your time.", "Sure, I'll hang on."], empathy: ["Thanks, I appreciate that.", "Aw, thank you. It's been one of those mornings."] },
+    stressed: { open: ["Hi, sorry, I'm kind of in a rush.", "Hey, I really need some help here.", "Hi. This is not a great morning."], ack: ["Yes,", "Okay,", "Right,"], unsure: ["Sorry, I don't follow. What do you need from me?", "I don't know, honestly. What should I check?"], filler: ["", "Okay, ", "Ugh, ", "Honestly, "], thanks: ["That's it. Thanks, seriously, you saved me.", "No, that's all. Thank you, I owe you one."], wait: ["Okay, but I've got a meeting soon.", "Sure, just please hurry if you can."], empathy: ["Thanks. Sorry if I sound short, it's been a lot today.", "I appreciate it. Sorry, I'm just stressed."] },
+    chatty: { open: ["Hi! Oh good, a real person.", "Hey there! So, funny story...", "Hello! Thanks for getting back to me so fast."], ack: ["Oh sure,", "Ha, yes,", "Sure thing,"], unsure: ["Ha, you lost me there. Could you say that in plain English?", "Oh gosh, I wouldn't know. What am I looking for?"], filler: ["", "So, ", "Oh, ", "Okay so, "], thanks: ["That's everything! Thanks a million. I'll tell my manager you were great.", "Nope, all good! You made my day, thank you."], wait: ["Sure, no rush! I'll grab a coffee.", "Of course, I'm not going anywhere."], empathy: ["Aw, thanks! You're nicer than the automated system.", "Thank you, that's sweet of you."] },
+    brief: { open: ["Hi.", "Hello.", "Hi, thanks."], ack: ["Yes.", "Sure.", "Okay."], unsure: ["Not sure what you mean.", "Can you rephrase?"], filler: ["", ""], thanks: ["That's all. Thanks.", "All set. Thanks."], wait: ["Okay.", "Sure."], empathy: ["Thanks.", "Appreciated."] },
+  };
+  const moodOf = (tk) => (tk.tpl.id === "vishing" ? null : ["friendly", "chatty", "stressed", "brief"][Math.max(0, (tk.world.users || []).findIndex((u) => u.username === tk.text.requester.username)) % 4]);
+  /** Pick a variant, rotating so the caller doesn't repeat themselves. */
+  const vary = (tk, key, list) => {
+    tk.chat.said = tk.chat.said || {};
+    const n = (tk.chat.said[key] = (tk.chat.said[key] || 0) + 1);
+    return list[(hash(tk.text.requester.username + key) + n) % list.length];
+  };
+  const voice = (tk, key) => { const m = MOODS[moodOf(tk)]; return m ? vary(tk, key, m[key]) : ""; };
+
   /** Questions the trainee can tap instead of typing. */
   HTC.callerQuick = [
     "Can you confirm your employee ID?",
@@ -75,6 +92,9 @@
     ["confirm", /try (it )?(again|now)|test (it|again)|working now|is it working|is it fixed|can you (sign|log) ?in|does it work|check (it )?now|give it a try/],
     ["escalate", /escalat|security (team|operations)|server team|network operations|licensing|another team|hand (it|this) (off|over)|send (it|this) to/],
     ["refuse", /can'?t (do|reset|help)|cannot|unable|not able|won'?t be able|policy|not allowed/],
+    ["hold", /one (moment|sec)|give me a (sec|second|minute|moment)|bear with|let me (check|look|see)|hold on|hang on|just a (sec|moment|minute)/],
+    ["empathy", /\bsorry\b|i understand|frustrat|that sounds|annoying|i get it|apolog/],
+    ["howru", /how are you|how's it going|how is your day|how's your day/],
     ["thanks", /thank|bye|anything else|have a (good|great)/],
     ["greet", /^(hi|hello|hey|good (morning|afternoon|evening))\b/],
   ];
@@ -127,12 +147,19 @@
         else out.push(f.notFixed);
       } else if (k === "escalate") out.push(vish ? "Security? I AM the account owner! Fine. Whatever." : "Okay, thanks for letting me know. Will they reach out to me?");
       else if (k === "refuse") out.push(vish ? "Are you serious? I'm going to remember your name. Fine, do whatever you have to do." : "Oh, okay. What happens next then?");
-      else if (k === "thanks") out.push("No, that's everything. Thanks for your help!");
-      else if (k === "greet") out.push(vish ? "Yes, hi, I'm in a hurry." : "Hi! Thanks for picking this up.");
+      else if (k === "thanks") out.push(vish ? "Whatever. Bye." : voice(tk, "thanks"));
+      else if (k === "greet") { if (!intents.includes("howru")) out.push(vish ? "Yes, hi, I'm in a hurry." : vary(tk, "hi", ["Hi!", "Hey!", "Hi, thanks for helping."])); }
+      else if (k === "hold") out.push(vish ? "I don't have a moment, I'm boarding!" : voice(tk, "wait"));
+      else if (k === "empathy") out.push(vish ? "Then just fix it." : voice(tk, "empathy"));
+      else if (k === "howru") out.push(vish ? "Terrible. I'm locked out." : vary(tk, "howru", ["Hanging in there, thanks for asking!", "Been better, honestly. But thanks.", "Busy! You know how it is.", "Not bad, apart from this."]));
     }
     if (!out.length) {
-      if (/\?\s*$/.test(text)) out.push(vish ? "I don't have time for twenty questions. Can you reset it or not?" : "Sorry, I'm not very technical. Could you ask that another way?");
-      else out.push(vish ? "Okay, so you're resetting it?" : "Okay.");
+      if (/\?\s*$/.test(text)) out.push(vish ? "I don't have time for twenty questions. Can you reset it or not?" : voice(tk, "unsure"));
+      else out.push(vish ? "Okay, so you're resetting it?" : vary(tk, "okay", ["Okay.", "Got it.", "Okay, sounds good.", "Alright, thanks.", "Okay, I'll wait to hear from you."]));
+    } else if (!vish && out.length && !intents.includes("greet")) {
+      // A little filler at the start of an answer, the way people actually type.
+      const f = voice(tk, "filler");
+      if (f && !/^["“]/.test(out[0])) out[0] = f + (/^I\b|^I'/.test(out[0]) ? out[0] : out[0].charAt(0).toLowerCase() + out[0].slice(1));
     }
     return out.join(" ");
   }
@@ -159,6 +186,8 @@
     return [
       "You are role-playing a person contacting an IT help desk by chat, inside a training simulator for new technicians.",
       "Stay in character. Write 1 to 3 short, casual sentences. No markdown. Never mention that this is a simulation or that you are an AI.",
+      "Sound like a real coworker typing in a work chat: contractions, the odd filler word (\"um\", \"honestly\", \"oh\"), a small real-life detail now and then (a meeting soon, coffee, your desk move). Don't repeat the same phrasing twice.",
+      moodOf(tk) ? "Your mood today: " + { friendly: "friendly and patient", stressed: "stressed and a bit short, but polite", chatty: "chatty and warm, you overshare a little", brief: "busy and to the point; very short answers" }[moodOf(tk)] + "." : "",
       "Never offer technical fixes or IT jargon. Answer only what you are asked.",
       "Your name: " + u.name + ". Title: " + u.title + ". Department: " + u.dept + ". Username: " + u.username + ".",
       pc ? "Your computer name (on a sticker): " + pc.host + "." : "",
@@ -189,6 +218,8 @@
       if (f.open) first = f.open(tk);
       else if (tk.text.channel === "Walk-up" || /^Caller says|walked up/.test(tk.text.body)) first = "Hi, I'm " + u.name + ". " + tk.text.body.replace(/^[^:]*:\s*/, "").replace(/\n[\s\S]*$/, "");
       else first = "Hi, this is " + u.name + " from " + u.dept + ". " + tk.text.body.split("\n\n")[0];
+      const greet = moodOf(tk) ? MOODS[moodOf(tk)].open[hash(u.username) % 3] : "";
+      if (greet && !f.open) first = first.replace(/^Hi(, this is| , I'm|, I'm)/, (m) => greet.replace(/[.!]$/, "") + (m.includes("this is") ? ". This is" : ". I'm"));
       tk.chat = { msgs: [{ from: "sys", text: u.name + " joined the chat · " + tk.text.channel }, { from: "them", text: first }], learned: {}, confirmed: false };
     },
 
@@ -215,6 +246,8 @@
         }
       }
       if (!reply) reply = scripted(tk, text, intents);
+      // People take a moment to type. Skipped under automated testing.
+      if (!navigator.webdriver) await new Promise((r) => setTimeout(r, Math.min(2200, 500 + reply.length * 18)));
       const digits = (reply.match(/\b\d{6}\b/) || [])[0];
       if (digits && tk.verifyCode) ch.learned.code = digits;
       ch.msgs.push({ from: "them", text: reply });

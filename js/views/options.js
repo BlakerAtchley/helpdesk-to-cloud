@@ -78,7 +78,7 @@
     const tr = HTC.state.tracks;
     const cats = [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }]
       .concat((HTC.tracks || []).filter((t) => HTC.data.courses[t]).map((t) => { const items = HTC.data.courses[t].units.flatMap((u) => u.items); return { id: t, name: HTC.data.courses[t].title + " course", what: items.filter((x) => tr[t] && tr[t][x.id]).length + " of " + items.length + " lessons and projects done (XP you earned stays)" }; }))
-      .concat([{ id: "xp", name: "XP and streak", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak" }, { id: "settings", name: "Settings", what: "Hint setting, AI model and chat mode (your API key stays)" }]);
+      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, AI model and chat mode (your API key stays)" }]);
     $("#resets", main).innerHTML = cats.map((c) => `<div class="reset-row"><div><strong>${esc(c.name)}</strong><p class="small muted">${esc(c.what)}</p></div><button class="btn small" data-reset="${c.id}">Reset</button></div>`).join("");
     main.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.armed) {
