@@ -1,7 +1,7 @@
 // Router and frame. Views are named by plain #hash so each can be bookmarked.
 (function (HTC) {
   "use strict";
-  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "profile", "options"];
+  const ROUTES = ["start", "career", "helpdesk", "records", "learn", "linux", "python", "ccna", "git", "macos", "windows", "docker", "kubernetes", "procedures", "progress", "placement", "profile", "options"];
   const main = document.getElementById("main");
 
   const saveText = () => (HTC.lastSaved ? "Saved " + HTC.lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : HTC.syncStatus === "account" ? "Saving to your account" : "Saves in this browser");

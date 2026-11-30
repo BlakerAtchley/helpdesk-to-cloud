@@ -38,6 +38,10 @@ js/
     course-linux-2.js Linux course, units 3-8
     course-python.js  Python course, units 1-2
     course-python-3.js Python unit 9 capstone (weekly service desk report)
+    course-python-4.js Python depth: types, logic, loops, list methods, functions, regex, sets, classes
+    course-basics.js   One-command-per-lesson first units for Mac, Windows, Git, Docker and Networking
+    glossary.js        Word-by-word command explanations (HTC.explain) shown in lessons and the Recall panel
+    quiz-bank.js       A+ Core 1, A+ Core 2 and ITIL 4 knowledge-check questions
     course-git.js, course-macos.js, course-windows.js, course-docker.js, course-kubernetes.js
     course-python-2.js Python course, units 3-8
     course-ccna.js    Cisco CCNA course
@@ -136,6 +140,14 @@ A lesson's `lab` lists devices (with x/y positions for the diagram) and links (`
 - **Layer 3** (`l3`): a PC sends to its own subnet directly; otherwise to its gateway (a router interface or subinterface reachable at Layer 2). The router delivers to a connected subnet or forwards to the next hop of its longest-matching static route. A ping only succeeds if the reply can make the same trip back.
 
 Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for the most recent command on any device, and PCs remember `lastPing`.
+
+## Mastery practice
+
+`learn.js` records each run of a lesson or project in `state.tracks[course][id]` as `runs` and `clean`. A run is clean when no hint, solution, "type it for me" or editor fill was used. A lesson is mastered after 2 clean runs, a project after 1 (`HTC.learnMastery`). "Practice again from memory" opens a fresh lab in the same lesson. The journey map marks mastered items with ★ and lists what still needs practice.
+
+## Placement
+
+`views/placement.js` stores `state.placement` (`level`, `certs`, `studying`, `goal`, `hours`, `score`, `stage`). Experience and certifications set the stage; the skills check can confirm one stage beyond experience at most. `views/career.js` unlocks every stage up to `placement.stage`, and `HTC.studyPlanHtml()` renders the plan for that stage.
 
 ## Subnetting drills
 

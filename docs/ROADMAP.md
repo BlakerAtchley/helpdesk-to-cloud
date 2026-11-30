@@ -22,6 +22,12 @@ Each unit is a few Learn → Practice lessons followed by a project.
 - **Python** (Units 1-9 done): next, calling REST APIs with `requests`, virtual environments and `pip`, and the Azure SDK for Python (list VMs, check storage).
 - **CCNA** (Units 1-5 done: routers, SSH, VLANs, trunks, subnetting, router on a stick, static routes): next, Unit 6 DHCP, ACLs and NAT; Unit 7 OSPF and IPv6; Unit 8 Layer 2 security and STP. Mapped to the CCNA 200-301 v2.0 domains.
 
+## Next, after the current content is smoothed out
+
+- [ ] **AI prompting section**: how to write clear prompts and communicate with AI tools at work (requested; queued after Draft 8).
+- [ ] **Explore and improve the other career stages** (Systems Administrator through Cloud Security Engineer): simulators, tickets and labs for each (requested; queued after Draft 8).
+- [ ] Keep deepening every course from basics to expert, with more hands-on per unit and practice rounds until mastered.
+
 ## Features
 
 - [x] AI "callers" you can chat with (Draft 2; optional, bring your own key)
@@ -31,7 +37,9 @@ Each unit is a few Learn → Practice lessons followed by a project.
 - [ ] Voicemail inbox and a timed shift with SLA timers
 - [ ] Ticket channels: voicemail and live chat transcripts
 - [ ] Timed shifts: a queue that fills while you work, with SLA timers
-- [ ] Printable practice certificates
+- [x] Printable practice certificates (Draft 7)
+- [x] Mastery practice: repeat lessons from memory until clean (Draft 8)
+- [x] Placement questionnaire and per-stage study plan (Draft 8)
 - [ ] Accessibility audit (screen reader pass, keyboard-only pass)
 - [ ] Automated tests (Playwright) run in GitHub Actions
 - [ ] **React + Vite edition**: the same content and engine as typed modules with components, routing and a build step, for a more professional codebase. The plain edition stays as the beginner-friendly version.

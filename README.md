@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 7 (version 0.7.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 8 (version 0.8.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -18,17 +18,20 @@ Built by a career changer, for anyone breaking into tech who wants practice that
 - **Search the documentation** by keyword; every article and section opens as a drop-down.
 - **Step-by-step hints you reveal one click at a time**, so you only see as much help as you need.
 - **Earn rewards and recognition** on the Progress page: XP and levels, badges, ticket-count certificates, thank-you notes from the people you helped, and analytics on scores, categories, activity and courses.
+- **Practice until it sticks**: every lesson and project can be repeated from memory in a fresh lab, and only counts as mastered (★) after clean runs with no hints, solutions or typing help. Every lesson explains each command it uses, word by word.
+- **Start at your level**: a short placement (experience, certifications, goals and a skills check) unlocks the career stages you're ready for and builds a study plan for that stage.
+- **Knowledge check bank**: 135 practice questions across A+ Core 1 (220-1201), A+ Core 2 (220-1202) and ITIL 4 Foundation, with missed questions saved for drilling.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
 - **Learn eight courses from zero** (Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
   - **Linux** (9 units, 50 items): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
-  - **Python** (9 units, 48 items): from `print()` to automation scripts: text, files and CSV, error handling, dates and IP addresses, JSON, a password policy checker, a user onboarding tool and a script that writes the weekly service desk report. Real Python in the browser, with Run, Check, numbered tests and lessons broken into small parts.
-  - **Windows PowerShell** (4 units, 21 items): the object pipeline, admin tasks, event logs and scripts on a simulated company laptop.
-  - **Mac Terminal** (4 units, 17 items): zsh, Homebrew and fixing Mac tickets from the command line.
-  - **Git and GitHub** (5 units, 24 items): commits to pull requests, merge conflicts and keeping secrets out of repos.
-  - **Docker** (4 units, 16 items): run, build and ship containers, Compose, and Azure Container Registry.
+  - **Python** (10 units, 61 items): from `print()` to automation scripts: text, files and CSV, error handling, dates and IP addresses, JSON, a password policy checker, a user onboarding tool and a script that writes the weekly service desk report. Real Python in the browser, with Run, Check, numbered tests and lessons broken into small parts.
+  - **Windows PowerShell** (5 units, 33 items, starting with one cmdlet per lesson): the object pipeline, admin tasks, event logs and scripts on a simulated company laptop.
+  - **Mac Terminal** (5 units, 30 items, starting with one command per lesson): zsh, Homebrew and fixing Mac tickets from the command line.
+  - **Git and GitHub** (6 units, 30 items, starting with the shell basics Git needs): commits to pull requests, merge conflicts and keeping secrets out of repos.
+  - **Docker** (5 units, 31 items, starting with one command per lesson): run, build and ship containers, Compose, and Azure Container Registry.
   - **Kubernetes** (4 units, 16 items): Deployments, Services, YAML, rollouts, troubleshooting and AKS.
   - Every course ends with a big **capstone project**; Python's is a script that automates the weekly service desk report.
-  - **Networking** (6 units, 28 items, mapped to Cisco CCNA): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
+  - **Networking** (7 units, 38 items, mapped to Cisco CCNA, starting with everyday commands): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
 - **Master the stage**: 20 passed tickets, an 85 average, every category covered, and 80% on a knowledge check.
 
 ## Career pathway

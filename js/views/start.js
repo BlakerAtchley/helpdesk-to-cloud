@@ -22,7 +22,8 @@
 <h2 id="tourTitle" style="margin:6px 0 10px">${esc(title)}</h2><p>${esc(text)}</p>
 <div class="tour-dots" aria-hidden="true">${TOUR.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>
 <div class="row spread"><button class="btn ghost" data-t="skip">Skip tour</button><div class="row">${i ? `<button class="btn" data-t="back">Back</button>` : ""}<button class="btn primary" data-t="next">${i === TOUR.length - 1 ? "Start the training ticket" : "Next"}</button></div></div></div>`;
-    const close = () => { el.remove(); HTC.state.tourSeen = true; HTC.save(); };
+    // After the tour, a new learner sets their level so the career map and study plan fit them.
+    const close = () => { el.remove(); HTC.state.tourSeen = true; HTC.save(); if (!HTC.state.placement && !navigator.webdriver) location.hash = "#placement"; };
     el.querySelector("[data-t=skip]").addEventListener("click", close);
     const b = el.querySelector("[data-t=back]");
     if (b) b.addEventListener("click", () => showTour(i - 1));
