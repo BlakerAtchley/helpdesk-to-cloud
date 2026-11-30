@@ -317,8 +317,9 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
       HTC.state.helpdesk.history.push(makeRecord(tk, res, g));
       if (HTC.state.helpdesk.history.length > 200) HTC.state.helpdesk.history.splice(0, HTC.state.helpdesk.history.length - 200);
       if (tk.training) HTC.state.helpdesk.trainingDone = true;
-      // Rewards: XP for every closed ticket, more for a pass and for a near-perfect one.
-      g.xp = !g.passed ? 5 : g.total >= 95 ? 40 : 25;
+      // Rewards: XP for every closed ticket, more for a pass, a near-perfect score, and no hints or solution.
+      const rec = HTC.state.helpdesk.history[HTC.state.helpdesk.history.length - 1];
+      g.xp = tk.training ? HTC.XP.training : !g.passed ? HTC.XP.ticketFail : (g.total >= 95 ? HTC.XP.ticketTop : HTC.XP.ticketPass) + (rec && !rec.hints && !rec.solution ? HTC.XP.ticketNoHelp : 0);
       HTC.award(g.xp);
       HTC.renderWho();
       if (!tk.training) { HTC.releaseTicket(tk); S.closed++; }
@@ -966,6 +967,7 @@ ${Q.picked == null ? "" : `<div class="hint" style="margin:12px 0"><strong>${Q.p
       Q.picked = Number(b.dataset.i);
       const ms = HTC.state.helpdesk.quizMissed;
       if (Q.picked === q.c) { Q.right++; const k = ms.indexOf(q.q); if (k >= 0) ms.splice(k, 1); } else if (!ms.includes(q.q)) ms.push(q.q);
+      HTC.award(Q.picked === q.c ? HTC.XP.answerRight : HTC.XP.answerWrong);
       renderQuiz(el, main);
     }));
     const n = $("[data-act=next]", el);

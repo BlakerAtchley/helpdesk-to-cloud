@@ -91,6 +91,7 @@
         const fromCheck = res.passed < 0 ? 0 : Math.min(res.passed + 1, HTC.data.stages.length - 1);
         const stage = Math.min(Math.max(fromLevel, fromCerts, fromCheck), HTC.data.stages.length - 1);
         HTC.state.placement = Object.assign(base, { score: res.right, asked: res.asked, checkLevel: res.passed, stage, date: new Date().toISOString() });
+        HTC.award(HTC.XP.placementDone);
         HTC.save();
         const st = HTC.data.stages[stage];
         $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2>
@@ -119,6 +120,7 @@ ${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See
 <div class="meter" style="margin-top:12px" title="Level ${level + 1} of 6"><i style="width:${((level + 1) / 6) * 100}%"></i></div></div>`;
       $$("[data-o]", box).forEach((b) => b.addEventListener("click", () => {
         asked++;
+        HTC.award(b.dataset.o === "0" ? HTC.XP.answerRight : HTC.XP.answerWrong);
         if (b.dataset.o === "0") {
           total++; right[level] = (right[level] || 0) + 1;
           if (right[level] >= 2) { passed = Math.max(passed, level); if (level < 5) level++; else return done({ passed, right: total, asked }); }

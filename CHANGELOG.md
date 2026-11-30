@@ -7,6 +7,7 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.10.2](#1102---2026-11-30-accomplishments-and-xp) | 2026-11-30 | Header follows where you are, Accomplishments page, searchable policies with drop-downs, XP for everything with balanced titles | [draft 10](docs/devlog/2026-11-30-draft-10.md#1102-accomplishments-and-xp) |
 | [1.10.1](#1101---2026-11-30-sign-in-fix) | 2026-11-30 | Sign-in fix: works when the browser blocks storage; Claude account sign-in saves each user's history in the artifact | [draft 10](docs/devlog/2026-11-30-draft-10.md#1101-sign-in-fix) |
 | [0.10.0](#0100---2026-11-30-draft-10) | 2026-11-30 | Draft 10: owner account with full access, letters-and-numbers-only names, Claude pairing replaces API keys, admin page removed, themes and layout options | [draft 10](docs/devlog/2026-11-30-draft-10.md) |
 | [0.9.0](#090---2026-11-30-draft-9) | 2026-11-30 | Draft 9: adaptive placement, all stages reachable by level, study sessions (30 min to 8 h), courses by stage, free resources, sign-in, admin, security hardening | [draft 9](docs/devlog/2026-11-30-draft-9.md) |
@@ -19,6 +20,28 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.10.2] - 2026-11-30: Accomplishments and XP
+
+### Added
+- **Accomplishments** (You → Accomplishments): your career title and progress to the next one, help desk rank and certificates, finished and mastered courses, capstones, badges earned (with dates) and to earn, and recognition.
+- **Search and drop-downs on Policies and procedures.** A search box filters every policy, procedure and how-to article by title and text. Each group is a drop-down, and only the open document's group starts open.
+- **Career titles by XP**, from Trainee (0) to Cloud Security Engineer (15,000), with a 15,000 XP badge.
+
+### Changed
+- **The header follows where you are.** It shows your help desk rank on the desk, your unit in a course, how many items you've finished on the Courses page, and your level everywhere else. It links to Accomplishments. Your title shows until you set a name.
+- **Everything earns XP, and correct work earns more:**
+
+  | Activity | XP |
+  | --- | --- |
+  | Finish a lesson / project / capstone | 15 / 40 / 100, +5 with no help |
+  | Practice run | 10 clean, 3 with help |
+  | Answer (recaps, drills, knowledge check, placement) | 5 right, 1 wrong |
+  | Ticket | 5 failed, 30 passed, 45 at 95+, +10 with no hints or solution |
+  | Other | 20 training ticket, 15 placement, 1 per focus minute, 2 per new policy or SOP read |
+
+  All values live in one table (`HTC.XP` in `state.js`).
+- "Progress and rewards" is now **Progress and analytics**. Rewards and recognition moved to Accomplishments.
 
 ## [1.10.1] - 2026-11-30: Sign-in fix
 

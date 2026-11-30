@@ -9,7 +9,8 @@
   "use strict";
   const { esc, $, $$ } = HTC;
   const SESS = (HTC.learnSession = HTC.learnSession || {});
-  const XP = { lesson: 10, project: 25, recap: 5, capstone: 50 };
+  // XP values live in state.js (HTC.XP). Recaps and drills earn XP per answer instead of on completion.
+  const XP = { lesson: HTC.XP.lesson, project: HTC.XP.project, recap: 0, capstone: HTC.XP.capstone };
   const xpFor = (item) => (item.capstone ? XP.capstone : item.kind === "project" ? XP.project : item.kind === "recap" ? XP.recap * item.questions.length : XP.lesson);
 
   const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
@@ -140,7 +141,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
       let mast = "";
       if (practicable(item)) {
         const r = recOf(track, item.id);
-        if (!S.recorded) { r.runs = (r.runs || 0) + 1; if (S.clean) r.clean = (r.clean || 0) + 1; S.recorded = true; HTC.save(); }
+        if (!S.recorded) { r.runs = (r.runs || 0) + 1; if (S.clean) r.clean = (r.clean || 0) + 1; S.recorded = true; HTC.award(xp ? (S.clean ? HTC.XP.cleanFirst : 0) : S.clean ? HTC.XP.practiceClean : HTC.XP.practiceHelped); HTC.save(); }
         const n = Math.min(r.clean || 0, NEED(item));
         mast = `<div class="mastery ${n >= NEED(item) ? "got" : ""}"><p style="margin:0"><strong>${S.clean ? "Clean run ✓" : "You used help this time"}</strong> · ${S.clean ? "no hints, solutions or typing help." : "that's fine while learning. Now do it again from memory."}</p>
 <p class="small" style="margin:4px 0 0">Mastery: ${"●".repeat(n)}${"○".repeat(NEED(item) - n)} ${n >= NEED(item) ? "<strong>Mastered</strong>" : (NEED(item) - n) + " more clean run" + (NEED(item) - n === 1 ? "" : "s") + " to master it"} · ${r.runs} run${r.runs === 1 ? "" : "s"} so far</p></div>`;
@@ -218,7 +219,7 @@ ${c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => s
       body.innerHTML = `<div class="recap"><p class="small muted">Question ${R.i + 1} of ${qs.length}</p><h2>${esc(q.q)}</h2>
 ${q.a.map((a, i) => `<button class="quiz-opt ${R.picked == null ? "" : i === q.c ? "right" : i === R.picked ? "wrong" : ""}" data-i="${i}" ${R.picked == null ? "" : "disabled"}>${esc(a)}</button>`).join("")}
 ${R.picked == null ? "" : `<div class="hint" style="margin:12px 0"><strong>${R.picked === q.c ? "Correct." : "Not quite."}</strong> ${esc(q.why)}</div><button class="btn primary" data-act="next">${R.i + 1 === qs.length ? "See my result" : "Next question"}</button>`}</div>`;
-      $$("[data-i]", body).forEach((b) => b.addEventListener("click", () => { R.picked = Number(b.dataset.i); if (R.picked === q.c) R.right++; paint(); }));
+      $$("[data-i]", body).forEach((b) => b.addEventListener("click", () => { R.picked = Number(b.dataset.i); if (R.picked === q.c) R.right++; HTC.award(R.picked === q.c ? HTC.XP.answerRight : HTC.XP.answerWrong); paint(); }));
       const n = $("[data-act=next]", body);
       if (n) n.addEventListener("click", () => { R.i++; R.picked = null; paint(); });
     };
@@ -276,6 +277,7 @@ ${hintsOn() ? `<div id="helper" style="margin-top:14px"></div>` : ""}`;
         const ok = q.fields.every((f, i) => HTC.subnetAnswerOk(f, values[i]));
         R.result = { ok, values };
         if (ok) R.right++;
+        HTC.award(ok ? HTC.XP.answerRight : HTC.XP.answerWrong);
         if (R.right >= D.need) R.done = true;
         paintWork();
         if (R.done) finish($("#doneBox", work));
