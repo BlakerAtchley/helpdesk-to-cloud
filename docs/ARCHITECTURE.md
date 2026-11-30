@@ -31,7 +31,7 @@ js/
     career.js         the six stages and their certifications; course descriptions
     kb.js             how-to articles
     policies.js       IT policies (POL-xx) and one procedure per ticket type (SOP-xxx-xx)
-    tickets.js        20 ticket templates, the fake company generator, and grading
+    tickets.js        24 ticket templates, the fake company generator, and grading
     quiz.js           Help Desk knowledge check
     subnet.js         IPv4 math, subnetting question generator, worked solutions
     course-linux.js   Linux course

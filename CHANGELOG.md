@@ -3,6 +3,37 @@
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
 This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0.0; drafts are numbered 0.x.
 
+## Version history
+
+| Version | Date | Summary | Dev log |
+| --- | --- | --- | --- |
+| [0.4.1](#041---2026-11-29-repository-cleanup) | 2026-11-29 | Repository cleanup: Drafts 3 and 4 moved into the folders the app loads | [cleanup](docs/devlog/2026-11-29-v0.4.1-cleanup.md) |
+| [0.4.0](#040---2026-11-29-draft-4) | 2026-11-29 | Draft 4: help desk workstation, CCNA network labs, subnetting drills | [draft 4](docs/devlog/2026-11-29-draft-4.md) |
+| [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
+| [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
+| [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.4.1] - 2026-11-29: Repository cleanup
+
+No new features. This release makes the repository match what the app actually runs.
+
+### Fixed
+
+- Drafts 3 and 4 had been uploaded flat into the repository root, but `index.html` loads scripts from `js/`, `js/data/`, `js/sim/` and `js/views/`. The app kept running Draft 2 code. Every file is now in the folder `index.html` loads it from, and the root copies are gone.
+- `ROADMAP.md`, `ARCHITECTURE.md` and the Draft 3 and 4 dev logs are back under `docs/`.
+- Draft 4's `js/data/career.js` (CCNA course description) restored from the saved Draft 4 build. A flat upload can hold only one file per name, so it had been left out.
+- `docs/ARCHITECTURE.md` now says 24 ticket templates, not 20.
+
+### Added
+
+- Bug report and content request issue templates, a link to the security policy for private reports, and the pull request template that `CONTRIBUTING.md` refers to. The pull request checklist includes keeping files in their folders.
+
+### Removed
+
+- `js/data/lessons.js`, `js/views/help.js` and `js/views/tracks.js`. Draft 2 replaced them and `index.html` no longer loaded them.
+
+Details: [docs/devlog/2026-11-29-v0.4.1-cleanup.md](docs/devlog/2026-11-29-v0.4.1-cleanup.md)
+
 ## [0.4.0] - 2026-11-29: Draft 4
 
 ### Added
@@ -95,6 +126,12 @@ Details: [docs/devlog/2026-11-29-draft-2.md](docs/devlog/2026-11-29-draft-2.md)
 - Profile with stats by category, track progress and practice certificates.
 - Help page, hints, full solutions, and an optional AI coach (bring your own key, or Claude when run as a Claude artifact).
 - Progress saved in the browser, with backup and restore.
-- Licenses: PolyForm Noncommercial 1.0.0 for code and CC BY-NC-SA 4.0 for content. Code of conduct, contributing guide, security policy, issue and pull request templates.
+- Licenses: PolyForm Noncommercial 1.0.0 for code and CC BY-NC-SA 4.0 for content. Code of conduct, contributing guide and security policy. (Issue and pull request templates were part of the Draft 1 files, but the hidden `.github` folder was not uploaded; they were added in 0.4.1.)
 
 Details: [docs/devlog/2026-11-29-draft-1.md](docs/devlog/2026-11-29-draft-1.md)
+
+[0.4.1]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/releases/tag/v0.1.0
