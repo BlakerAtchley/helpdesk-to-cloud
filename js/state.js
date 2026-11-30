@@ -19,6 +19,8 @@
     streak: { days: 0, last: "" },
     helpdesk: { history: [], quizBest: 0, quizHistory: [], trainingDone: false },
     tracks: { linux: {}, python: {}, ccna: {}, git: {}, macos: {}, windows: {}, docker: {}, kubernetes: {} },
+    activity: {}, // "YYYY-MM-DD": XP earned that day (for the activity chart)
+    badges: {}, // badge id: date earned
   });
 
   function readLocal(key) {
@@ -47,6 +49,8 @@
     if (!Array.isArray(out.helpdesk.history)) out.helpdesk.history = [];
     if (!out.streak || typeof out.streak !== "object") out.streak = { days: 0, last: "" };
     if (typeof out.xp !== "number") out.xp = 0;
+    if (!out.activity || typeof out.activity !== "object") out.activity = {};
+    if (!out.badges || typeof out.badges !== "object") out.badges = {};
     return out;
   }
 
@@ -109,6 +113,8 @@
   /** Award XP and keep the day streak: a day with any finished lesson extends it. */
   HTC.award = (xp) => {
     HTC.state.xp += xp;
+    const key = new Date().toISOString().slice(0, 10);
+    HTC.state.activity[key] = (HTC.state.activity[key] || 0) + xp;
     const day = (d) => new Date(d).toISOString().slice(0, 10);
     const today = day(Date.now()), yesterday = day(Date.now() - 864e5);
     const st = HTC.state.streak;
@@ -125,7 +131,7 @@
   HTC.resetCategory = (cat) => {
     const f = fresh();
     if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
-    else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; }
+    else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; HTC.state.activity = {}; HTC.state.badges = {}; }
     else if (cat === "settings") { const key = HTC.settings.aiKey; HTC.settings = { aiKey: key, aiModel: "claude-haiku-5-5", chatMode: "auto" }; HTC.saveSettings(); return; }
     else HTC.state.tracks[cat] = {};
     HTC.save();

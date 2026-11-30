@@ -64,7 +64,7 @@
 <tr><td></td><td><a href="#career">Career map</a></td><td>See the six stages from help desk to cloud security, and the certifications for each</td></tr>
 <tr><td>Work</td><td><a href="#helpdesk">Help Desk</a></td><td>Your workstation: ticket queue, chat, and every tool you need to fix things</td></tr>
 <tr><td></td><td><a href="#records">Ticket records</a></td><td>Review past tickets next to the procedure they should follow</td></tr>
-<tr><td>Learn</td><td><a href="#learn">All courses</a>: <a href="#linux">Linux</a> · <a href="#windows">Windows PowerShell</a> · <a href="#macos">Mac Terminal</a> · <a href="#ccna">Cisco CCNA</a> · <a href="#python">Python</a> · <a href="#git">Git and GitHub</a> · <a href="#docker">Docker</a> · <a href="#kubernetes">Kubernetes</a></td><td>Courses from zero on a journey map: lessons one step at a time, a recap quiz and a project per unit, and a capstone per course</td></tr>
+<tr><td>Learn</td><td><a href="#learn">All courses</a>: <a href="#linux">Linux</a> · <a href="#windows">Windows PowerShell</a> · <a href="#macos">Mac Terminal</a> · <a href="#ccna">Networking</a> · <a href="#python">Python</a> · <a href="#git">Git and GitHub</a> · <a href="#docker">Docker</a> · <a href="#kubernetes">Kubernetes</a></td><td>Courses from zero on a journey map: lessons one step at a time, a recap quiz and a project per unit, and a capstone per course</td></tr>
 <tr><td>Reference</td><td><a href="#procedures">Policies and procedures</a></td><td>The organization's rules, a procedure for every ticket type, how scoring works</td></tr>
 <tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, AI, backup, reset</td></tr>
 </tbody></table></div>

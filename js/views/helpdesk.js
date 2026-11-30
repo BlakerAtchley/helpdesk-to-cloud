@@ -317,7 +317,9 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
       HTC.state.helpdesk.history.push(makeRecord(tk, res, g));
       if (HTC.state.helpdesk.history.length > 200) HTC.state.helpdesk.history.splice(0, HTC.state.helpdesk.history.length - 200);
       if (tk.training) HTC.state.helpdesk.trainingDone = true;
-      HTC.save();
+      // Rewards: XP for every closed ticket, more for a pass and for a near-perfect one.
+      g.xp = !g.passed ? 5 : g.total >= 95 ? 40 : 25;
+      HTC.award(g.xp);
       HTC.renderWho();
       if (!tk.training) { HTC.releaseTicket(tk); S.closed++; }
       S.mine = S.mine.filter((t) => t !== tk);
@@ -509,15 +511,36 @@ ${sel.claim ? "" : active(sel) ? `<button class="btn small primary" data-claim>O
     const ui = tk ? tk.ui : (S.docsUi = S.docsUi || {});
     const rel = tk ? tk.tpl.kb || [] : [];
     const items = rel.map(HTC.kbById).filter(Boolean).concat(HTC.data.kb.filter((a) => !rel.includes(a.id)));
-    const pol = HTC.policyById(ui.kb);
-    const art = pol ? null : HTC.kbById(ui.kb);
-    el.innerHTML = head("Documentation", "Policies and how-to articles. Each ticket's step-by-step procedure appears after you close it.") + `<div class="grid2"><div>
-<p class="small muted" style="margin:0 0 6px">Policies</p>
-<div class="userlist" style="max-height:none">${HTC.data.policies.map((p) => `<button aria-pressed="${ui.kb === p.id}" data-kb="${p.id}"><span>${esc(p.title)}</span><span class="muted small">${esc(p.id)}</span></button>`).join("")}</div>
-<p class="small muted" style="margin:14px 0 6px">How-to articles${tk ? " (related ones first)" : ""}</p>
-<div class="userlist" style="max-height:none">${items.map((a) => `<button aria-pressed="${ui.kb === a.id}" data-kb="${a.id}"><span>${esc(a.title)}</span><span class="muted small">${esc(a.area)}</span></button>`).join("")}</div>
-</div><div>${pol ? `<article class="panel"><p class="sop-code">${esc(pol.id)}</p><h3 style="margin-top:0">${esc(pol.title)}</h3>${pol.body}</article>` : art ? `<article class="panel"><h3 style="margin-top:0">${esc(art.title)}</h3>${art.body}</article>` : `<p class="muted">Pick a policy or an article.</p>`}</div></div>`;
-    $$("[data-kb]", el).forEach((b) => b.addEventListener("click", () => { ui.kb = b.dataset.kb; renderDocs(el, tk); }));
+    // Keyword search over titles and text; every article and every section inside it is a drop-down,
+    // closed by default, so the page stays short.
+    const q = (ui.docQ || "").toLowerCase().trim();
+    const words = q.split(/\s+/).filter(Boolean);
+    const plain = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const hits = (title, body) => !words.length || words.every((w) => (title + " " + plain(body)).toLowerCase().includes(w));
+    const mark = (text) => { let t = esc(text); words.forEach((w) => { t = t.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); }); return t; };
+    // Split a body at its h3/h4 headings: the part before the first heading is the summary.
+    const sections = (body) => {
+      const parts = body.split(/(?=<h[34][^>]*>)/);
+      const intro = parts[0].startsWith("<h") ? "" : parts.shift();
+      return { intro, secs: parts.map((p) => { const m = p.match(/^<h[34][^>]*>([\s\S]*?)<\/h[34]>/); return { title: m ? plain(m[1]).trim() : "More", html: m ? p.slice(m[0].length) : p }; }) };
+    };
+    const firstSentence = (html) => { const t = plain(html).trim(); const m = t.match(/^.{20,160}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 140) + (t.length > 140 ? "…" : ""); };
+    const doc = (id, title, tag, body, related) => {
+      const { intro, secs } = sections(body);
+      const openAll = words.length > 0;
+      return `<details class="doc" ${openAll || ui.kb === id ? "open" : ""} data-doc="${id}"><summary><span class="doc-t">${mark(title)}</span><span class="small muted">${esc(tag)}${related ? ' · <span class="ok-t">related</span>' : ""}</span></summary>
+<div class="doc-body">${secs.length ? `<p class="small">${esc(firstSentence(intro || secs[0].html))}</p>${intro && plain(intro).length > firstSentence(intro).length + 5 ? `<details class="sec"><summary>Overview</summary>${intro}</details>` : ""}${secs.map((s) => `<details class="sec" ${openAll && words.some((w) => (s.title + plain(s.html)).toLowerCase().includes(w)) ? "open" : ""}><summary>${mark(s.title)}</summary>${s.html}</details>`).join("")}` : body}</div></details>`;
+    };
+    const pols = HTC.data.policies.filter((p) => hits(p.title + " " + p.id, p.body));
+    const arts = items.filter((a) => hits(a.title + " " + a.area, a.body));
+    el.innerHTML = head("Documentation", "Search policies and how-to articles. Each ticket's full procedure appears after you close it.") + `
+<label class="entra-search" style="margin-bottom:10px"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" id="docQ" value="${esc(ui.docQ || "")}" placeholder="Search by keyword: password, printer, VPN, escalate…" aria-label="Search documentation"></label>
+${words.length ? `<p class="small muted" style="margin:0 0 8px">${pols.length + arts.length} results for "${esc(ui.docQ.trim())}"</p>` : ""}
+<details class="doc-group" ${words.length || tk ? "open" : ""}><summary>How-to articles <span class="small muted">${arts.length}</span></summary>${arts.map((a) => doc(a.id, a.title, a.area, a.body, rel.includes(a.id))).join("") || `<p class="small muted">No articles match.</p>`}</details>
+<details class="doc-group" ${words.length ? "open" : ""}><summary>Policies <span class="small muted">${pols.length}</span></summary>${pols.map((p) => doc(p.id, p.title, p.id, p.body, false)).join("") || `<p class="small muted">No policies match.</p>`}</details>`;
+    const qi = $("#docQ", el);
+    qi.addEventListener("input", () => { ui.docQ = qi.value; const pos = qi.selectionStart; renderDocs(el, tk); const n = $("#docQ", el); n.focus(); n.setSelectionRange(pos, pos); });
+    $$("details.doc", el).forEach((d) => d.addEventListener("toggle", () => { if (d.open) ui.kb = d.dataset.doc; }));
   }
 
   /** What gets saved for Ticket records: enough to replay what happened. */
@@ -541,21 +564,40 @@ ${sel.claim ? "" : active(sel) ? `<button class="btn small primary" data-claim>O
   // ---------- Directory ----------
   function renderDirectory(el, tk) {
     const w = tk.world, ui = tk.ui;
-    const q = (ui.dirQ || "").toLowerCase();
-    const list = w.users.filter((u) => !q || (u.name + " " + u.username + " " + u.dept).toLowerCase().includes(q));
+    // Modeled on the Microsoft Entra admin center: Users list with search and filters, then a user's profile.
+    const q = (ui.dirQ || "").toLowerCase().trim();
+    const dept = ui.dirDept || "", stat = ui.dirStat || "";
+    const statusOf = (x) => (!x.enabled ? "Disabled" : x.locked ? "Locked out" : "Enabled");
+    const list = w.users.filter((x) => (!q || [x.name, x.username, x.email, x.dept, x.title, x.office].join(" ").toLowerCase().includes(q))
+      && (!dept || x.dept === dept) && (!stat || statusOf(x) === stat));
     const u = w.users.find((x) => x.username === ui.dirSel);
-    el.innerHTML = head("Directory", w.users.length + " people") + `
-<div class="grid2">
-  <div>
-    <label class="field">Search people<input type="text" id="dirQ" value="${esc(ui.dirQ)}" placeholder="Name, username or department"></label>
-    <div class="userlist" style="margin-top:10px">${list.map((x) => `<button aria-pressed="${x.username === ui.dirSel}" data-u="${esc(x.username)}"><span>${esc(x.name)}</span><span class="muted small">${esc(x.dept)}</span></button>`).join("") || `<p class="muted">No one matches.</p>`}</div>
-  </div>
-  <div>${u ? userCard(u, tk) : `<p class="muted">Select a person to see their account.</p>`}</div>
-</div>`;
+    const initials = (x) => x.name.split(" ").map((p) => p[0]).join("").slice(0, 2);
+    const depts = [...new Set(w.users.map((x) => x.dept))].sort();
+    if (u) {
+      el.innerHTML = head("Directory", "") + `
+<nav class="entra-crumb small"><button class="linkish" data-act="dirBack">Users</button> › ${esc(u.name)}</nav>
+<div class="entra-hero"><span class="avatar lg">${esc(initials(u))}</span><div><h3 style="margin:0">${esc(u.name)}</h3><p class="small muted" style="margin:2px 0 0">${esc(u.email)} · ${esc(u.title)} · ${esc(u.dept)} · ${esc(u.office)}</p><p class="small muted" style="margin:2px 0 0">Last sign-in ${u.lastSignIn < 24 ? u.lastSignIn + " hours" : Math.round(u.lastSignIn / 24) + " days"} ago</p></div></div>
+${userCard(u, tk)}`;
+      $("[data-act=dirBack]", el).addEventListener("click", () => { ui.dirSel = null; renderDirectory(el, tk); });
+      wireUser(el, u, tk);
+      return;
+    }
+    el.innerHTML = head("Directory", "Users · " + w.users.length + " people in corp.example") + `
+<div class="entra-tools">
+  <label class="entra-search"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" id="dirQ" value="${esc(ui.dirQ)}" placeholder="Search by name, username, email, department or title" aria-label="Search people"></label>
+  <select id="dirDept" aria-label="Department"><option value="">All departments</option>${depts.map((d) => `<option ${d === dept ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>
+  <select id="dirStat" aria-label="Account status"><option value="">Any status</option>${["Enabled", "Locked out", "Disabled"].map((d) => `<option ${d === stat ? "selected" : ""}>${d}</option>`).join("")}</select>
+</div>
+<p class="small muted" style="margin:6px 0">${list.length} of ${w.users.length} users</p>
+<div class="scroll entra-table"><table><thead><tr><th>Display name</th><th>User principal name</th><th>Job title</th><th>Department</th><th>Account</th></tr></thead><tbody>
+${list.map((x) => `<tr data-u="${esc(x.username)}" tabindex="0"><td><span class="avatar">${esc(initials(x))}</span>${esc(x.name)}</td><td class="small">${esc(x.email)}</td><td class="small">${esc(x.title)}</td><td class="small">${esc(x.dept)}</td><td class="small ${statusOf(x) === "Enabled" ? "ok-t" : "bad-t"}">${statusOf(x)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No users match. Try part of a name or a department.</td></tr>`}
+</tbody></table></div>`;
     const qi = $("#dirQ", el);
     qi.addEventListener("input", () => { ui.dirQ = qi.value; const pos = qi.selectionStart; renderDirectory(el, tk); const n = $("#dirQ", el); n.focus(); n.setSelectionRange(pos, pos); });
-    $$("[data-u]", el).forEach((b) => b.addEventListener("click", () => { ui.dirSel = b.dataset.u; ui.verifyOpen = false; ui.resetOpen = false; renderDirectory(el, tk); changed(); }));
-    if (u) wireUser(el, u, tk);
+    $("#dirDept", el).addEventListener("change", (e) => { ui.dirDept = e.target.value; renderDirectory(el, tk); });
+    $("#dirStat", el).addEventListener("change", (e) => { ui.dirStat = e.target.value; renderDirectory(el, tk); });
+    const open = (r) => { ui.dirSel = r.dataset.u; ui.verifyOpen = false; ui.resetOpen = false; renderDirectory(el, tk); changed(); };
+    $$("[data-u]", el).forEach((r) => { r.addEventListener("click", () => open(r)); r.addEventListener("keydown", (e) => { if (e.key === "Enter") open(r); }); });
   }
 
   function userCard(u, tk) {
@@ -572,7 +614,6 @@ ${sel.claim ? "" : active(sel) ? `<button class="btn small primary" data-claim>O
 <tr><td>One-time code</td><td>${!tk.verifyCode ? `<span class="muted">Not sent</span>` : L.code ? esc(L.code) : `<span class="muted">Waiting for the caller</span>`}</td><td>${tk.verifyCode ? esc(tk.verifyCode.code) + ` <span class="small muted">texted to •••-•••-${esc(tk.verifyCode.mobile)}</span>` : `<button class="btn small" data-a="sendCode">Send code to •••-•••-${esc(u.mobile)}</button>`}</td></tr></tbody></table>
 ${L.empId && L.manager && L.code ? "" : `<p class="small">Ask the caller in <strong>Chat</strong> for anything marked "Not asked yet", and send the code: it goes to the phone on file, so only the real user can read it back.</p>`}`;
     return `<div class="panel">
-  <h3 style="margin-top:0">${esc(u.name)}</h3>
   <dl class="kv">
     <dt>Username</dt><dd>${esc(u.username)}</dd><dt>Title</dt><dd>${esc(u.title)}</dd><dt>Department</dt><dd>${esc(u.dept)}</dd>
     <dt>Employee ID</dt><dd>${esc(u.empId)}</dd><dt>Manager</dt><dd>${esc(u.manager)}</dd>
@@ -636,11 +677,14 @@ ${L.empId && L.manager && L.code ? "" : `<p class="small">Ask the caller in <str
     if (!pc || w.remote.host !== pc.host) {
       el.innerHTML = head("Remote Desktop", "Ask the user's permission before you connect") + `
 <p class="muted">Pick the computer to connect to. The ticket usually names it, or ask the user.</p>
-<div class="scroll"><table><thead><tr><th>Computer</th><th>Assigned to</th><th></th></tr></thead><tbody>
-${w.pcs.map((p) => { const o = w.users.find((u) => u.username === p.owner); return `<tr><td>${esc(p.host)}</td><td>${esc(o.name)}</td><td><button class="btn small" data-pc="${esc(p.host)}">Connect</button></td></tr>`; }).join("")}
+<label class="entra-search" style="margin-bottom:8px"><input type="search" id="pcQ" value="${esc(ui.pcQ || "")}" placeholder="Search by computer name or person" aria-label="Search computers"></label>
+<div class="scroll" style="max-height:360px"><table><thead><tr><th>Computer</th><th>Assigned to</th><th></th></tr></thead><tbody>
+${w.pcs.filter((p) => { const o = w.users.find((u) => u.username === p.owner); return !ui.pcQ || (p.host + " " + o.name).toLowerCase().includes(ui.pcQ.toLowerCase()); }).map((p) => { const o = w.users.find((u) => u.username === p.owner); return `<tr><td>${esc(p.host)}</td><td>${esc(o.name)}</td><td><button class="btn small" data-pc="${esc(p.host)}">Connect</button></td></tr>`; }).join("")}
 </tbody></table></div>
 ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)}</strong>. The user will see your session. ${tk.chat && tk.chat.learned.consent ? "You asked permission in Chat." : "Policy POL-03: ask the user first (in Chat)."}</p><div class="row"><button class="btn small primary" data-c="1">Connect with the user's permission</button><button class="btn small" data-c="0">Connect without asking</button></div></div>` : ""}`;
       $$("[data-pc]", el).forEach((b) => b.addEventListener("click", () => { ui.pendingPc = b.dataset.pc; renderRemote(el, tk); }));
+      const pq = $("#pcQ", el);
+      pq.addEventListener("input", () => { ui.pcQ = pq.value; renderRemote(el, tk); const n = $("#pcQ", el); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
       $$("[data-c]", el).forEach((b) => b.addEventListener("click", () => {
         const consent = b.dataset.c === "1";
         w.log.push({ tk: tk.id, t: "connect", host: ui.pendingPc, consent, at: Date.now() });
@@ -651,18 +695,75 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
       }));
       return;
     }
-    const panes = [["system", "System"], ["network", "Network"], ["cmd", "Command Prompt"], ["printers", "Printers"], ["drives", "Drives"], ["display", "Display"], ["software", "Software Center"], ["storage", "Storage"]];
+    // A Windows 11 desktop: icons, a Start menu, a taskbar and one app window at a time.
+    // Each app window holds the same tools as before (renderPane), so every ticket still works.
+    const owner = w.users.find((u) => u.username === pc.owner);
+    const SETTINGS = [["system", "System", "About this PC, time and language"], ["display", "Display", "Monitors and layout"], ["network", "Network & internet", "Ethernet, IP settings"], ["printers", "Bluetooth & devices", "Printers and scanners"], ["storage", "Storage", "Disk space and cleanup"]];
+    const APPS = {
+      explorer: { name: "File Explorer", pane: "drives", icon: '<path d="M3 6h7l2 2h9v11H3z" fill="#f4c542"/><path d="M3 9h18v10H3z" fill="#e8a91c"/>' },
+      settings: { name: "Settings", pane: "system", icon: '<circle cx="12" cy="12" r="8" fill="#5b6b7e"/><circle cx="12" cy="12" r="3.2" fill="#dfe6ee"/>' },
+      cmd: { name: "Command Prompt", pane: "cmd", icon: '<rect x="3" y="4" width="18" height="16" rx="2" fill="#1f1f1f" stroke="#888"/><path d="M7 9l3 3-3 3M12 15h5" stroke="#fff" stroke-width="1.6" fill="none"/>' },
+      software: { name: "Software Center", pane: "software", icon: '<rect x="4" y="4" width="16" height="16" rx="3" fill="#2b7bd6"/><path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="2"/>' },
+    };
+    const appOf = (pane) => (SETTINGS.some(([k]) => k === pane) ? "settings" : pane === "drives" ? "explorer" : pane === "cmd" ? "cmd" : pane === "software" ? "software" : null);
+    const app = ui.appOpen ? appOf(ui.pane) : null;
+    const ico = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${APPS[k].icon}</svg>`;
+    const now = new Date();
+    const offset = { "Eastern Standard Time": 1, "Central Standard Time": 0, "Mountain Standard Time": -1, "Pacific Standard Time": -2 }[pc.tz];
+    const clock = new Date(now.getTime() + (offset == null ? 0 : offset) * 36e5).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const netOk = !pc.net.dhcp ? pc.net.gw && pc.net.ip.startsWith("10.40.") : !pc.net.ip.startsWith("169.254") && pc.net.ip !== "0.0.0.0";
+    const sq = (ui.startQ || "").toLowerCase();
+    const startItems = Object.keys(APPS).map((k) => ({ k, name: APPS[k].name, pane: APPS[k].pane })).concat(SETTINGS.map(([p, n]) => ({ k: "settings", name: n + " settings", pane: p })))
+      .filter((a) => !sq || a.name.toLowerCase().includes(sq));
     el.innerHTML = head("Remote Desktop", "") + `
-<div class="desk">
-  <div class="desk-bar"><span>Remote session: <strong>${esc(pc.host)}</strong></span><button class="btn small ghost" data-act="disc" style="min-height:30px;padding:2px 10px">Disconnect</button></div>
-  <div class="desk-body">
-    <nav class="desk-nav">${panes.map(([k, l]) => `<button aria-pressed="${ui.pane === k}" data-pane="${k}">${l}</button>`).join("")}</nav>
-    <div class="desk-pane" id="pane"></div>
+<div class="rdp">
+  <div class="rdp-bar"><span>🔒 ${esc(pc.host)} · ${esc(owner.name)} · ${w.remote.consent ? "user was asked" : "user was not asked"}</span><button class="btn small ghost" data-act="disc">Disconnect</button></div>
+  <div class="win11" role="application" aria-label="Remote desktop of ${esc(pc.host)}">
+    <div class="win-icons">
+      ${["explorer", "settings", "cmd", "software"].map((k) => `<button class="win-ico" data-pane="${APPS[k].pane}" data-open="1">${ico(k, 34)}<span>${k === "explorer" ? "This PC" : APPS[k].name}</span></button>`).join("")}
+      <button class="win-ico" disabled><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l-1 13H8z" fill="#9fb3c8"/><path d="M5 6h14M10 4h4" stroke="#9fb3c8" stroke-width="1.6"/></svg><span>Recycle Bin</span></button>
+    </div>
+    ${app ? `<section class="win-window ${ui.winMax ? "max" : ""}" aria-label="${esc(APPS[app].name)}">
+      <header class="win-title">${ico(app, 16)}<span>${esc(APPS[app].name)}${app === "settings" ? " · " + esc((SETTINGS.find(([k]) => k === ui.pane) || [])[1] || "") : ""}</span>
+        <span class="win-ctl"><button data-win="min" aria-label="Minimize">–</button><button data-win="max" aria-label="Maximize">▢</button><button data-win="close" aria-label="Close" class="x">✕</button></span></header>
+      <div class="win-content ${app === "settings" ? "with-nav" : ""}">
+        ${app === "settings" ? `<nav class="win-nav"><div class="win-user"><span class="avatar">${esc(owner.name.split(" ").map((p) => p[0]).join(""))}</span><div><strong class="small">${esc(owner.name)}</strong><div class="small muted">Local account · ${esc(pc.host)}</div></div></div>${SETTINGS.map(([k, l]) => `<button aria-pressed="${ui.pane === k}" data-pane="${k}">${l}</button>`).join("")}</nav>` : ""}
+        <div class="win-pane">${app === "settings" ? `<h3 class="win-h">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[1])}</h3><p class="small muted" style="margin-top:-6px">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[2])}</p>` : app === "explorer" ? `<h3 class="win-h">This PC</h3><div class="drive-tile"><strong>Local Disk (C:)</strong><div class="meter"><i style="width:${Math.round(((pc.disk.total - pc.disk.free) / pc.disk.total) * 100)}%"></i></div><span class="small muted">${pc.disk.free} GB free of ${pc.disk.total} GB</span></div>` : ""}<div id="pane" class="desk-pane"></div></div>
+      </div>
+    </section>` : ""}
+    ${ui.startOpen ? `<div class="win-start" role="dialog" aria-label="Start">
+      <label class="entra-search"><input type="search" id="startQ" value="${esc(ui.startQ || "")}" placeholder="Search for apps and settings" aria-label="Search Start"></label>
+      <p class="small muted" style="margin:10px 0 6px">${sq ? "Best matches" : "Pinned"}</p>
+      <div class="win-start-grid">${startItems.map((a) => `<button data-pane="${a.pane}" data-open="1">${ico(a.k, 26)}<span>${esc(a.name)}</span></button>`).join("") || `<p class="small muted">No apps match.</p>`}</div>
+      <div class="win-start-foot"><span class="avatar">${esc(owner.name.split(" ").map((p) => p[0]).join(""))}</span><span class="small">${esc(owner.name)}</span></div>
+    </div>` : ""}
+    <footer class="win-taskbar">
+      <div class="win-tb-mid">
+        <button class="win-tb ${ui.startOpen ? "on" : ""}" data-act="start" aria-label="Start"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z" fill="#3aa0ff"/></svg></button>
+        ${["explorer", "settings", "cmd", "software"].map((k) => `<button class="win-tb ${ui.appOpen && app === k ? "on" : ui.lastApp === k ? "run" : ""}" data-pane="${APPS[k].pane}" data-open="1" aria-label="${APPS[k].name}">${ico(k, 20)}</button>`).join("")}
+      </div>
+      <div class="win-tray small"><span title="${netOk ? "Connected" : "No internet"}">${netOk ? "🖧" : "⚠"} ${netOk ? "" : "No internet"}</span><span>${esc(clock)}</span></div>
+    </footer>
   </div>
 </div>`;
-    $("[data-act=disc]", el).addEventListener("click", () => { w.remote = { host: null, consent: null }; ui.pc = null; renderRemote(el, tk); });
-    $$("[data-pane]", el).forEach((b) => b.addEventListener("click", () => { ui.pane = b.dataset.pane; renderRemote(el, tk); }));
-    renderPane($("#pane", el), pc, tk, () => { renderRemote(el, tk); changed(); });
+    const again = () => { renderRemote(el, tk); changed(); };
+    $("[data-act=disc]", el).addEventListener("click", () => { w.remote = { host: null, consent: null }; ui.pc = null; ui.appOpen = false; ui.startOpen = false; renderRemote(el, tk); });
+    $("[data-act=start]", el).addEventListener("click", () => { ui.startOpen = !ui.startOpen; ui.startQ = ""; renderRemote(el, tk); if (ui.startOpen) $("#startQ", el).focus(); });
+    $$("[data-pane]", el).forEach((b) => b.addEventListener("click", () => {
+      const a = appOf(b.dataset.pane);
+      if (b.classList.contains("win-tb") && ui.appOpen && appOf(ui.pane) === a) { ui.appOpen = false; ui.lastApp = a; return renderRemote(el, tk); }
+      ui.pane = ui.lastApp === a && b.classList.contains("win-tb") ? ui.pane : b.dataset.pane; ui.appOpen = true; ui.lastApp = a; ui.startOpen = false; renderRemote(el, tk);
+    }));
+    $$("[data-win]", el).forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.win;
+      if (k === "close") { ui.appOpen = false; ui.lastApp = null; }
+      else if (k === "min") ui.appOpen = false;
+      else ui.winMax = !ui.winMax;
+      renderRemote(el, tk);
+    }));
+    const sQ = $("#startQ", el);
+    if (sQ) sQ.addEventListener("input", () => { ui.startQ = sQ.value; renderRemote(el, tk); const n = $("#startQ", el); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+    if (app) renderPane($("#pane", el), pc, tk, again);
   }
 
   function renderPane(el, pc, tk, again) {
@@ -761,15 +862,28 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
   // ---------- hints ----------
   function renderHints(el, tk) {
     const ui = tk.ui, t = tk.tpl;
-    el.innerHTML = head("Hints", "Each hint costs 3 points; the full solution costs 20. Try Documentation first.") + `
-<ol class="hintlist">${t.hints.slice(0, ui.showHints).map((h) => `<li class="hint">${esc(h)}</li>`).join("")}</ol>
-<div class="row">${ui.showHints < t.hints.length ? `<button class="btn small" data-h="hint">Show hint ${ui.showHints + 1} of ${t.hints.length}</button>` : ""}
-${tk.solutionShown ? "" : `<button class="btn small" data-h="sol">Show the solution</button>`}</div>
+    // Step-by-step hints: every step of the procedure is hidden; click one at a time, in order.
+    const sop = HTC.sopFor(t.id);
+    const steps = sop ? sop.steps : t.hints;
+    ui.stepsShown = ui.stepsShown || 0;
+    ui.showHints = ui.showHints || 0;
+    const used = () => { tk.hintsUsed = ui.showHints + ui.stepsShown; };
+    el.innerHTML = head("Hints", "Each hint or step you reveal costs 3 points (15 at most); the full solution costs 20. Try Documentation first.") + `
+<h3 style="margin-top:0">Nudges</h3>
+<ol class="steps-reveal">${t.hints.map((h, i) => i < ui.showHints ? `<li class="open"><span class="n">${i + 1}</span>${esc(h)}</li>`
+      : `<li><button class="reveal" data-h="hint" ${i === ui.showHints ? "" : "disabled"}><span class="n">${i + 1}</span>${i === ui.showHints ? "Click to reveal nudge " + (i + 1) : "Reveal nudge " + i + " first"}</button></li>`).join("")}</ol>
+<h3>Step by step</h3>
+<p class="small muted" style="margin-top:0">The whole procedure for this ticket, one step at a time.</p>
+<ol class="steps-reveal">${steps.map((h, i) => i < ui.stepsShown ? `<li class="open"><span class="n">${i + 1}</span>${esc(h)}</li>`
+      : `<li><button class="reveal" data-h="step" ${i === ui.stepsShown ? "" : "disabled"}><span class="n">${i + 1}</span>${i === ui.stepsShown ? "Click to reveal step " + (i + 1) : "Hidden · reveal step " + i + " first"}</button></li>`).join("")}</ol>
+<div class="row" style="margin-top:10px">${tk.solutionShown ? "" : `<button class="btn small" data-h="sol">Show the solution</button>`}</div>
 ${tk.solutionShown ? `<div class="hint" style="margin-top:10px"><strong>Solution:</strong> ${esc(t.solution)}</div><div class="panel" style="margin-top:10px">${HTC.sopHtml(HTC.sopFor(t.id))}</div>` : ""}
 <p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>
 <div id="ai"></div>`;
-    const b = $("[data-h=hint]", el);
-    if (b) b.addEventListener("click", () => { ui.showHints++; tk.hintsUsed = ui.showHints; renderHints(el, tk); });
+    const b = $("[data-h=hint]:not([disabled])", el);
+    if (b) b.addEventListener("click", () => { ui.showHints++; used(); renderHints(el, tk); changed(); });
+    const st = $("[data-h=step]:not([disabled])", el);
+    if (st) st.addEventListener("click", () => { ui.stepsShown++; used(); renderHints(el, tk); changed(); });
     const s = $("[data-h=sol]", el);
     if (s) s.addEventListener("click", () => { tk.solutionShown = true; renderHints(el, tk); });
     HTC.aiBox($("#ai", el), () => {
@@ -788,7 +902,7 @@ ${tk.solutionShown ? `<div class="hint" style="margin-top:10px"><strong>Solution
 <div class="result ${g.passed ? "pass" : "fail"}">
   <div class="row spread" style="align-items:flex-start">
     <div><p class="muted" style="margin:0">${esc(tk.id)} · ${esc(tk.text.title)}</p><h2 style="margin-top:6px;font-size:28px">${tk.training ? "Training ticket done" : g.passed ? "Ticket closed" : "Ticket reopened by your lead"}</h2></div>
-    <div class="score" aria-label="Score">${g.total}<span class="muted" style="font-size:20px">/100</span></div>
+    <div class="score" aria-label="Score">${g.total}<span class="muted" style="font-size:20px">/100</span>${g.xp ? `<div class="small" style="font-size:14px;text-align:right">+${g.xp} XP</div>` : ""}</div>
   </div>
   <div class="grid2" style="margin-top:12px">
     <div><table><tbody>${g.lines.map((l) => `<tr><td>${esc(l[0])}</td><td class="num">${l[2] ? l[1] + " / " + l[2] : l[1]}</td></tr>`).join("")}</tbody></table></div>

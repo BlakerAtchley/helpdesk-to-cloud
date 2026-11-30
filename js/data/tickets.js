@@ -51,6 +51,8 @@
       pwdChangedDaysAgo: randInt(3, 80),
       mobile: String(randInt(1000, 9999)), // last 4 digits of the mobile number on file
       email: username + "@corp.example",
+      office: pick(["Dallas HQ, Floor 1", "Dallas HQ, Floor 2", "Dallas HQ, Floor 3", "Remote"]),
+      lastSignIn: randInt(1, 70), // hours ago
     };
   }
 
@@ -78,13 +80,13 @@
   const isoDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
   /**
-   * A small company: 16 people in 4 departments, each with a workstation, plus the servers,
+   * A mid-size office: 40 people in 5 departments, each with a workstation, plus the servers,
    * asset records, spare laptops, mailboxes and email quarantine the help desk tools show.
    * One world lasts a whole shift, so several tickets can be open at once.
    */
   function makeWorld() {
     const taken = new Set();
-    const depts = shuffle(DEPTS).slice(0, 4);
+    const depts = shuffle(DEPTS).slice(0, 5);
     const users = [];
     depts.forEach((d) => {
       const mgr = makeUser(d, taken);
@@ -92,7 +94,7 @@
       mgr.isMgr = true;
       mgr.manager = "Victoria Hayes";
       users.push(mgr);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 7; i++) {
         const u = makeUser(d, taken);
         u.manager = mgr.name;
         users.push(u);

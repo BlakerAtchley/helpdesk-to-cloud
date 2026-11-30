@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 6 (version 0.6.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Cisco CCNA, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 7 (version 0.7.0; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -13,9 +13,14 @@ Built by a career changer, for anyone breaking into tech who wants practice that
   - 24 ticket types with randomized people and computers: passwords, lockouts, MFA, access, networking, DNS, printers, drives, Group Policy, displays, software, disk space, a stopped print server, a dead laptop under warranty, a full mailbox, quarantined email, phishing and outages.
   - Talk to users in chat. Verify identity with employee ID, manager and a one-time code sent to their phone. Temporary passwords are generated and sent for you.
   - Classify with two plain questions (how many people? can they work?) instead of memorizing a matrix.
+- **Remote into the user's PC** on a Windows 11-style desktop: Start menu with search, taskbar, File Explorer, Settings (system, display, network, printers, storage), Command Prompt and Software Center.
+- **Look people up like in Microsoft Entra ID**: 40 people in a searchable, filterable user list with a profile for each.
+- **Search the documentation** by keyword; every article and section opens as a drop-down.
+- **Step-by-step hints you reveal one click at a time**, so you only see as much help as you need.
+- **Earn rewards and recognition** on the Progress page: XP and levels, badges, ticket-count certificates, thank-you notes from the people you helped, and analytics on scores, categories, activity and courses.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
-- **Learn eight courses from zero** (Linux, Python, Cisco CCNA, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
-  - **Linux** (8 units, 49 items): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
+- **Learn eight courses from zero** (Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
+  - **Linux** (9 units, 50 items): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
   - **Python** (9 units, 48 items): from `print()` to automation scripts: text, files and CSV, error handling, dates and IP addresses, JSON, a password policy checker, a user onboarding tool and a script that writes the weekly service desk report. Real Python in the browser, with Run, Check, numbered tests and lessons broken into small parts.
   - **Windows PowerShell** (4 units, 21 items): the object pipeline, admin tasks, event logs and scripts on a simulated company laptop.
   - **Mac Terminal** (4 units, 17 items): zsh, Homebrew and fixing Mac tickets from the command line.
@@ -23,7 +28,7 @@ Built by a career changer, for anyone breaking into tech who wants practice that
   - **Docker** (4 units, 16 items): run, build and ship containers, Compose, and Azure Container Registry.
   - **Kubernetes** (4 units, 16 items): Deployments, Services, YAML, rollouts, troubleshooting and AKS.
   - Every course ends with a big **capstone project**; Python's is a script that automates the weekly service desk report.
-  - **Cisco CCNA** (5 units, 27 items): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
+  - **Networking** (6 units, 28 items, mapped to Cisco CCNA): routers, SSH, VLANs and trunks, IPv4 subnetting drills, router on a stick and static routes, in clickable network labs where pings only work when your configuration is right. Mapped to the CCNA 200-301 v2.0 exam domains.
 - **Master the stage**: 20 passed tickets, an 85 average, every category covered, and 80% on a knowledge check.
 
 ## Career pathway

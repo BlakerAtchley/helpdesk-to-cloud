@@ -1,0 +1,163 @@
+// #progress: rewards, recognition and analytics in one place.
+// Everything here is worked out from what's already saved (ticket records, course progress, XP,
+// streak, quiz scores) plus a per-day XP log, so nothing extra needs to be entered.
+// New badges are noticed after every save and announced with a toast.
+(function (HTC) {
+  "use strict";
+  const esc = HTC.esc;
+
+  const items = (t) => { const c = HTC.data.courses[t]; return c ? c.units.flatMap((u) => u.items) : []; };
+  const done = (t, id) => !!(HTC.state.tracks[t] || {})[id];
+  const title = (t) => (HTC.data.trackInfo[t] || {}).title || t;
+  const tickets = () => HTC.state.helpdesk.history.filter((x) => !x.training);
+  const LEVEL = 500; // XP per level
+
+  /** Certificates for resolved tickets, a ladder like a real service desk career. */
+  const CERTS = [
+    [5, "First Line Support"], [20, "Service Desk Analyst"], [50, "Senior Service Desk Analyst"],
+    [100, "Desktop Support Technician"], [250, "Service Desk Team Lead"], [500, "IT Support Manager"],
+  ];
+
+  /** Badges: id, name, what it takes, and a test against the saved state. */
+  function badgeList() {
+    const h = tickets(), passed = h.filter((x) => x.passed);
+    const tracks = HTC.tracks || Object.keys(HTC.state.tracks);
+    const runOf = () => { let best = 0, cur = 0; h.forEach((x) => { cur = x.passed ? cur + 1 : 0; best = Math.max(best, cur); }); return best; };
+    const lessons = tracks.reduce((n, t) => n + items(t).filter((i) => done(t, i.id)).length, 0);
+    const capstones = tracks.reduce((n, t) => n + items(t).filter((i) => i.capstone && done(t, i.id)).length, 0);
+    const list = [
+      ["first-ticket", "First ticket", "Close your first ticket", h.length >= 1],
+      ["tickets-10", "Getting the hang of it", "Pass 10 tickets", passed.length >= 10],
+      ["tickets-25", "Queue crusher", "Pass 25 tickets", passed.length >= 25],
+      ["tickets-50", "Desk veteran", "Pass 50 tickets", passed.length >= 50],
+      ["perfect", "Flawless", "Score 100 on a ticket", h.some((x) => x.score === 100)],
+      ["streak-5", "On a roll", "Pass 5 tickets in a row", runOf() >= 5],
+      ["no-hints", "Figured it out", "Pass 10 tickets without hints or the solution", passed.filter((x) => !x.hints && !x.solution).length >= 10],
+      ["security", "Human firewall", "Pass a social-engineering call and a phishing report", passed.some((x) => x.tpl === "vishing") && passed.some((x) => x.tpl === "phish")],
+      ["escalator", "Knows when to escalate", "Pass 3 tickets that needed another team", passed.filter((x) => x.expected && x.expected.escalate).length >= 3],
+      ["all-cats", "All-rounder", "Pass a ticket in every category", new Set(passed.map((x) => x.cat)).size >= 5],
+      ["quiz", "Knows the policies", "Score 80%+ on the knowledge check", HTC.state.helpdesk.quizBest >= 80],
+      ["lesson-1", "First lesson", "Finish any lesson", lessons >= 1],
+      ["lessons-50", "Steady learner", "Finish 50 lessons and projects", lessons >= 50],
+      ["capstone", "Capstone", "Finish a course capstone", capstones >= 1],
+      ["capstones-4", "Builder", "Finish 4 capstones", capstones >= 4],
+      ["streak-3", "Three days running", "Keep a 3-day streak", HTC.state.streak.days >= 3],
+      ["streak-7", "A full week", "Keep a 7-day streak", HTC.state.streak.days >= 7],
+      ["xp-1000", "1,000 XP", "Earn 1,000 XP", HTC.state.xp >= 1000],
+      ["xp-5000", "5,000 XP", "Earn 5,000 XP", HTC.state.xp >= 5000],
+    ];
+    tracks.forEach((t) => { const its = items(t); if (its.length) list.push(["course-" + t, title(t) + " graduate", "Finish every item in " + title(t), its.every((i) => done(t, i.id))]); });
+    return list.map(([id, name, need, ok]) => ({ id, name, need, ok }));
+  }
+
+  /** Called after every save: record new badges and congratulate. */
+  let checking = false;
+  HTC.checkBadges = () => {
+    if (checking || !HTC.state.badges) return;
+    checking = true;
+    const fresh = badgeList().filter((b) => b.ok && !HTC.state.badges[b.id]);
+    if (fresh.length) {
+      const today = new Date().toISOString().slice(0, 10);
+      fresh.forEach((b) => (HTC.state.badges[b.id] = today));
+      HTC.save();
+      if (HTC.toast) HTC.toast((fresh.length === 1 ? "Badge earned: " + fresh[0].name : fresh.length + " badges earned") + " · see You → Progress");
+    }
+    checking = false;
+  };
+  HTC.on("saved", () => setTimeout(HTC.checkBadges, 0));
+
+  // ---------- small inline charts (SVG, no library) ----------
+  function lineChart(vals, w, h) {
+    if (vals.length < 2) return `<p class="small muted">Close a few tickets to see your trend.</p>`;
+    const x = (i) => 30 + (i * (w - 40)) / (vals.length - 1), y = (v) => h - 20 - (v / 100) * (h - 34);
+    const pts = vals.map((v, i) => x(i) + "," + y(v)).join(" ");
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Ticket scores, oldest to newest">
+${[0, 50, 80, 100].map((g) => `<line x1="30" x2="${w - 10}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)" ${g === 80 ? 'stroke-dasharray="4 4"' : ""}/><text x="24" y="${y(g) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${g}</text>`).join("")}
+<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? "var(--accent)" : "var(--bad)"}"><title>${v}</title></circle>`).join("")}</svg>`;
+  }
+  function activityGrid() {
+    const days = 56, out = [], act = HTC.state.activity || {};
+    const max = Math.max(1, ...Object.values(act));
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), v = act[d] || 0;
+      out.push(`<i title="${d}: ${v} XP" style="opacity:${v ? 0.25 + 0.75 * (v / max) : 1};background:${v ? "var(--accent)" : "var(--bg)"}"></i>`);
+    }
+    return `<div class="heat" aria-label="XP per day, last 8 weeks">${out.join("")}</div>`;
+  }
+
+  HTC.views.progress = (main) => {
+    HTC.checkBadges();
+    const st = HTC.state, h = tickets(), passed = h.filter((x) => x.passed);
+    const avg = h.length ? Math.round(h.reduce((s, x) => s + x.score, 0) / h.length) : 0;
+    const badges = badgeList();
+    const earned = badges.filter((b) => st.badges[b.id]);
+    const level = Math.floor(st.xp / LEVEL) + 1, into = st.xp % LEVEL;
+    const tracks = HTC.tracks || Object.keys(st.tracks);
+    const lessons = tracks.reduce((n, t) => n + items(t).filter((i) => done(t, i.id)).length, 0);
+    const total = tracks.reduce((n, t) => n + items(t).length, 0);
+    const cert = CERTS.filter(([n]) => passed.length >= n).pop();
+    const nextCert = CERTS.find(([n]) => passed.length < n);
+    // Recognition: thank-you notes from the people you helped, and shout-outs from your lead.
+    const kudos = h.filter((x) => x.passed && x.score >= 90).slice(-6).reverse().map((x) => {
+      const said = (x.chat || []).filter((m) => m.from === "them").pop();
+      return { who: x.requester, text: said && /thank|working|in!|great|saved/i.test(said.text) ? said.text : "Thanks for sorting out \"" + x.title + "\" so quickly.", when: x.date };
+    });
+    const lead = [];
+    if (passed.length >= 10) lead.push("Ten tickets resolved. You're pulling your weight on the desk.");
+    if (h.slice(-5).length === 5 && h.slice(-5).every((x) => x.passed)) lead.push("Five clean tickets in a row. That's the consistency we look for in a Tier 2 promotion.");
+    if (passed.some((x) => x.tpl === "vishing")) lead.push("You stopped a social-engineering call. That one protects the whole company.");
+    if (st.streak.days >= 3) lead.push(st.streak.days + " days of practice in a row. Habits beat cramming.");
+    // Analytics by category
+    const cats = [...new Set(h.map((x) => x.cat))].sort();
+    const hintTickets = h.filter((x) => x.hints || x.solution).length;
+    const misses = {};
+    h.forEach((x) => (x.fb || []).filter(([k]) => k !== "ok").forEach(([, t]) => { const k = t.split(/[.:(]/)[0].slice(0, 70); misses[k] = (misses[k] || 0) + 1; }));
+    const topMiss = Object.entries(misses).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    main.innerHTML = `
+<h1>Progress and rewards</h1>
+<p class="lead muted">Everything you've done, worked out from your saved progress. It updates as you go.</p>
+<div class="stat-row">
+  <div class="stat"><span class="small muted">Level</span><strong>${level}</strong><div class="meter" title="${into} of ${LEVEL} XP to level ${level + 1}"><i style="width:${(into / LEVEL) * 100}%"></i></div><span class="small muted">${st.xp} XP · ${LEVEL - into} to next</span></div>
+  <div class="stat"><span class="small muted">Streak</span><strong>${st.streak.days} day${st.streak.days === 1 ? "" : "s"}</strong><span class="small muted">Practice daily to keep it</span></div>
+  <div class="stat"><span class="small muted">Tickets passed</span><strong>${passed.length}<span class="small muted"> / ${h.length}</span></strong><span class="small muted">Average score ${h.length ? avg : "—"}</span></div>
+  <div class="stat"><span class="small muted">Lessons and projects</span><strong>${lessons}<span class="small muted"> / ${total}</span></strong><span class="small muted">${Math.round((lessons / Math.max(1, total)) * 100)}% of all courses</span></div>
+  <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${cert ? esc(cert[1]) : "No certificate yet"}</span></div>
+</div>
+
+<details class="pgroup" open><summary><h2>Rewards</h2></summary>
+<h3>Certificates</h3>
+<p class="small muted" style="margin-top:0">Earned by passing tickets.${nextCert ? " Next: <strong>" + esc(nextCert[1]) + "</strong> at " + nextCert[0] + " (" + (nextCert[0] - passed.length) + " to go)." : " You've earned them all."}</p>
+<div class="cert-row">${CERTS.map(([n, name]) => `<div class="cert ${passed.length >= n ? "got" : ""}"><strong>${esc(name)}</strong><span class="small">${n} tickets</span>${passed.length >= n ? `<button class="btn small ghost" data-cert="${esc(name)}">View</button>` : `<div class="meter"><i style="width:${Math.min(100, (passed.length / n) * 100)}%"></i></div>`}</div>`).join("")}</div>
+<h3>Badges</h3>
+<div class="badge-grid">${badges.map((b) => `<div class="badge ${st.badges[b.id] ? "got" : ""}" title="${esc(b.need)}"><span class="medal" aria-hidden="true">${st.badges[b.id] ? "★" : "☆"}</span><strong>${esc(b.name)}</strong><span class="small muted">${st.badges[b.id] ? "Earned " + esc(st.badges[b.id]) : esc(b.need)}</span></div>`).join("")}</div>
+</details>
+
+<details class="pgroup" open><summary><h2>Recognition</h2></summary>
+${lead.length ? `<div class="callout good"><p style="margin:0 0 4px"><strong>From your team lead</strong></p>${lead.map((l) => `<p style="margin:0">“${esc(l)}”</p>`).join("")}</div>` : ""}
+${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc(k.text)}”</p><footer class="small muted">${esc(k.who)} · ${esc(String(k.when).slice(0, 10))}</footer></blockquote>`).join("")}</div>` : `<p class="muted">Thank-you notes from the people you help show up here when you score 90 or more on a ticket.</p>`}
+</details>
+
+<details class="pgroup" open><summary><h2>Analytics</h2></summary>
+<div class="grid2">
+  <div class="panel"><h3 style="margin-top:0">Ticket scores</h3><p class="small muted" style="margin-top:0">Last ${Math.min(30, h.length)} tickets, oldest first. 80 is a pass.</p>${lineChart(h.slice(-30).map((x) => x.score), 520, 180)}</div>
+  <div class="panel"><h3 style="margin-top:0">Activity</h3><p class="small muted" style="margin-top:0">XP per day, last 8 weeks.</p>${activityGrid()}
+    <dl class="kv" style="margin-top:12px"><dt>Days practiced</dt><dd>${Object.keys(st.activity || {}).length}</dd><dt>Tickets that used hints</dt><dd>${hintTickets} of ${h.length}</dd><dt>Knowledge check best</dt><dd>${st.helpdesk.quizBest}%</dd><dt>Started</dt><dd>${esc(String(st.createdAt).slice(0, 10))}</dd></dl></div>
+</div>
+<div class="grid2" style="margin-top:14px">
+  <div class="panel"><h3 style="margin-top:0">By category</h3>${cats.length ? `<table><thead><tr><th>Category</th><th class="num">Tickets</th><th class="num">Passed</th><th class="num">Average</th></tr></thead><tbody>${cats.map((c) => { const xs = h.filter((x) => x.cat === c); const a = Math.round(xs.reduce((s, x) => s + x.score, 0) / xs.length); return `<tr><td>${esc(c)}</td><td class="num">${xs.length}</td><td class="num">${xs.filter((x) => x.passed).length}</td><td class="num ${a >= 80 ? "ok-t" : "bad-t"}">${a}</td></tr>`; }).join("")}</tbody></table>` : `<p class="muted">No tickets yet.</p>`}</div>
+  <div class="panel"><h3 style="margin-top:0">What to work on</h3>${topMiss.length ? `<ol class="small">${topMiss.map(([t, n]) => `<li>${esc(t)} <span class="muted">(${n}×)</span></li>`).join("")}</ol>` : `<p class="muted">Your most common mistakes will show up here.</p>`}</div>
+</div>
+<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Courses</h3>
+<table><tbody>${tracks.map((t) => { const its = items(t), d = its.filter((i) => done(t, i.id)).length; return `<tr><td><a href="#${t}">${esc(title(t))}</a></td><td style="width:45%"><div class="meter"><i style="width:${(d / Math.max(1, its.length)) * 100}%"></i></div></td><td class="num small">${d} / ${its.length}</td><td class="small">${its.some((i) => i.capstone && done(t, i.id)) ? '<span class="ok-t">Capstone ✓</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>
+</details>`;
+    main.querySelectorAll("[data-cert]").forEach((b) => b.addEventListener("click", () => {
+      const name = b.dataset.cert;
+      const w = window.open("", "_blank");
+      if (!w) return HTC.toast("Allow pop-ups to view the certificate");
+      w.document.write(`<!doctype html><title>${esc(name)}</title><body style="font-family:Georgia,serif;text-align:center;padding:60px;border:12px double #b8860b;margin:30px"><p style="letter-spacing:.2em">HELPDESK TO CLOUD · PRACTICE CERTIFICATE</p><h1 style="font-size:40px;margin:10px 0">${esc(name)}</h1><p>awarded to</p><h2>${esc(HTC.state.name || "Technician")}</h2><p>for resolving ${CERTS.find((c) => c[1] === name)[0]}+ simulated help desk tickets with a passing score.</p><p style="color:#666">${new Date().toLocaleDateString()} · Practice achievement, not an industry credential.</p></body>`);
+      w.document.close();
+    }));
+  };
+})(window.HTC);

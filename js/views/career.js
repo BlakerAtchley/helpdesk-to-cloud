@@ -39,7 +39,7 @@
       <div class="meter good"><i style="width:${Math.round((hd.checks.filter((c) => c.ok).length / hd.checks.length) * 100)}%"></i></div>
       <div class="row" style="margin-top:14px"><a class="btn primary" href="#helpdesk">Open the Help Desk queue</a><a class="btn" href="#learn">Browse the courses</a></div>
     </div>
-    <p class="small muted">The Linux, Python and Cisco CCNA courses stay open the whole way: use them whenever you like.</p>
+    <p class="small muted">All the courses stay open the whole way: use them whenever you like.</p>
   </section>
   <div class="rack" role="group" aria-label="Career stages, top is the goal">
     ${stages.slice().reverse().map((s) => `

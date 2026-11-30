@@ -619,6 +619,38 @@ ${ex("0 2 * * * /home/student/backup.sh\n<span class=\"d\">│ │ │ │ │\n
         },
       ],
     },
+    // ------------------------------------------------------------------ Unit 9: capstone
+    {
+      title: "Unit 9: Capstone",
+      items: [
+        {
+          id: "lx-c1", kind: "project", capstone: true, title: "Capstone: Build and hand over web02", minutes: 40,
+          obj: "Whole course · Linux Essentials · LFCS · AZ-104 Linux VM basics",
+          brief: `<p><strong>Change request CHG-1310:</strong> the Dallas office needs its own intranet server, <code>web02</code>. You're building it from a bare Ubuntu install and handing it to the web team.</p>
+<ul><li>Install and check the web server, and publish a Dallas home page.</li><li>Create an account for the new web admin <code>jlee</code> in a <code>webadmins</code> group.</li><li>Firewall: SSH and HTTP only.</li><li>A health-check script that runs every 15 minutes and logs to your home folder.</li></ul>
+<p>This is a day-one task for a junior Linux or cloud admin. On Azure you'd do the same on a new Ubuntu VM, then capture it with a custom script extension or cloud-init.</p>`,
+          setup: admin,
+          steps: [
+            { text: "Refresh the package list.", check: (s, l) => ran(l, /^sudo\s+apt(-get)?\s+update$/), answer: "sudo apt update", hint: "Unit 5." },
+            { text: "Install <code>nginx</code>.", check: (s) => !!s.pkgs.nginx, answer: "sudo apt install nginx", hint: "sudo apt install nginx" },
+            { text: "Check that the service is running.", check: (s, l) => ran(l, /^(sudo\s+)?systemctl\s+status\s+nginx/) && out(l, /active \(running\)/), answer: "systemctl status nginx", hint: "Unit 4: systemctl status." },
+            { text: "Publish the Dallas home page: write <code>/var/www/html/index.html</code> (it belongs to root).", file: { path: "/var/www/html/index.html", root: true, content: "<h1>Dallas Intranet</h1>\n<p>Served by web02.</p>\n" }, check: (s) => has(s, "/var/www/html/index.html", /Dallas/i), answer: "sudo nano /var/www/html/index.html", hint: "sudo nano, because root owns /var/www/html." },
+            { text: "Test the site from the server itself.", check: (s, l) => ran(l, /^curl\s+(http:\/\/)?(localhost|127\.0\.0\.1)/) && out(l, /Dallas/i), answer: "curl localhost", hint: "curl localhost" },
+            { text: "Create the group <code>webadmins</code>.", check: (s, l) => ran(l, /^sudo\s+groupadd\s+webadmins$/) || Object.values(s.users).some((u) => u.groups.includes("webadmins")), answer: "sudo groupadd webadmins", hint: "sudo groupadd" },
+            { text: "Create <code>jlee</code> with a home folder and bash.", check: (s) => !!s.users.jlee && !!file(s, "/home/jlee") && s.users.jlee.shell === "/bin/bash", answer: "sudo useradd -m -s /bin/bash jlee", hint: "Unit 3: useradd -m -s." },
+            { text: "Set jlee's password.", check: (s) => s.users.jlee && s.users.jlee.pw, answer: "sudo passwd jlee", hint: "sudo passwd jlee" },
+            { text: "Add jlee to <code>webadmins</code>.", check: (s) => s.users.jlee && s.users.jlee.groups.includes("webadmins"), answer: "sudo usermod -aG webadmins jlee", hint: "usermod -aG (don't forget the -a)." },
+            { text: "Allow SSH through the firewall.", check: (s) => s.fw.rules.some((r) => r.to === "22/tcp" && r.action === "ALLOW"), answer: "sudo ufw allow ssh", hint: "SSH first, or you lock yourself out." },
+            { text: "Allow HTTP.", check: (s) => s.fw.rules.some((r) => r.to === "80/tcp" && r.action === "ALLOW"), answer: "sudo ufw allow 80/tcp", hint: "sudo ufw allow 80/tcp" },
+            { text: "Turn the firewall on.", check: (s) => s.fw.enabled, answer: "sudo ufw enable", hint: "sudo ufw enable" },
+            { text: "Write <code>~/health.sh</code>: print the date, whether nginx is active, and the disk space on <code>/</code>.", file: { path: "health.sh", content: "#!/bin/bash\n# health.sh - quick check of web02\ndate\necho \"nginx: $(systemctl is-active nginx)\"\ndf -h /\n" }, check: (s) => has(s, H + "/health.sh", /systemctl\s+is-active\s+nginx|systemctl\s+status\s+nginx/) && has(s, H + "/health.sh", /df\s+-h/), answer: "nano health.sh", hint: "Unit 7. The hints toggle can fill a full example." },
+            { text: "Make it executable and run it once.", check: (s, l) => ran(l, /(^|&&\s*)(\.\/|~\/|\/home\/student\/)health\.sh$/) && out(l, /nginx/), answer: "chmod +x health.sh && ./health.sh", hint: "chmod +x health.sh, then ./health.sh" },
+            { text: "Schedule it every 15 minutes, appending to <code>~/health.log</code>.", file: { path: "crontab", content: "# m h  dom mon dow   command\n*/15 * * * * /home/student/health.sh >> /home/student/health.log 2>&1\n" }, check: (s) => /^\s*\*\/15\s+\*\s+\*\s+\*\s+\*\s+\/home\/student\/health\.sh\s*>>\s*\/home\/student\/health\.log/m.test(s.crontab), answer: "crontab -e", hint: "*/15 * * * * /home/student/health.sh >> /home/student/health.log 2>&1" },
+            { text: "Hand-off check: show the firewall status and your schedule.", check: (s, l) => ran(l, /^crontab\s+-l$/) && out(l, /health\.sh/), answer: "crontab -l", hint: "crontab -l (you can run sudo ufw status first)." },
+          ],
+        },
+      ],
+    },
   ];
 
   HTC.data.courses.linux.units.push(...units);

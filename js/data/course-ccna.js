@@ -32,7 +32,7 @@
   HTC.data.courses = HTC.data.courses || {};
   HTC.data.courses.ccna = {
     id: "ccna",
-    title: "Cisco CCNA",
+    title: "Networking",
     sim: "ios",
     examMap: {
       title: "CCNA 200-301 v2.0 exam map",
@@ -559,6 +559,49 @@ ${ex("DAL-R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.0.2\n               
               { text: "From STAFF-1, ping GUEST-1.", check: (s, l, lab) => pinged(lab, "STAFF-1", "172.16.40.74", true), hint: "Click STAFF-1.", answer: "ping 172.16.40.74" },
               { text: "From STAFF-1, ping the HQ server.", check: (s, l, lab) => pinged(lab, "STAFF-1", "10.20.0.25", true), hint: "ping 10.20.0.25", answer: "ping 10.20.0.25" },
               { text: "Save DAL-R1.", check: (s) => s.saved && /ip route 0\.0\.0\.0/.test(s.savedConfig || "") && /GigabitEthernet0\/0\.30/.test(s.savedConfig || ""), hint: "copy running-config startup-config, after all changes.", answer: "copy running-config startup-config" },
+            ],
+          },
+        ],
+      },
+      // ---------------------------------------------------------------- Unit 6: capstone
+      {
+        title: "Unit 6: Capstone",
+        items: [
+          {
+            id: "cc-c1", kind: "project", capstone: true, title: "Capstone: Bring the Austin branch online", minutes: 45,
+            obj: "Whole course · CCNA v2.0 1.6, 2.1, 2.2, 3.3, 4.8, 5.3",
+            lab: {
+              devices: [{ id: "R1", kind: "router", x: 230, y: 50, hostname: "Router" }, { id: "R2", kind: "router", x: 580, y: 50, hostname: "HQ-R1" }, { id: "SW1", kind: "switch", x: 230, y: 170, hostname: "Switch" },
+                { id: "STAFF-1", kind: "pc", x: 110, y: 300, ip: "192.168.60.10", mask: "255.255.255.192", gw: "192.168.60.1" }, { id: "PRINT-1", kind: "pc", x: 350, y: 300, ip: "192.168.60.70", mask: "255.255.255.192", gw: "192.168.60.65", label: "PRINT-1" },
+                { id: "HQ-SRV", kind: "pc", x: 580, y: 300, ip: "10.20.0.25", mask: "255.255.255.0", gw: "10.20.0.1", label: "HQ-SRV" }],
+              links: [["R1", "GigabitEthernet0/0", "SW1", "Gi0/1"], ["R1", "GigabitEthernet0/1", "R2", "GigabitEthernet0/1"], ["STAFF-1", "eth0", "SW1", "Fa0/1"], ["PRINT-1", "eth0", "SW1", "Fa0/2"], ["R2", "GigabitEthernet0/0", "HQ-SRV", "eth0"]],
+              setup: (lab) => {
+                HTC.netlab.dev(lab, "R1").state.awaitReturn = false;
+                const hq = HTC.netlab.dev(lab, "R2"); hq.console = false;
+                Object.assign(hq.state.interfaces["GigabitEthernet0/0"], { ip: "10.20.0.1", mask: "255.255.255.0", up: true });
+                Object.assign(hq.state.interfaces["GigabitEthernet0/1"], { ip: "10.0.1.2", mask: "255.255.255.252", up: true });
+                hq.state.routes.push({ net: "192.168.60.0", mask: "255.255.255.0", nh: "10.0.1.1" });
+              },
+            },
+            brief: `<p><strong>Work order WO-4420:</strong> the new Austin branch opens Monday. The router and switch arrived with factory settings. HQ has already set up its side, with a route back to <code>192.168.60.0/24</code>.</p>
+<ol><li>Name the devices <code>AUS-R1</code> and <code>AUS-SW1</code>; enable secret <code>Au$tin2027</code> on the router.</li>
+<li>Switch: VLAN 10 STAFF (<code>Fa0/1</code>) and VLAN 20 PRINTERS (<code>Fa0/2</code>); trunk <code>Gi0/1</code> to the router.</li>
+<li>Router on a stick on <code>g0/0</code>: STAFF 192.168.60.0/26 and PRINTERS 192.168.60.64/26, first usable address each.</li>
+<li>WAN to HQ on <code>g0/1</code>: <code>10.0.1.1/30</code>, and a default route to <code>10.0.1.2</code>.</li>
+<li>SSH only for remote admin: domain <code>aus.corp.local</code>, 2048-bit keys, user <code>netadmin</code> (secret <code>Rem0te!2027</code>), version 2.</li>
+<li>Prove it from STAFF-1, then save both devices.</li></ol>
+<p>Everything in this order comes from units 1 to 5. In Azure the same design is a VNet with subnets and a VPN gateway back to on-premises.</p>`,
+            steps: [
+              { text: "Name the router and set its enable secret.", check: (s) => s.hostname === "AUS-R1" && s.enableSecret === "Au$tin2027", hint: "Unit 2: hostname, enable secret.", answer: "enable   configure terminal   hostname AUS-R1   enable secret Au$tin2027" },
+              { text: "Name the switch and create VLAN 10 STAFF and VLAN 20 PRINTERS.", check: (s, l, lab) => { const w = sw(lab, "SW1"); return w.hostname === "AUS-SW1" && w.vlans[10] === "STAFF" && w.vlans[20] === "PRINTERS"; }, hint: "Click AUS-SW1. Unit 3.", answer: "hostname AUS-SW1   vlan 10   name STAFF   vlan 20   name PRINTERS" },
+              { text: "Put <code>Fa0/1</code> in VLAN 10, <code>Fa0/2</code> in VLAN 20, and trunk <code>Gi0/1</code>.", check: (s, l, lab) => { const p = sw(lab, "SW1").ports; return p["Fa0/1"].vlan === 10 && p["Fa0/2"].vlan === 20 && p["Gi0/1"].mode === "trunk"; }, hint: "switchport access vlan, then switchport mode trunk.", answer: "interface fa0/1   switchport mode access   switchport access vlan 10   interface fa0/2   switchport mode access   switchport access vlan 20   interface gi0/1   switchport mode trunk" },
+              { text: "Router on a stick: both subinterfaces, and turn on <code>g0/0</code>.", check: (s) => { const a = s.interfaces["GigabitEthernet0/0.10"], b = s.interfaces["GigabitEthernet0/0.20"]; return s.interfaces["GigabitEthernet0/0"].up && a && b && a.dot1q === 10 && a.ip === "192.168.60.1" && a.mask === "255.255.255.192" && b.dot1q === 20 && b.ip === "192.168.60.65" && b.mask === "255.255.255.192"; }, hint: "Unit 5. /26 is 255.255.255.192; PRINTERS starts at .64.", answer: "interface g0/0   no shutdown   interface g0/0.10   encapsulation dot1Q 10   ip address 192.168.60.1 255.255.255.192   interface g0/0.20   encapsulation dot1Q 20   ip address 192.168.60.65 255.255.255.192" },
+              { text: "WAN link on <code>g0/1</code> and the default route to HQ.", check: (s) => { const i = s.interfaces["GigabitEthernet0/1"]; return i.up && i.ip === "10.0.1.1" && i.mask === "255.255.255.252" && s.routes.some((r) => r.net === "0.0.0.0" && r.mask === "0.0.0.0" && r.nh === "10.0.1.2"); }, hint: "/30 is 255.255.255.252. Default route: ip route 0.0.0.0 0.0.0.0 …", answer: "interface g0/1   ip address 10.0.1.1 255.255.255.252   no shutdown   exit   ip route 0.0.0.0 0.0.0.0 10.0.1.2" },
+              { text: "SSH: domain, keys, the netadmin user and version 2.", check: (s) => s.domain === "aus.corp.local" && s.rsa && s.users.netadmin === "Rem0te!2027" && s.sshv2, hint: "Unit 2, lesson 8.", answer: "ip domain-name aus.corp.local   crypto key generate rsa modulus 2048   username netadmin secret Rem0te!2027   ip ssh version 2" },
+              { text: "Remote lines: local accounts and SSH only.", check: (s) => s.lines.vty.local && s.lines.vty.transport === "ssh", hint: "line vty 0 4", answer: "line vty 0 4   login local   transport input ssh" },
+              { text: "From STAFF-1, ping the printer PRINT-1 (<code>192.168.60.70</code>).", check: (s, l, lab) => pinged(lab, "STAFF-1", "192.168.60.70", true), hint: "Click STAFF-1. Routed between VLANs by AUS-R1.", answer: "ping 192.168.60.70" },
+              { text: "From STAFF-1, ping the HQ server (<code>10.20.0.25</code>).", check: (s, l, lab) => pinged(lab, "STAFF-1", "10.20.0.25", true), hint: "ping 10.20.0.25", answer: "ping 10.20.0.25" },
+              { text: "Save AUS-SW1 and AUS-R1.", check: (s, l, lab) => s.saved && /ip route 0\.0\.0\.0/.test(s.savedConfig || "") && /transport input ssh/.test(s.savedConfig || "") && sw(lab, "SW1").saved && /vlan 20/.test(sw(lab, "SW1").savedConfig || ""), hint: "copy running-config startup-config on each, after all changes.", answer: "copy running-config startup-config" },
             ],
           },
         ],

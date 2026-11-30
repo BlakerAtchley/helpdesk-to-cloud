@@ -413,7 +413,7 @@ ${ex(P + "git push\nremote: - GITHUB PUSH PROTECTION\nremote:     - Push cannot 
         title: "Capstone",
         items: [
           {
-            id: "gt-c1", kind: "project", title: "Capstone: Publish your home lab the right way", minutes: 30, obj: "Whole course · GitHub Foundations · AZ-400 basics",
+            id: "gt-c1", kind: "project", capstone: true, title: "Capstone: Publish your home lab the right way", minutes: 30, obj: "Whole course · GitHub Foundations · AZ-400 basics",
             brief: `<p>This is the workflow you'll use for your real home lab repo.</p>
 <p>On a brand-new machine, <code>~/home-lab</code> has your notes and scripts, plus a <code>.env</code> with a password and a log file. Set up Git, keep the secret and the log out, publish to a <strong>private</strong> GitHub repo, then add a VLAN plan through a branch and pull request.</p>
 <p><strong>Plan of attack:</strong> identity → repo → ignore → first commit → sign in → create and push → branch → PR → merge → pull. Turn on step-by-step hints if you get stuck; the AI coach can explain any error.</p>`,

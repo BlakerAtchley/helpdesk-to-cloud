@@ -170,6 +170,6 @@
     windows: { title: "Windows PowerShell", blurb: "PowerShell from Verb-Noun basics to the object pipeline, services, users, event logs, networking and your own .ps1 scripts.", cert: "CompTIA A+ Core 2, MD-102, AZ-104 (Azure PowerShell), SC-200 log hunting" },
     docker: { title: "Docker", blurb: "Run, build and ship containers: images, Dockerfiles, ports, volumes, networks and Compose, plus pushing to Azure Container Registry.", cert: "AZ-104 (containers), AZ-204, Docker Certified Associate topics" },
     kubernetes: { title: "Kubernetes", blurb: "kubectl from pods to Deployments, Services, YAML manifests, rolling updates, troubleshooting and running on Azure Kubernetes Service.", cert: "CKAD/CKA foundations, AZ-104 (AKS), AZ-500 container security" },
-    ccna: { title: "Cisco CCNA", blurb: "From what a router is to subnetting, VLANs, trunks and routing between networks, in clickable network labs.", cert: "Cisco CCNA 200-301 (v2.0 domains 1 to 4)" },
+    ccna: { title: "Networking", blurb: "From what a router is to subnetting, VLANs, trunks and routing between networks, in clickable network labs.", cert: "Cisco CCNA 200-301 (v2.0 domains 1 to 4)" },
   };
 })(window.HTC);

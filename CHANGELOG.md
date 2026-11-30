@@ -7,6 +7,7 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.7.0](#070---2026-11-30-draft-7) | 2026-11-30 | Draft 7: Windows-style remote desktop, Entra-style directory, searchable docs, click-to-reveal hints, rewards and analytics, Linux and Networking capstones | [draft 7](docs/devlog/2026-11-30-draft-7.md) |
 | [0.6.0](#060---2026-11-29-draft-6) | 2026-11-29 | Draft 6: Git, Mac Terminal, Windows PowerShell, Docker and Kubernetes courses with capstones, a Python job-automation capstone, backups and per-category reset | [draft 6](docs/devlog/2026-11-29-draft-6.md) |
 | [0.5.0](#050---2026-11-29-draft-5) | 2026-11-29 | Draft 5: Linux and Python grow to 8 units each, one step at a time, a full Ubuntu practice server | [draft 5](docs/devlog/2026-11-29-draft-5.md) |
 | [0.4.1](#041---2026-11-29-repository-cleanup) | 2026-11-29 | Repository cleanup: Drafts 3 and 4 moved into the folders the app loads | [cleanup](docs/devlog/2026-11-29-v0.4.1-cleanup.md) |
@@ -14,6 +15,25 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.7.0] - 2026-11-30: Draft 7
+
+### Added
+
+- **Remote Desktop is now a Windows 11-style desktop**: desktop icons, a Start menu with search, a taskbar, and app windows you can minimize, maximize and close. File Explorer, Settings (System, Display, Network & internet, Bluetooth & devices, Storage), Command Prompt and Software Center hold the same tools as before.
+- **Progress and rewards page** (You → Progress and rewards): XP and levels, 27 badges, certificates at 5 to 500 passed tickets, thank-you notes and team-lead shout-outs, a score trend chart, an 8-week activity grid, results by category, your most common mistakes, and course progress. New badges pop up as you earn them.
+- **XP for help desk tickets**: 5 for a closed ticket, 25 for a pass, 40 for 95 or more.
+- **Capstones** for Linux (build and hand over a new web server) and Networking (bring a new branch online from factory settings). Every course now ends with a capstone.
+
+### Changed
+
+- **Directory** looks and works like the Microsoft Entra admin center: 40 people (was 16) in 5 departments, a user table with search, department and status filters, and a profile page for each person.
+- **Documentation**: a keyword search that highlights matches; articles, policies and the sections inside them open as drop-downs, so there's far less scrolling.
+- **Hints**: every nudge and every step of the procedure is hidden until you click it, one at a time.
+- **Callers sound more human**: each person has a personality (friendly, chatty, stressed or brief), varies their wording, answers small talk and "give me a minute", and takes a moment to type.
+- **"Cisco CCNA" is now "Networking"** in menus and course titles. The career map still lists the CCNA certification.
+
+Details: [docs/devlog/2026-11-30-draft-7.md](docs/devlog/2026-11-30-draft-7.md)
 
 ## [0.6.0] - 2026-11-29: Draft 6
 
