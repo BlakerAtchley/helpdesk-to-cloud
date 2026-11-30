@@ -7,11 +7,31 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [0.5.0](#050---2026-11-29-draft-5) | 2026-11-29 | Draft 5: Linux and Python grow to 8 units each, one step at a time, a full Ubuntu practice server | [draft 5](docs/devlog/2026-11-29-draft-5.md) |
 | [0.4.1](#041---2026-11-29-repository-cleanup) | 2026-11-29 | Repository cleanup: Drafts 3 and 4 moved into the folders the app loads | [cleanup](docs/devlog/2026-11-29-v0.4.1-cleanup.md) |
 | [0.4.0](#040---2026-11-29-draft-4) | 2026-11-29 | Draft 4: help desk workstation, CCNA network labs, subnetting drills | [draft 4](docs/devlog/2026-11-29-draft-4.md) |
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [0.5.0] - 2026-11-29: Draft 5
+
+### Added
+
+- **Linux Units 3 to 8 (36 new items, 49 in total):** users, groups and sudo; processes and services; installing software; networking and the ufw firewall; shell scripting; files, disks, backups and cron. Each unit has four lessons, a recap quiz and a project built around a ticket or incident (onboard and offboard staff, fix a website that's down, build the intranet server, lock down web01, write a morning health check, set up nightly backups).
+- **A much bigger practice server.** The Linux terminal now behaves like an Ubuntu 24.04 server: file owners and groups, real sudo rules, `useradd`/`usermod -aG`/`passwd`/`userdel`, `ps`/`top`/`kill`, `systemctl` and `journalctl`, `apt`, `ip`/`ping`/`dig`/`ss`/`curl`, `ufw`, `find`, `du`/`df`, `tar`, `crontab`, and bash scripts with variables, `$1`, `$(command)`, `if` and `for`.
+- **A nano editor** that opens over the terminal for `nano FILE` and `crontab -e`.
+- **Python Units 3 to 8 (33 new items, 46 in total):** strings and text; files and CSV; errors and debugging; modules (math, datetime, ipaddress, pathlib); working with data (lists of dictionaries, sorting, comprehensions, JSON); and two capstones, a password policy checker and a user onboarding script that writes a Linux `useradd` script.
+- **Multi-part Python lessons:** most lessons are now two to four small parts done in the same file, each with its own tests.
+- **Lesson files for Python:** lessons can ship files such as `auth.log`, `servers.csv` or `inventory.json`. They show as read-only tabs next to `main.py`, and `ls` and `cat` work in the lesson terminal.
+
+### Changed
+
+- **One step at a time.** Linux, CCNA and Python challenges show the steps you've finished and the current one only, with "N more steps after this one". The current step can carry a short "why this matters" note.
+- Every Python run starts from a clean folder, so files left by an earlier lesson can't make a test pass.
+- Linux units 1 and 2 are unchanged; you join the sudo group from Unit 3 on.
+
+Details: [docs/devlog/2026-11-29-draft-5.md](docs/devlog/2026-11-29-draft-5.md)
 
 ## [0.4.1] - 2026-11-29: Repository cleanup
 
@@ -130,6 +150,7 @@ Details: [docs/devlog/2026-11-29-draft-2.md](docs/devlog/2026-11-29-draft-2.md)
 
 Details: [docs/devlog/2026-11-29-draft-1.md](docs/devlog/2026-11-29-draft-1.md)
 
+[0.5.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/BlakerAtchley/helpdesk-to-cloud/compare/v0.2.0...v0.3.0

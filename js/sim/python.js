@@ -25,9 +25,36 @@
     return lines[lines.length - 1] || String(msg);
   }
 
+  /** Put a lesson's starting files (e.g. auth.log, servers.csv) in Python's working folder. */
+  function seed(py, files) {
+    // start every run from a clean folder so files from an earlier lesson can't fake a pass
+    const wipe = (d) => py.FS.readdir(d).forEach((n) => {
+      if (n === "." || n === "..") return;
+      const p = d + "/" + n, st = py.FS.stat(p);
+      if (py.FS.isDir(st.mode)) { wipe(p); try { py.FS.rmdir(p); } catch (e) { /* keep */ } } else py.FS.unlink(p);
+    });
+    try { wipe("."); } catch (e) { /* first run */ }
+    if (!files) return;
+    Object.entries(files).forEach(([name, content]) => {
+      const parts = name.split("/");
+      let d = "";
+      parts.slice(0, -1).forEach((x) => { d += (d ? "/" : "") + x; try { py.FS.mkdir(d); } catch (e) { /* exists */ } });
+      py.FS.writeFile(name, content);
+    });
+  }
+  /** List and read files in the working folder (for the lesson terminal's ls and cat). */
+  function listFiles() {
+    if (!loading) return null;
+    return loading.then((py) => py.FS.readdir(".").filter((n) => n !== "." && n !== ".." && py.FS.isFile(py.FS.stat(n).mode)));
+  }
+  function readFile(name) {
+    return loading.then((py) => { try { return py.FS.readFile(name, { encoding: "utf8" }); } catch (e) { return null; } });
+  }
+
   /** Run the learner's code, then the lesson's tests in the same namespace. */
-  async function run(code, tests) {
+  async function run(code, tests, files) {
     const py = await load();
+    seed(py, files);
     const out = [];
     py.setStdout({ batched: (t) => out.push(t) });
     py.setStderr({ batched: (t) => out.push(t) });
@@ -75,8 +102,9 @@
   ].join("\n");
 
   /** Run the learner's code, then each test. Returns { out, error, results: [{n, ok, msg}] }. */
-  async function runTests(code, tests) {
+  async function runTests(code, tests, files) {
     const py = await load();
+    seed(py, files);
     const out = [];
     py.setStdout({ batched: (t) => out.push(t) });
     py.setStderr({ batched: (t) => out.push(t) });
@@ -120,5 +148,5 @@
     replNs = null;
   }
 
-  HTC.sim.python = { load, run, runTests, repl, resetRepl, ready: () => !!loading };
+  HTC.sim.python = { load, run, runTests, repl, resetRepl, listFiles, readFile, ready: () => !!loading };
 })(window.HTC);
