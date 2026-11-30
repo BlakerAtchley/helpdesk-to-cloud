@@ -701,20 +701,20 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
     const owner = w.users.find((u) => u.username === pc.owner);
     const SETTINGS = [["system", "System", "About this PC, time and language"], ["display", "Display", "Monitors and layout"], ["network", "Network & internet", "Ethernet, IP settings"], ["printers", "Bluetooth & devices", "Printers and scanners"], ["storage", "Storage", "Disk space and cleanup"]];
     const APPS = {
-      explorer: { name: "File Explorer", pane: "drives", icon: '<path d="M3 6h7l2 2h9v11H3z" fill="#f4c542"/><path d="M3 9h18v10H3z" fill="#e8a91c"/>' },
-      settings: { name: "Settings", pane: "system", icon: '<circle cx="12" cy="12" r="8" fill="#5b6b7e"/><circle cx="12" cy="12" r="3.2" fill="#dfe6ee"/>' },
-      cmd: { name: "Command Prompt", pane: "cmd", icon: '<rect x="3" y="4" width="18" height="16" rx="2" fill="#1f1f1f" stroke="#888"/><path d="M7 9l3 3-3 3M12 15h5" stroke="#fff" stroke-width="1.6" fill="none"/>' },
-      software: { name: "Software Center", pane: "software", icon: '<rect x="4" y="4" width="16" height="16" rx="3" fill="#2b7bd6"/><path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="2"/>' },
+      explorer: { name: "File Explorer", pane: "drives" },
+      settings: { name: "Settings", pane: "system" },
+      cmd: { name: "Command Prompt", pane: "cmd" },
+      software: { name: "Software Center", pane: "software" },
     };
     const appOf = (pane) => (SETTINGS.some(([k]) => k === pane) ? "settings" : pane === "drives" ? "explorer" : pane === "cmd" ? "cmd" : pane === "software" ? "software" : null);
     const app = ui.appOpen ? appOf(ui.pane) : null;
-    const ico = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${APPS[k].icon}</svg>`;
+    const ico = (k, s) => HTC.winIcon(k, s); // icon set in js/sim/winui.js
     const now = new Date();
     const offset = { "Eastern Standard Time": 1, "Central Standard Time": 0, "Mountain Standard Time": -1, "Pacific Standard Time": -2 }[pc.tz];
     const clock = new Date(now.getTime() + (offset == null ? 0 : offset) * 36e5).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const netOk = !pc.net.dhcp ? pc.net.gw && pc.net.ip.startsWith("10.40.") : !pc.net.ip.startsWith("169.254") && pc.net.ip !== "0.0.0.0";
     const sq = (ui.startQ || "").toLowerCase();
-    const startItems = Object.keys(APPS).map((k) => ({ k, name: APPS[k].name, pane: APPS[k].pane })).concat(SETTINGS.map(([p, n]) => ({ k: "settings", name: n + " settings", pane: p })))
+    const startItems = Object.keys(APPS).map((k) => ({ k, name: APPS[k].name, pane: APPS[k].pane })).concat(SETTINGS.map(([p, n]) => ({ k: p, name: n + " settings", pane: p })))
       .filter((a) => !sq || a.name.toLowerCase().includes(sq));
     el.innerHTML = head("Remote Desktop", "") + `
 <div class="rdp">
@@ -722,14 +722,14 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
   <div class="win11" role="application" aria-label="Remote desktop of ${esc(pc.host)}">
     <div class="win-icons">
       ${["explorer", "settings", "cmd", "software"].map((k) => `<button class="win-ico" data-pane="${APPS[k].pane}" data-open="1">${ico(k, 34)}<span>${k === "explorer" ? "This PC" : APPS[k].name}</span></button>`).join("")}
-      <button class="win-ico" disabled><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l-1 13H8z" fill="#9fb3c8"/><path d="M5 6h14M10 4h4" stroke="#9fb3c8" stroke-width="1.6"/></svg><span>Recycle Bin</span></button>
+      <button class="win-ico" disabled>${ico("recycle", 34)}<span>Recycle Bin</span></button>
     </div>
     ${app ? `<section class="win-window ${ui.winMax ? "max" : ""}" aria-label="${esc(APPS[app].name)}">
       <header class="win-title">${ico(app, 16)}<span>${esc(APPS[app].name)}${app === "settings" ? " · " + esc((SETTINGS.find(([k]) => k === ui.pane) || [])[1] || "") : ""}</span>
         <span class="win-ctl"><button data-win="min" aria-label="Minimize">–</button><button data-win="max" aria-label="Maximize">▢</button><button data-win="close" aria-label="Close" class="x">✕</button></span></header>
       <div class="win-content ${app === "settings" ? "with-nav" : ""}">
-        ${app === "settings" ? `<nav class="win-nav"><div class="win-user"><span class="avatar">${esc(owner.name.split(" ").map((p) => p[0]).join(""))}</span><div><strong class="small">${esc(owner.name)}</strong><div class="small muted">Local account · ${esc(pc.host)}</div></div></div>${SETTINGS.map(([k, l]) => `<button aria-pressed="${ui.pane === k}" data-pane="${k}">${l}</button>`).join("")}</nav>` : ""}
-        <div class="win-pane">${app === "settings" ? `<h3 class="win-h">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[1])}</h3><p class="small muted" style="margin-top:-6px">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[2])}</p>` : app === "explorer" ? `<h3 class="win-h">This PC</h3><div class="drive-tile"><strong>Local Disk (C:)</strong><div class="meter"><i style="width:${Math.round(((pc.disk.total - pc.disk.free) / pc.disk.total) * 100)}%"></i></div><span class="small muted">${pc.disk.free} GB free of ${pc.disk.total} GB</span></div>` : ""}<div id="pane" class="desk-pane"></div></div>
+        ${app === "settings" ? `<nav class="win-nav"><div class="win-user"><span class="avatar">${esc(owner.name.split(" ").map((p) => p[0]).join(""))}</span><div><strong class="small">${esc(owner.name)}</strong><div class="small muted">Local account · ${esc(pc.host)}</div></div></div>${SETTINGS.map(([k, l]) => `<button aria-pressed="${ui.pane === k}" data-pane="${k}">${ico(k, 18)} ${l}</button>`).join("")}</nav>` : ""}
+        <div class="win-pane ${app === "explorer" ? "ex-host" : ""}">${app === "settings" ? `<h3 class="win-h">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[1])}</h3><p class="small muted" style="margin-top:-6px">${esc((SETTINGS.find(([k]) => k === ui.pane) || [])[2])}</p>` : ""}<div id="pane" class="desk-pane"></div></div>
       </div>
     </section>` : ""}
     ${ui.startOpen ? `<div class="win-start" role="dialog" aria-label="Start">
@@ -740,7 +740,7 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
     </div>` : ""}
     <footer class="win-taskbar">
       <div class="win-tb-mid">
-        <button class="win-tb ${ui.startOpen ? "on" : ""}" data-act="start" aria-label="Start"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z" fill="#3aa0ff"/></svg></button>
+        <button class="win-tb ${ui.startOpen ? "on" : ""}" data-act="start" aria-label="Start">${ico("start", 20)}</button>
         ${["explorer", "settings", "cmd", "software"].map((k) => `<button class="win-tb ${ui.appOpen && app === k ? "on" : ui.lastApp === k ? "run" : ""}" data-pane="${APPS[k].pane}" data-open="1" aria-label="${APPS[k].name}">${ico(k, 20)}</button>`).join("")}
       </div>
       <div class="win-tray small"><span title="${netOk ? "Connected" : "No internet"}">${netOk ? "🖧" : "⚠"} ${netOk ? "" : "No internet"}</span><span>${esc(clock)}</span></div>
@@ -826,18 +826,8 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
         $("[data-x=addp]", el).addEventListener("click", () => { const p = $("#addp", el).value; if (!p) return; if (!pc.printers.includes(p)) pc.printers.push(p); w.log.push({ tk: tk.id, t: "addprinter", host: pc.host }); HTC.toast("Printer added"); again(); });
         break;
       case "drives":
-        el.innerHTML = `<p>Mapped network drives</p><ul>${pc.drives.map((d) => `<li><code>${esc(d.letter)}</code> → <code>${esc(d.path)}</code> <button class="btn small" data-rm="${esc(d.letter)}">Disconnect</button></li>`).join("")}</ul>
-<div class="grid2"><label class="field">Drive letter<select id="dl">${["G:", "I:", "J:", "P:", "S:", "T:"].map((l) => `<option>${l}</option>`).join("")}</select></label><label class="field">Folder<input type="text" id="dp" placeholder="\\\\server\\share"></label></div>
-<div><button class="btn small primary" data-x="map">Map drive</button></div>`;
-        $$("[data-rm]", el).forEach((b) => b.addEventListener("click", () => { pc.drives = pc.drives.filter((d) => d.letter !== b.dataset.rm); again(); }));
-        $("[data-x=map]", el).addEventListener("click", () => {
-          const letter = $("#dl", el).value, path = $("#dp", el).value.trim();
-          if (!/^\\\\[\w.-]+\\[\w$.-]+/.test(path)) { HTC.toast("Use a UNC path like \\\\fs01\\shared"); return; }
-          pc.drives = pc.drives.filter((d) => d.letter !== letter).concat([{ letter, path }]);
-          w.log.push({ tk: tk.id, t: "map", host: pc.host });
-          HTC.toast(letter + " mapped");
-          again();
-        });
+        // File Explorer (js/sim/winui.js): map and disconnect drives the way a user would.
+        HTC.renderExplorer(el, { pc, w, tk, owner, again, changed: again });
         break;
       case "display":
         el.innerHTML = `<p>${pc.display.monitors} displays detected.</p><label class="field">Multiple displays<select id="dm">${["Duplicate", "Extend", "Second screen only", "PC screen only"].map((m) => `<option ${m === pc.display.mode ? "selected" : ""}>${m}</option>`).join("")}</select></label><div><button class="btn small primary" data-x="dm">Apply</button></div>`;

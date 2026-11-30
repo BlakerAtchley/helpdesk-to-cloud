@@ -155,6 +155,10 @@ Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for th
 - **Owner:** the owner account is checked against a salted PBKDF2 hash embedded in `auth.js`; repeated failures lock it out for a while. `HTC.isAdmin()` is true for the owner session or the SWA `admin` role, and it opens every stage (`career.js`) and every lesson (`learn.js`).
 - **Appearance:** `HTC.applyAppearance()` sets `data-theme`, `data-bg`, `data-width`, `data-density` and `data-text` on `<html>` from the saved `ui_*` settings. `staticwebapp.config.json` sets the security headers on Azure.
 
+## Remote Desktop look
+
+`js/sim/winui.js` holds the Windows icon set (`HTC.winIcon`) and File Explorer (`HTC.renderExplorer`), which edits the same `pc.drives` and `w.log` the ticket checks read.
+
 ## XP and titles
 
 `state.js` holds every XP value (`HTC.XP`), the career titles (`HTC.TITLES`, `HTC.titleFor()`) and the level size (`HTC.LEVEL`). Views call `HTC.award()` with a value from that table, never a number of their own. `app.js` `whereAmI()` picks the header badge for the current page.

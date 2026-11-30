@@ -7,6 +7,7 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.10.3](#1103---2026-11-30-remote-desktop-file-explorer) | 2026-11-30 | Remote Desktop: readable colors, realistic File Explorer with Map Network Drive, icons for every app | [draft 10](docs/devlog/2026-11-30-draft-10.md#1103-remote-desktop-file-explorer) |
 | [1.10.2](#1102---2026-11-30-accomplishments-and-xp) | 2026-11-30 | Header follows where you are, Accomplishments page, searchable policies with drop-downs, XP for everything with balanced titles | [draft 10](docs/devlog/2026-11-30-draft-10.md#1102-accomplishments-and-xp) |
 | [1.10.1](#1101---2026-11-30-sign-in-fix) | 2026-11-30 | Sign-in fix: works when the browser blocks storage; Claude account sign-in saves each user's history in the artifact | [draft 10](docs/devlog/2026-11-30-draft-10.md#1101-sign-in-fix) |
 | [0.10.0](#0100---2026-11-30-draft-10) | 2026-11-30 | Draft 10: owner account with full access, letters-and-numbers-only names, Claude pairing replaces API keys, admin page removed, themes and layout options | [draft 10](docs/devlog/2026-11-30-draft-10.md) |
@@ -20,6 +21,23 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.10.3] - 2026-11-30: Remote Desktop File Explorer
+
+### Fixed
+- **Black text on a black background in Remote Desktop.** Drive letters, paths, buttons and collapsible sections inside the Windows window picked up the site's dark theme while the text stayed black. Everything inside the remote window now keeps Windows colors, whatever theme you pick.
+- Folder dates showed "Invalid Date", and at phone width the header badge ran into Sign in.
+
+### Added
+- **A realistic File Explorer**:
+  - back, forward, up and refresh buttons, a clickable address bar and a search box
+  - a command bar with **Map network drive** and **Disconnect network drive**
+  - a navigation pane (Home, Desktop, Documents, Downloads, Pictures, This PC, each drive, Network)
+  - This PC grouped into Folders, Devices and drives (with a usage bar) and Network locations
+  - folder views with Name, Date modified, Type and Size
+- **Map Network Drive dialog** like Windows: drive letter, folder, "Reconnect at sign-in", and a clear error for a path that isn't `\\server\share`.
+- **Drives behave like the real network.** A wrong server name or share shows "Location is not available", and a drive on a server that's down (for example during the file-server outage ticket) shows as disconnected.
+- **Icons for every app and place:** File Explorer, Settings, Command Prompt, Software Center, Recycle Bin and Start; each Settings page; the Explorer places; local and network drives; and Word, Excel, PowerPoint, PDF, text, image, zip, installer and shortcut files (`js/sim/winui.js`).
 
 ## [1.10.2] - 2026-11-30: Accomplishments and XP
 
