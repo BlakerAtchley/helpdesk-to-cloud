@@ -1,13 +1,13 @@
 # Changelog
 
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
-This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0.0; drafts are numbered 0.x.
+Versions are numbered **1.<update>.<fix>**: the middle number goes up with each major update (the next one is 1.11.0), and the last number goes up for small changes and fixes within an update (1.10.1). Releases before 1.10.1 used 0.x numbers (Draft 10 was 0.10.0).
 
 ## Version history
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
-| [0.10.1](#0101---2026-11-30-sign-in-fix) | 2026-11-30 | Sign-in fix: works when the browser blocks storage; Claude account sign-in saves each user's history in the artifact | [draft 10](docs/devlog/2026-11-30-draft-10.md#0101-sign-in-fix) |
+| [1.10.1](#1101---2026-11-30-sign-in-fix) | 2026-11-30 | Sign-in fix: works when the browser blocks storage; Claude account sign-in saves each user's history in the artifact | [draft 10](docs/devlog/2026-11-30-draft-10.md#1101-sign-in-fix) |
 | [0.10.0](#0100---2026-11-30-draft-10) | 2026-11-30 | Draft 10: owner account with full access, letters-and-numbers-only names, Claude pairing replaces API keys, admin page removed, themes and layout options | [draft 10](docs/devlog/2026-11-30-draft-10.md) |
 | [0.9.0](#090---2026-11-30-draft-9) | 2026-11-30 | Draft 9: adaptive placement, all stages reachable by level, study sessions (30 min to 8 h), courses by stage, free resources, sign-in, admin, security hardening | [draft 9](docs/devlog/2026-11-30-draft-9.md) |
 | [0.8.0](#080---2026-11-30-draft-8) | 2026-11-30 | Draft 8: mastery practice, word-by-word command explanations, beginner units for five courses, deeper Python, realistic caller answers, A+/ITIL question bank, placement and study plans | [draft 8](docs/devlog/2026-11-30-draft-8.md) |
@@ -20,7 +20,7 @@ This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
 
-## [0.10.1] - 2026-11-30: Sign-in fix
+## [1.10.1] - 2026-11-30: Sign-in fix
 
 ### Fixed
 - **Sign-in did nothing in some browsers.** When a browser blocks site storage (Safari by default, or Chrome with third-party cookies blocked, as happens for the embedded Claude artifact), the sign-in script crashed on load. Storage access now falls back to memory, and the page explains what's happening instead of failing silently.

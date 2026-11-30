@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 10 (version 0.10.1; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 10 (version 1.10.1; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
