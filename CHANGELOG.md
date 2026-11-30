@@ -3,6 +3,21 @@
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
 This project uses [Semantic Versioning](https://semver.org/) once it reaches 1.0.0; drafts are numbered 0.x.
 
+## [0.3.0] - 2026-11-29: Draft 3
+
+### Added
+
+- One-time verification code: from Directory → Verify identity, text a 6-digit code to the user's mobile number on file; the caller reads it back in chat. Impostors can't produce it.
+- Send a temporary password to the user straight from the Directory ("Send in chat"). It's delivered securely and never appears in the chat log.
+- Priority helper: answer "How many people are affected?" and "Can they still work?" and the priority fills itself in, with a one-line reason. Short definitions of incident and service request sit under the ticket type.
+
+### Changed
+
+- Identity verification now needs employee ID, manager and the one-time code. Marking a caller verified without a matching code is a security finding.
+- POL-01, POL-02, the identity how-to, the access SOPs and the training checklist describe the new steps.
+
+Details: [docs/devlog/2026-11-29-draft-3.md](docs/devlog/2026-11-29-draft-3.md)
+
 ## [0.2.0] - 2026-11-29: Draft 2
 
 ### Added
