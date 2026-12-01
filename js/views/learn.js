@@ -186,7 +186,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
       $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
       if (S.tab === "learn") {
         pane.innerHTML = `<article class="lesson-text">${isProj ? `<div class="brief">${item.brief}</div>` : item.learn}</article>
-${c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => st.answer), c.sim) : ""}
+${item.practical ? `<p class="callout small">This is a practical: there's no command list. Work out each command from what you learned. Hints and the solution are there if you get stuck.</p>` : c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => st.answer), c.sim) : ""}
 <button class="btn primary" data-act="go" style="margin-top:12px">${isProj ? "Start building" : "Start the challenge"}</button>
 <p class="small muted">You can try things on the right while you read.</p>`;
         $("[data-act=go]", pane).addEventListener("click", () => { S.tab = "challenge"; showTab(); if (ctx.focus) ctx.focus(); });

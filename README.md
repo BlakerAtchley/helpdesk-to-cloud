@@ -4,7 +4,7 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 10 (version 1.10.3; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Draft 10 (version 1.10.4; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
@@ -26,7 +26,7 @@ Built by a career changer, for anyone breaking into tech who wants practice that
 - **Knowledge check bank**: 135 practice questions across A+ Core 1 (220-1201), A+ Core 2 (220-1202) and ITIL 4 Foundation, with missed questions saved for drilling.
 - **Get graded like a lead would grade you**, then review every ticket in **Ticket records** next to its standard operating procedure. Read the **Policies and procedures** (8 policies, 24 SOPs).
 - **Learn eight courses from zero** (Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes), on a journey map of lessons with XP and a day streak. Each lesson is a short Lesson tab, then a Challenge, one step at a time, beside a realistic terminal, network lab or code editor. Units end with a recap quiz and a project. Step-by-step hints appear only if you turn them on.
-  - **Linux** (9 units, 50 items): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
+  - **Linux** (10 units, 58 items, including 8 hands-on practicals): from "what is a terminal?" to running an Ubuntu server: users and sudo, services and logs, packages, networking and the firewall, shell scripts, backups and cron. Projects are real admin jobs, like bringing a website back up or locking down a server.
   - **Python** (10 units, 61 items): from `print()` to automation scripts: text, files and CSV, error handling, dates and IP addresses, JSON, a password policy checker, a user onboarding tool and a script that writes the weekly service desk report. Real Python in the browser, with Run, Check, numbered tests and lessons broken into small parts.
   - **Windows PowerShell** (5 units, 33 items, starting with one cmdlet per lesson): the object pipeline, admin tasks, event logs and scripts on a simulated company laptop.
   - **Mac Terminal** (5 units, 30 items, starting with one command per lesson): zsh, Homebrew and fixing Mac tickets from the command line.

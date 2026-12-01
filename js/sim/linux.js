@@ -498,6 +498,7 @@
         const lines = toLines(r.text);
         lines.sort(has("n") ? (a, b) => parseFloat(a) - parseFloat(b) : undefined);
         if (has("r")) lines.reverse();
+        if (has("u")) return lines.filter((l, i) => i === 0 || l !== lines[i - 1]).join("\n"); // -u: drop repeated lines
         return lines.join("\n");
       }
       case "uniq": {

@@ -724,11 +724,12 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .ex-dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#f3f3f3;border-top:1px solid #e5e5e5}
 .ex-btn{min-width:80px;height:28px;border:1px solid #bcbcbc;border-radius:4px;background:#fff;color:#1b1b1b;cursor:pointer;font:inherit}
 .ex-btn.primary{background:#0067c0;border-color:#0067c0;color:#fff}
-@media(max-width:700px){.ex-nav{display:none}.ex-search{width:120px}.ex-address{display:none}}
+@media(max-width:700px){.ex-nav{display:none}.ex-search{width:110px}.ex-cmdbar button{padding:6px}}
 .win-window details{background:none;border:0;border-radius:0;padding:0;color:#1b1b1b}
 .win-window summary,.win-window strong,.win-window span{color:inherit}
 .win-window .win-user .muted,.win-window .win-nav .muted{color:#5c5c5c}
 .win-window .avatar{color:#fff}
+@media(max-width:700px){.who .name{display:none}.who a.rank{max-width:46vw;overflow:hidden;text-overflow:ellipsis}}
 
 </style>
 </head>
@@ -3343,7 +3344,7 @@ ${ex("-rw-r--r-- 1 student student 19 Nov 28 09:14 report.txt\n <span class=\"d\
 </script>
 <script>
 /* js/data/course-linux-2.js */
-// Linux course, units 3 to 8: the day-to-day work of a junior Linux admin.
+// Linux course, units 3 to 10: the day-to-day work of a junior Linux admin, hands-on practicals, and the capstone.
 // Same format as course-linux.js. Extra step fields:
 //   why:  a short "why this matters" note shown under the current step
 //   file: { path, content, root } for steps done in the nano editor (the hint button can fill it)
@@ -3360,6 +3361,11 @@ ${ex("-rw-r--r-- 1 student student 19 Nov 28 09:14 report.txt\n <span class=\"d\
   const admin = (s) => L().grantSudo(s);
   const withNginx = (s) => { admin(s); L().install(s, "nginx"); };
   const H = "/home/student";
+  // Helpers for the practicals (unit 9).
+  const isDir = (s, p) => { const f = file(s, p); return !!f && f.type === "dir"; };
+  const names = (s, p) => { const f = file(s, p); return f && f.type === "dir" ? Object.keys(f.children) : []; };
+  const allowed = (s, re) => s.fw.rules.some((r) => r.action === "ALLOW" && re.test(String(r.to)));
+  const quiet = (s, cmd) => { const was = s.sudoUsed; L().runLine(s, cmd, null, { quiet: true }); s.sudoUsed = was; };
 
   const units = [
     // ------------------------------------------------------------------ Unit 3
@@ -3964,9 +3970,131 @@ ${ex("0 2 * * * /home/student/backup.sh\n<span class=\"d\">│ │ │ │ │\n
         },
       ],
     },
-    // ------------------------------------------------------------------ Unit 9: capstone
+    // ------------------------------------------------------------------ Unit 9: practicals
+    // Hands-on practicals: real tickets that mix skills from the whole course. Each task says
+    // what to achieve, not which command to type, and the checks look at the result, so any
+    // correct method passes. Hints point back to the lesson; the answer is one way to do it.
     {
-      title: "Unit 9: Capstone",
+      title: "Unit 9: Hands-on practicals",
+      items: [
+        {
+          id: "lx-pr1", kind: "project", practical: true, title: "Practical: Clean up a messy Downloads folder", minutes: 10,
+          obj: "Uses units 1 and 2 · A+ 220-1202 1.9 · Linux Essentials 2.4, 3.1",
+          brief: `<p><strong>Ticket REQ-2201:</strong> "My Downloads folder is a mess. Can you sort my invoices and photos, delete the old installer, and put a copy of the meeting notes in Documents?"</p>
+<p>You're signed in as the user. Work in <code>~/downloads</code>. Every task says <em>what</em> to get done; picking the commands is up to you.</p>`,
+          setup: (s) => {
+            ["invoice-0412.pdf", "invoice-0419.pdf", "invoice-0426.pdf"].forEach((f) => L().put(s, H + "/downloads/" + f, "%PDF-1.7 invoice\n"));
+            ["team-lunch.jpg", "whiteboard.jpg"].forEach((f) => L().put(s, H + "/downloads/" + f, "JPEG image\n"));
+            L().put(s, H + "/downloads/zoom-installer-old.deb", "old installer\n");
+            L().put(s, H + "/downloads/meeting-notes.txt", "Q4 planning\n- budget due Friday\n- new hire starts Monday\n");
+          },
+          steps: [
+            { text: "Inside <code>~/downloads</code>, make two folders: <code>invoices</code> and <code>pictures</code>.", check: (s) => isDir(s, H + "/downloads/invoices") && isDir(s, H + "/downloads/pictures"), answer: "mkdir ~/downloads/invoices ~/downloads/pictures", hint: "Lesson 5: mkdir can make several folders at once." },
+            { text: "Move all three invoices (the <code>.pdf</code> files) into <code>invoices</code>.", check: (s) => names(s, H + "/downloads/invoices").filter((n) => n.endsWith(".pdf")).length === 3 && !names(s, H + "/downloads").some((n) => n.endsWith(".pdf")), answer: "mv ~/downloads/*.pdf ~/downloads/invoices/", hint: "A wildcard (lesson 6) moves them all in one command.", why: "*.pdf matches every name ending in .pdf. One command instead of three, and you can't miss a file." },
+            { text: "Move the photos (the <code>.jpg</code> files) into <code>pictures</code>.", check: (s) => names(s, H + "/downloads/pictures").filter((n) => n.endsWith(".jpg")).length === 2 && !names(s, H + "/downloads").some((n) => n.endsWith(".jpg")), answer: "mv ~/downloads/*.jpg ~/downloads/pictures/", hint: "Same idea as the invoices." },
+            { text: "The old Zoom installer isn't needed. Delete it.", check: (s) => !file(s, H + "/downloads/zoom-installer-old.deb"), answer: "rm ~/downloads/zoom-installer-old.deb", hint: "Lesson 6. Tab completes long names." },
+            { text: "Put a <em>copy</em> of <code>meeting-notes.txt</code> in <code>~/documents</code>. The original stays in Downloads.", check: (s) => !!file(s, H + "/documents/meeting-notes.txt") && !!file(s, H + "/downloads/meeting-notes.txt"), answer: "cp ~/downloads/meeting-notes.txt ~/documents/", hint: "Copy, don't move." },
+            { text: "Check your work: list what's in the <code>invoices</code> folder.", check: (s, l) => ran(l, /^ls\b/) && out(l, /invoice-0426\.pdf/), answer: "ls ~/downloads/invoices", hint: "ls and the folder name." },
+          ],
+        },
+        {
+          id: "lx-pr2", kind: "project", practical: true, title: "Practical: Failed-login report for Security", minutes: 12,
+          obj: "Uses units 1 and 2 · Security+ 4.9 · CySA+ log analysis",
+          brief: `<p><strong>Request from Security Operations:</strong> "Send us a summary of logins on web01 from <code>/var/log/auth.log</code>: how many succeeded, which accounts the attackers tried, and a block list of the addresses that failed."</p>
+<p>Use what you learned about <code>grep</code>, pipes, <code>awk</code>, <code>sort</code> and <code>uniq</code>. In this log, field 9 is the username and field 11 is the IP address on <code>Failed password</code> lines.</p>`,
+          steps: [
+            { text: "How many <em>successful</em> logins are in the log? (Those lines say <code>Accepted</code>.)", check: (s, l) => !!l && /Accepted/.test(l.cmd) && l.out.trim() === "2", hint: "grep can count matching lines.", answer: "grep -c Accepted /var/log/auth.log" },
+            { text: "Show each username the failed logins tried, with how many times.", check: (s, l) => ran(l, /uniq\s+-c/) && out(l, /\d+\s+root/) && out(l, /\d+\s+admin/), hint: "grep Failed, then awk the 9th field, sort, and uniq -c.", answer: "grep Failed /var/log/auth.log | awk '{print $9}' | sort | uniq -c" },
+            { text: "Save every IP address that failed to log in to <code>~/blocklist.txt</code>, each address listed only once.", check: (s) => { const f = file(s, H + "/blocklist.txt"); if (!f) return false; const ips = f.content.split("\n").map((x) => x.trim()).filter(Boolean); return ips.length === 3 && new Set(ips).size === 3 && ["203.0.113.45", "198.51.100.7", "10.40.12.31"].every((ip) => ips.includes(ip)); }, hint: "Same pipeline with field 11, then sort and uniq (no -c), then > to save it.", answer: "grep Failed /var/log/auth.log | awk '{print $11}' | sort | uniq > ~/blocklist.txt", why: "Read the list before you send it: 10.40.12.31 is an internal address (jlee mistyping a password), so Security will want to know which ones are really outside attackers." },
+            { text: "The list is sensitive. Make <code>~/blocklist.txt</code> readable and writable only by you.", check: (s) => { const f = file(s, H + "/blocklist.txt"); return !!f && f.mode === "rw-------"; }, hint: "Lesson 9: chmod with numbers.", answer: "chmod 600 ~/blocklist.txt" },
+            { text: "Print the block list to double-check it.", check: (s) => s.lastRead === H + "/blocklist.txt", hint: "cat it.", answer: "cat ~/blocklist.txt" },
+          ],
+        },
+        {
+          id: "lx-pr3", kind: "project", practical: true, title: "Practical: A new hire and a leaver", minutes: 12,
+          obj: "Uses unit 3 · Linux Essentials 5.2 · Security+ account management",
+          brief: `<p><strong>HR ticket REQ-2214:</strong> "Maria Khan joins the web team today. Her username is <code>mkhan</code>. James Lee (<code>jlee</code>) left on Friday."</p>
+<p>The web team shares a group called <code>webadmins</code>, which doesn't exist yet. Set up the new account, and remove the leaver completely: an old account that still works is a classic way in for attackers.</p>`,
+          setup: (s) => { admin(s); quiet(s, "sudo useradd -m jlee"); L().put(s, "/home/jlee/notes.txt", "deploy notes\n", "rw-r--r--", "jlee"); },
+          steps: [
+            { text: "Create the group <code>webadmins</code>.", check: (s) => !!s.groupIds.webadmins, answer: "sudo groupadd webadmins", hint: "Lesson 12. Changing groups needs sudo." },
+            { text: "Create the account <code>mkhan</code> with a home folder.", check: (s) => !!s.users.mkhan && isDir(s, "/home/mkhan"), answer: "sudo useradd -m mkhan", hint: "useradd with the option that makes a home folder." },
+            { text: "Add <code>mkhan</code> to <code>webadmins</code> without removing her other groups.", check: (s) => !!s.users.mkhan && s.users.mkhan.groups.includes("webadmins"), answer: "sudo usermod -aG webadmins mkhan", hint: "usermod -aG: the a means add, not replace.", why: "Without -a, usermod -G replaces every group the user is in. That's how people accidentally lose sudo." },
+            { text: "Remove <code>jlee</code>'s account and his home folder.", check: (s) => !s.users.jlee && !file(s, "/home/jlee"), answer: "sudo userdel -r jlee", hint: "userdel with the option that removes the home folder too." },
+            { text: "Confirm <code>mkhan</code>'s groups.", check: (s, l) => ran(l, /^(groups|id)\s+mkhan$/) && out(l, /webadmins/), answer: "groups mkhan", hint: "groups or id, followed by the username." },
+          ],
+        },
+        {
+          id: "lx-pr4", kind: "project", practical: true, title: "Practical: The server is crawling", minutes: 10,
+          obj: "Uses unit 4 · A+ 220-1202 3.x troubleshooting · LFCS processes",
+          brief: `<p><strong>Incident INC-4472:</strong> "web01 is really slow this morning. Pages take ten seconds to load."</p>
+<p>Find out what's hogging the CPU, stop it, and check you didn't break anything else on the way.</p>`,
+          setup: (s) => { admin(s); L().addProc(s, { user: "jlee", cpu: 97.4, mem: 18.2, cmd: "python3 /home/jlee/report.py --all-years" }); L().addProc(s, { user: "www-data", cpu: 1.2, mem: 2.1, cmd: "php-fpm: pool www" }); },
+          steps: [
+            { text: "Find the process using the most CPU.", check: (s, l) => ran(l, /^(top|htop|ps\b)/) && out(l, /report\.py/), answer: "top", hint: "Lesson 14: top sorts by CPU, or use ps aux." },
+            { text: "Stop it. It belongs to another user.", check: (s) => !s.procs.some((p) => /report\.py/.test(p.cmd)), answer: "sudo pkill -f report.py", hint: "Lesson 15: sudo kill and the PID from top or ps, or pkill -f with part of the command.", why: "Ask before killing someone's work in real life. Here the ticket is a live outage and jlee has left the company." },
+            { text: "Make sure <code>ssh</code> and <code>cron</code> are still running.", check: (s, l) => ran(l, /^systemctl\s+(status|is-active)\b.*\b(ssh|cron)\b/) && s.services.ssh.active && s.services.cron.active, answer: "systemctl status ssh cron", hint: "Lesson 16: systemctl status (you can name several services)." },
+            { text: "Check that the load is back to normal.", check: (s, l) => ran(l, /^(top|htop|uptime|ps\b)/) && !out(l, /report\.py/), answer: "top", hint: "Look again." },
+          ],
+        },
+        {
+          id: "lx-pr5", kind: "project", practical: true, title: "Practical: Down after a reboot", minutes: 10,
+          obj: "Uses units 4 and 5 · AZ-104 VM troubleshooting · LFCS services",
+          brief: `<p><strong>Incident INC-4480:</strong> "The intranet has been down since last night's patch reboot."</p>
+<p>Someone stopped the web server during patching and it didn't come back. Get it running, make sure it survives the <em>next</em> reboot, and prove it works.</p>`,
+          setup: (s) => { withNginx(s); L().svcStop(s, "nginx"); s.services.nginx.enabled = false; },
+          steps: [
+            { text: "Check the status of the web server (<code>nginx</code>).", check: (s, l) => ran(l, /^systemctl\s+status\s+nginx/), answer: "systemctl status nginx", hint: "Lesson 16.", why: "inactive (dead) and disabled: stopped now, and set not to start at boot. That's why the reboot left it down." },
+            { text: "Start it.", check: (s) => s.services.nginx.active, answer: "sudo systemctl start nginx", hint: "systemctl start needs sudo." },
+            { text: "Make sure it starts on its own at boot.", check: (s) => s.services.nginx.enabled, answer: "sudo systemctl enable nginx", hint: "start is for now; enable is for every boot." },
+            { text: "Prove the site answers.", check: (s, l) => ran(l, /^curl\s+(http:\/\/)?(localhost|127\.0\.0\.1)/) && out(l, /nginx/i), answer: "curl localhost", hint: "Lesson 20: curl asks the server for its home page." },
+          ],
+        },
+        {
+          id: "lx-pr6", kind: "project", practical: true, title: "Practical: Firewall for a web server", minutes: 10,
+          obj: "Uses unit 6 · Security+ 3.x firewalls · AZ-104 network security groups",
+          brief: `<p><strong>Change request CHG-1322:</strong> "Turn on the host firewall on web01. Only SSH (for admins) and the website (HTTP and HTTPS) should be reachable."</p>
+<p>Order matters: if you turn on the firewall before allowing SSH on a real remote server, you lock yourself out.</p>`,
+          setup: withNginx,
+          steps: [
+            { text: "Allow SSH.", check: (s) => allowed(s, /^(22|ssh|openssh)\b/i), answer: "sudo ufw allow ssh", hint: "Lesson 25: ufw allow and the port number or service name." },
+            { text: "Allow the website over HTTP.", check: (s) => allowed(s, /^(80|http)\b/i), answer: "sudo ufw allow 80/tcp", hint: "HTTP is port 80." },
+            { text: "Allow it over HTTPS too.", check: (s) => allowed(s, /^(443|https)\b/i), answer: "sudo ufw allow 443/tcp", hint: "HTTPS is port 443." },
+            { text: "Turn the firewall on.", check: (s) => s.fw.enabled && allowed(s, /^(22|ssh|openssh)\b/i), answer: "sudo ufw enable", hint: "ufw enable." },
+            { text: "Show the rules to confirm.", check: (s, l) => ran(l, /^sudo\s+ufw\s+status/) && out(l, /ALLOW/), answer: "sudo ufw status", hint: "ufw status (with sudo)." },
+          ],
+        },
+        {
+          id: "lx-pr7", kind: "project", practical: true, title: "Practical: Disk space alert", minutes: 12,
+          obj: "Uses unit 8 · A+ 220-1202 storage · LFCS storage and archiving",
+          brief: `<p><strong>Alert:</strong> "Disk space on web01 is getting low."</p>
+<p>The app keeps its old, rotated logs (<code>app.log.1</code> to <code>app.log.4</code>) in <code>/var/log/app</code>. Policy says to archive old logs to <code>/var/backups</code> before deleting them. Keep the live <code>app.log</code>: the app is still writing to it.</p>`,
+          setup: (s) => { admin(s); ["", ".1", ".2", ".3", ".4"].forEach((n, i) => L().put(s, "/var/log/app/app.log" + n, Array.from({ length: 40 }, (_, k) => "Nov " + (28 - i) + " 0" + (k % 10) + ":00:00 web01 app[900]: request served\n").join(""), "rw-r-----", "root")); },
+          steps: [
+            { text: "Check how full the disk is.", check: (s, l) => ran(l, /^df\b/), answer: "df -h", hint: "Lesson 31: df -h." },
+            { text: "See how much space <code>/var/log/app</code> uses.", check: (s, l) => ran(l, /^(sudo\s+)?du\b.*\/var\/log\/app/), answer: "sudo du -sh /var/log/app", hint: "du -sh and the folder." },
+            { text: "Archive the four old logs into <code>/var/backups/app-logs.tar.gz</code>.", check: (s) => !!file(s, "/var/backups/app-logs.tar.gz"), answer: "sudo tar -czf /var/backups/app-logs.tar.gz /var/log/app/app.log.*", hint: "Lesson 32: tar -czf ARCHIVE FILES. /var/backups belongs to root.", why: "c = create, z = compress with gzip, f = the file name comes next. Archive first, then delete: never the other way round." },
+            { text: "Delete the four old logs, but keep <code>app.log</code>.", check: (s) => !!file(s, "/var/log/app/app.log") && ![1, 2, 3, 4].some((n) => file(s, "/var/log/app/app.log." + n)), answer: "sudo rm /var/log/app/app.log.*", hint: "A wildcard that matches app.log.1 to .4 but not app.log itself." },
+            { text: "List <code>/var/log/app</code> to confirm only <code>app.log</code> is left.", check: (s, l) => ran(l, /^(sudo\s+)?ls\b/) && (/\/var\/log\/app/.test(l.cmd) || s.cwd === "/var/log/app") && out(l, /app\.log/) && !out(l, /app\.log\.\d/), answer: "sudo ls -l /var/log/app", hint: "ls the folder." },
+          ],
+        },
+        {
+          id: "lx-pr8", kind: "project", practical: true, title: "Practical: Automate the disk check", minutes: 15,
+          obj: "Uses units 7 and 8 · LFCS scripting and scheduling · AZ-104 automation",
+          brief: `<p>Your lead liked the disk clean-up and asks you to automate the check: "Write a small script that prints the date and the disk usage, and have it run every weekday at 7:00 AM."</p>`,
+          steps: [
+            { text: "Write <code>~/disk-check.sh</code>: a shebang line, then commands that print today's date and the disk usage.", file: { path: "disk-check.sh", content: "#!/bin/bash\n# disk-check.sh - print the date and disk usage\necho \"Disk check for $(hostname) on $(date +%F)\"\ndf -h\n" }, check: (s) => has(s, H + "/disk-check.sh", /^#!\/bin\/(ba)?sh[\s\S]*date[\s\S]*df\s+-h|^#!\/bin\/(ba)?sh[\s\S]*df\s+-h[\s\S]*date/), answer: "nano ~/disk-check.sh", hint: "Lessons 26 and 27. Your hints toggle can fill an example." },
+            { text: "Make it executable.", check: (s) => { const f = file(s, H + "/disk-check.sh"); return !!f && f.mode[2] === "x"; }, answer: "chmod +x ~/disk-check.sh", hint: "chmod +x" },
+            { text: "Run it and read the output.", check: (s, l) => ran(l, /(bash\s+|\.\/|~\/|\/home\/student\/)disk-check\.sh$/) && out(l, /Filesystem/), answer: "./disk-check.sh", hint: "./ and the script name, from your home folder." },
+            { text: "Schedule it for 7:00 AM, Monday to Friday.", file: { path: "crontab", content: "# m h  dom mon dow   command\n0 7 * * 1-5 /home/student/disk-check.sh\n" }, check: (s) => /^\s*0\s+7\s+\*\s+\*\s+(1-5|mon-fri)\s+\/home\/student\/disk-check\.sh/mi.test(s.crontab), answer: "crontab -e", hint: "crontab -e. Minute 0, hour 7, any day, any month, days 1-5. Use the full path.", why: "Cron doesn't know your current folder, so scripts in a crontab always need their full path." },
+            { text: "Confirm the schedule.", check: (s, l) => ran(l, /^crontab\s+-l$/) && out(l, /disk-check\.sh/), answer: "crontab -l", hint: "crontab -l" },
+          ],
+        },
+      ],
+    },
+    // ------------------------------------------------------------------ Unit 10: capstone
+    {
+      title: "Unit 10: Capstone",
       items: [
         {
           id: "lx-c1", kind: "project", capstone: true, title: "Capstone: Build and hand over web02", minutes: 40,
@@ -9526,6 +9654,7 @@ ${syn([["hostname DAL-R1", "name the router DAL-R1 (site and role)"]])}`, [
         const lines = toLines(r.text);
         lines.sort(has("n") ? (a, b) => parseFloat(a) - parseFloat(b) : undefined);
         if (has("r")) lines.reverse();
+        if (has("u")) return lines.filter((l, i) => i === 0 || l !== lines[i - 1]).join("\n"); // -u: drop repeated lines
         return lines.join("\n");
       }
       case "uniq": {
@@ -14375,7 +14504,7 @@ ${consoles.map((d) => `<div class="nl-con" data-con="${esc(d.id)}" hidden></div>
   function filesFor(place, owner, pc) {
     const r = seed(pc.host + place), dept = owner.dept || "Team", first = owner.name.split(" ")[0];
     const day = (n) => { const d = new Date(Date.now() - n * 864e5); return d.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
-    const f = (name, kb, ago) => ({ name, kb, when: day(ago), dir: !/\.\w{2,4}$/.test(name) });
+    const f = (name, kb, ago) => ({ name, kb, when: day(ago == null ? 1 + Math.floor(r() * 90) : ago), dir: !/\.\w{2,4}$/.test(name) });
     const lists = {
       Desktop: [f("Microsoft Edge.lnk", 2, 120), f("Teams.lnk", 2, 120), f(dept + " notes.txt", 4, 3), f("Screenshot " + new Date().getFullYear() + "-10-14.png", 412, 40)],
       Documents: [f(dept), f("Templates"), f("Expense report Q3.xlsx", 38, 12), f(first + " - performance goals.docx", 46, 30), f("Benefits enrollment.pdf", 812, 60), f("Meeting notes.docx", 22, 2)],
@@ -16908,7 +17037,7 @@ ${m.domains.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.weight}%<
       $$("[data-tab]", body).forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === S.tab));
       if (S.tab === "learn") {
         pane.innerHTML = `<article class="lesson-text">${isProj ? `<div class="brief">${item.brief}</div>` : item.learn}</article>
-${c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => st.answer), c.sim) : ""}
+${item.practical ? `<p class="callout small">This is a practical: there's no command list. Work out each command from what you learned. Hints and the solution are there if you get stuck.</p>` : c.sim !== "python" && HTC.explain ? HTC.explain.lessonHtml(steps.map((st) => st.answer), c.sim) : ""}
 <button class="btn primary" data-act="go" style="margin-top:12px">${isProj ? "Start building" : "Start the challenge"}</button>
 <p class="small muted">You can try things on the right while you read.</p>`;
         $("[data-act=go]", pane).addEventListener("click", () => { S.tab = "challenge"; showTab(); if (ctx.focus) ctx.focus(); });
