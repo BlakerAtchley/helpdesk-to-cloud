@@ -35,7 +35,7 @@ js/
     quiz.js           Help Desk knowledge check
     subnet.js         IPv4 math, subnetting question generator, worked solutions
     course-linux.js   Linux course, units 1-2
-    course-linux-2.js Linux course, units 3-8
+    course-linux-2.js Linux course, units 3-10 (practicals in unit 9, capstone in unit 10)
     course-python.js  Python course, units 1-2
     course-python-3.js Python unit 9 capstone (weekly service desk report)
     course-python-4.js Python depth: types, logic, loops, list methods, functions, regex, sets, classes

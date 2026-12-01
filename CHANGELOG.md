@@ -7,6 +7,7 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.10.4](#1104---2026-12-01-linux-hands-on-practicals) | 2026-12-01 | Linux: eight hands-on practicals that mix skills from the whole course | [draft 10](docs/devlog/2026-11-30-draft-10.md#1104-linux-hands-on-practicals) |
 | [1.10.3](#1103---2026-11-30-remote-desktop-file-explorer) | 2026-11-30 | Remote Desktop: readable colors, realistic File Explorer with Map Network Drive, icons for every app | [draft 10](docs/devlog/2026-11-30-draft-10.md#1103-remote-desktop-file-explorer) |
 | [1.10.2](#1102---2026-11-30-accomplishments-and-xp) | 2026-11-30 | Header follows where you are, Accomplishments page, searchable policies with drop-downs, XP for everything with balanced titles | [draft 10](docs/devlog/2026-11-30-draft-10.md#1102-accomplishments-and-xp) |
 | [1.10.1](#1101---2026-11-30-sign-in-fix) | 2026-11-30 | Sign-in fix: works when the browser blocks storage; Claude account sign-in saves each user's history in the artifact | [draft 10](docs/devlog/2026-11-30-draft-10.md#1101-sign-in-fix) |
@@ -21,6 +22,27 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.10.4] - 2026-12-01: Linux hands-on practicals
+
+### Added
+- **Linux Unit 9: Hands-on practicals.** Eight realistic tickets that mix skills from across the course. Each task says *what* to achieve, not which command to type. The checks look at the result, so any correct method passes. There's no command list on the brief; hints and the solution are there if you get stuck.
+
+  | Practical | Skills |
+  | --- | --- |
+  | Clean up a messy Downloads folder | mkdir, mv with wildcards, rm, cp, ls |
+  | Failed-login report for Security | grep -c, pipes, awk, sort, uniq, redirection, chmod |
+  | A new hire and a leaver | groupadd, useradd -m, usermod -aG, userdel -r |
+  | The server is crawling | top/ps, kill/pkill, systemctl status |
+  | Down after a reboot | systemctl status/start/enable, curl |
+  | Firewall for a web server | ufw allow (SSH first), enable, status |
+  | Disk space alert | df, du, tar -czf, rm with wildcards |
+  | Automate the disk check | a shell script, chmod +x, crontab |
+
+- The simulator now supports `sort -u`.
+
+### Changed
+- The Linux capstone is now Unit 10. The course has 10 units and 58 items.
 
 ## [1.10.3] - 2026-11-30: Remote Desktop File Explorer
 
