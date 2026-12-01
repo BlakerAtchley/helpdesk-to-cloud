@@ -39,6 +39,7 @@
     <textarea id="bk" style="min-height:120px;margin-top:8px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn" id="exp">Show my backup</button><button class="btn" id="copy">Copy backup</button><button class="btn" id="imp">Restore from pasted backup</button></div>
   </details>
+  ${(() => { const b = HTC.updateBackup && HTC.updateBackup(); return b ? `<p class="small muted">Automatic backup from before the last update (${esc(String(b.from))}, ${esc(new Date(b.at).toLocaleString())}): <button class="btn small" id="undoUpd">Restore it</button></p>` : ""; })()}
   <p class="small" id="bkMsg" role="alert"></p>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
@@ -62,6 +63,8 @@
     $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
     $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
+    const undo = $("#undoUpd", main);
+    if (undo) undo.addEventListener("click", () => { try { HTC.restoreUpdateBackup(); HTC.renderWho(); $("#bkMsg", main).textContent = "Progress restored from the automatic backup."; } catch (err) { $("#bkMsg", main).textContent = err.message; } });
     $("#dl", main).addEventListener("click", () => {
       try {
         const blob = new Blob([HTC.exportProgress()], { type: "application/json" });

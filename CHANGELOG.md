@@ -7,6 +7,7 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.10.5](#1105---2026-12-01-progress-survives-updates) | 2026-12-01 | Progress survives updates: automatic pre-update backup, restore button, account adopts earlier progress | [draft 10](docs/devlog/2026-11-30-draft-10.md#1105-progress-survives-updates) |
 | [1.10.4](#1104---2026-12-01-linux-hands-on-practicals) | 2026-12-01 | Linux: eight hands-on practicals that mix skills from the whole course | [draft 10](docs/devlog/2026-11-30-draft-10.md#1104-linux-hands-on-practicals) |
 | [1.10.3](#1103---2026-11-30-remote-desktop-file-explorer) | 2026-11-30 | Remote Desktop: readable colors, realistic File Explorer with Map Network Drive, icons for every app | [draft 10](docs/devlog/2026-11-30-draft-10.md#1103-remote-desktop-file-explorer) |
 | [1.10.2](#1102---2026-11-30-accomplishments-and-xp) | 2026-11-30 | Header follows where you are, Accomplishments page, searchable policies with drop-downs, XP for everything with balanced titles | [draft 10](docs/devlog/2026-11-30-draft-10.md#1102-accomplishments-and-xp) |
@@ -22,6 +23,19 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.10.5] - 2026-12-01: Progress survives updates
+
+### Fixed
+- **Progress could look lost after an update.** Since 1.10.1, signing in with a Claude account saved progress under a separate key, so progress saved before then wasn't picked up. Now, the first time an account (Claude or owner) loads with nothing saved, it adopts the progress this browser saved earlier. Local profiles don't, so on a shared computer nobody inherits someone else's progress.
+
+### Added
+- **Automatic backup on every update.** The first time a new version runs, it saves a copy of your progress exactly as the last version left it, and shows "Updated to v1.10.5. Your progress carried over."
+- **Restore it** in Settings → Backup puts that automatic backup back if an update ever goes wrong.
+- `HTC.VERSION` records the app version in your progress (`appVersion`).
+
+### Process
+- New versions now always republish the same app link instead of creating a new one, so browser storage and the account database carry over. CONTRIBUTING.md now lists the rules that keep progress safe: never rename or remove a course item or badge ID, and bump `HTC.VERSION` with every release.
 
 ## [1.10.4] - 2026-12-01: Linux hands-on practicals
 

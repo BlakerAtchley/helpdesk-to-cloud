@@ -57,7 +57,37 @@
     return out;
   }
 
-  HTC.state = normalize(readLocal(KEY));
+  // ---- Keep progress through updates ----
+  // The app version. Bump it with every release (see CONTRIBUTING.md); a change triggers the backup below.
+  HTC.VERSION = "1.10.5";
+  const BACKUP_KEY = KEY + ":backup";
+  let loaded = readLocal(KEY);
+  // A signed-in Claude or owner account with nothing saved yet adopts the progress this browser saved
+  // before sign-in existed (same person, same browser), instead of starting from zero.
+  if (!loaded && KEY !== "htc.progress.v1" && HTC.auth) {
+    const ses = HTC.auth.session();
+    if (ses && (ses.method === "claude" || ses.method === "owner")) loaded = readLocal("htc.progress.v1");
+  }
+  // First run of a new version: keep a copy of the progress exactly as the last version left it.
+  if (loaded && loaded.appVersion !== HTC.VERSION) {
+    writeLocal(BACKUP_KEY, { from: loaded.appVersion || "an earlier version", at: new Date().toISOString(), state: loaded });
+    if ((loaded.xp || 0) > 0) HTC.updatedFrom = loaded.appVersion || "an earlier version";
+  }
+  HTC.state = normalize(loaded);
+  if (loaded && loaded.appVersion !== HTC.VERSION) { HTC.state.appVersion = HTC.VERSION; writeLocal(KEY, HTC.state); } // record the update once
+  HTC.state.appVersion = HTC.VERSION;
+  /** The automatic pre-update backup, if there is one: { from, at, state }. */
+  HTC.updateBackup = () => readLocal(BACKUP_KEY);
+  /** Put the pre-update backup back. */
+  HTC.restoreUpdateBackup = () => {
+    const b = readLocal(BACKUP_KEY);
+    if (!b || !b.state) throw new Error("There's no automatic backup on this browser.");
+    HTC.state = normalize(b.state);
+    HTC.state.appVersion = HTC.VERSION;
+    HTC.state.updatedAt = new Date().toISOString(); // newer than the account copy, so the restore wins the sync
+    HTC.save();
+  };
+  if (HTC.updatedFrom) setTimeout(() => HTC.toast && HTC.toast("Updated to v" + HTC.VERSION + ". Your progress carried over."), 900);
   HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
   // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
   if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
