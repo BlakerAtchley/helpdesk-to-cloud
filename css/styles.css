@@ -636,3 +636,86 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .title-ladder li.got{opacity:1}
 .title-ladder li.got strong::before{content:"✓ ";color:var(--accent)}
 .title-ladder li.now{opacity:1;border-color:var(--accent);background:var(--accent-soft)}
+
+/* 1.10.3: Remote Desktop keeps Windows colors whatever the site theme (fixes dark code/buttons on the light window) */
+.win-window code,.win-window kbd{background:#eef1f4;color:#1b1b1b;border-color:#d0d6dc}
+.win-window .btn{background:#fff;color:#1b1b1b;border-color:#c8c8c8}
+.win-window .btn:hover{background:#f0f0f0}
+.win-window .btn.primary{background:#0067c0;border-color:#0067c0;color:#fff}
+.win-window .hint,.win-window .callout{background:#fff8e6;color:#1b1b1b;border-color:#e6d3a3}
+.win-window .kv dt{color:#5c5c5c}.win-window .kv dd{color:#1b1b1b}
+.win-window label,.win-window p,.win-window li,.win-window td,.win-window th,.win-window h3,.win-window h4{color:#1b1b1b}
+.win-window table th{background:#f7f7f7}
+.wico{flex:none;vertical-align:middle}
+.win-nav button{display:flex;align-items:center;gap:8px}
+.win-start-grid button .wico{margin:0 auto}
+/* File Explorer */
+.win-pane.ex-host{padding:0;display:flex}
+.win-pane.ex-host .desk-pane{padding:0;flex:1;display:flex;min-height:0}
+.explorer{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;background:#fff;font-size:13px;color:#1b1b1b}
+.ex-toolbar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:#f3f3f3;border-bottom:1px solid #e5e5e5}
+.ex-toolbar>button{width:30px;height:30px;border:0;border-radius:4px;background:none;color:#1b1b1b;display:grid;place-items:center;cursor:pointer}
+.ex-toolbar>button:hover:not(:disabled),.ex-cmdbar button:hover:not(:disabled),.ex-nav button:hover{background:#e8e8e8}
+.ex-toolbar>button:disabled{color:#b5b5b5;cursor:default}
+.ex-address{flex:1;min-width:0;display:flex;align-items:center;gap:2px;height:30px;padding:0 8px;background:#fff;border:1px solid #d6d6d6;border-radius:4px;overflow:hidden;white-space:nowrap}
+.ex-address button{border:0;background:none;color:#1b1b1b;padding:2px 6px;border-radius:3px;cursor:pointer;font:inherit}
+.ex-address button:hover{background:#eaeaea}
+.ex-crumb{color:#6b6b6b}
+.ex-search{display:flex;align-items:center;gap:6px;width:220px;height:30px;padding:0 8px;background:#fff;border:1px solid #d6d6d6;border-radius:4px;color:#5c5c5c}
+.ex-search input{border:0;outline:0;flex:1;min-width:0;background:none;color:#1b1b1b;font:inherit;padding:0}
+.ex-cmdbar{display:flex;align-items:center;gap:2px;padding:4px 8px;border-bottom:1px solid #e5e5e5;background:#fafafa;flex-wrap:wrap}
+.ex-cmdbar button{display:flex;align-items:center;gap:6px;border:0;background:none;color:#1b1b1b;padding:6px 10px;border-radius:4px;cursor:pointer;font:inherit}
+.ex-cmdbar button:disabled{color:#a0a0a0;cursor:default}.ex-cmdbar button:disabled .wico{opacity:.45}
+.ex-sep{width:1px;height:20px;background:#ddd;margin:0 4px}
+.ex-main{flex:1;display:flex;min-height:0}
+.ex-nav{width:190px;flex:none;overflow:auto;padding:6px;border-right:1px solid #e5e5e5;background:#fff;display:flex;flex-direction:column;gap:1px}
+.ex-nav button{display:flex;align-items:center;gap:8px;border:0;background:none;color:#1b1b1b;padding:5px 8px;border-radius:4px;text-align:left;cursor:pointer;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-nav button.in{padding-left:22px}
+.ex-nav button.on{background:#e3eefa}
+.ex-nav hr{border:0;border-top:1px solid #ececec;margin:4px 0;width:100%}
+.ex-body{flex:1;overflow:auto;padding:8px 14px}
+.ex-group{margin:4px 0 10px}
+.ex-group>summary{cursor:pointer;color:#1b1b1b;font-weight:600;padding:4px 0;border-bottom:1px solid #eee;margin-bottom:8px}
+.ex-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}
+.ex-tiles.folders{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ex-tile{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid transparent;border-radius:4px;cursor:default;user-select:none}
+.ex-tile:hover{background:#f0f6fd;border-color:#e1ecf8}
+.ex-tile.sel,.ex-tile:focus-visible{background:#cce4f7;border-color:#99c9ef;outline:0}
+.ex-tile.small strong{font-weight:400}
+.ex-tile>div{display:grid;gap:3px;min-width:0}
+.ex-tile strong{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-bar{height:12px;width:180px;background:#e6e6e6;border:1px solid #bcbcbc}
+.ex-bar i{display:block;height:100%;background:#26a0da}
+.ex-bar.low i{background:#da2626}
+.ex-sub{color:#6b6b6b;font-size:12px}
+.ex-empty{color:#6b6b6b;padding:8px 0}
+.ex-list{width:100%;border-collapse:collapse}
+.ex-list th{font-weight:400;color:#4c4c4c;text-align:left;padding:4px 8px;border-bottom:1px solid #e5e5e5;background:#fff!important}
+.ex-list td{padding:4px 8px;border:0;white-space:nowrap}
+.ex-list tr[data-open]{cursor:default}
+.ex-list tbody tr:hover{background:#f0f6fd}.ex-list tbody tr:focus-visible{background:#cce4f7;outline:0}
+.ex-list td:first-child{display:flex;align-items:center;gap:8px}
+.ex-error{display:flex;gap:14px;align-items:flex-start;max-width:520px;margin:24px auto;padding:16px;border:1px solid #f1c9c4;background:#fdf3f2;border-radius:6px}
+.ex-error p{margin:4px 0}
+.ex-status{padding:4px 12px;border-top:1px solid #e5e5e5;color:#4c4c4c;font-size:12px;background:#fff}
+.ex-modal{position:absolute;inset:0;background:rgba(0,0,0,.25);display:grid;place-items:center;z-index:5}
+.ex-dialog{width:min(560px,94%);background:#fff;border:1px solid #bcbcbc;border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
+.ex-dialog header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f3f3f3;font-size:12px}
+.ex-dialog header .x{margin-left:auto;border:0;background:none;width:30px;height:24px;cursor:pointer;color:#1b1b1b}
+.ex-dialog header .x:hover{background:#c42b1c;color:#fff}
+.ex-dbody{padding:14px 22px}
+.ex-dbody h4{color:#1a4e8a;font-size:16px;font-weight:400;margin:0 0 8px}
+.ex-form{display:grid;grid-template-columns:70px 1fr;gap:8px 10px;align-items:center;margin-top:12px}
+.ex-form select,.ex-form input[type=text]{height:28px;border:1px solid #bcbcbc;border-radius:3px;background:#fff;color:#1b1b1b;padding:0 6px;font:inherit}
+.ex-form select{width:90px}
+.ex-check{display:flex;align-items:center;gap:6px}
+.ex-err{color:#c42b1c;margin:10px 0 0}
+.ex-dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#f3f3f3;border-top:1px solid #e5e5e5}
+.ex-btn{min-width:80px;height:28px;border:1px solid #bcbcbc;border-radius:4px;background:#fff;color:#1b1b1b;cursor:pointer;font:inherit}
+.ex-btn.primary{background:#0067c0;border-color:#0067c0;color:#fff}
+@media(max-width:700px){.ex-nav{display:none}.ex-search{width:110px}.ex-cmdbar button{padding:6px}}
+.win-window details{background:none;border:0;border-radius:0;padding:0;color:#1b1b1b}
+.win-window summary,.win-window strong,.win-window span{color:inherit}
+.win-window .win-user .muted,.win-window .win-nav .muted{color:#5c5c5c}
+.win-window .avatar{color:#fff}
+@media(max-width:700px){.who .name{display:none}.who a.rank{max-width:46vw;overflow:hidden;text-overflow:ellipsis}}
