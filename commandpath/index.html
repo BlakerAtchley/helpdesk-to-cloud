@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- CommandPath: the Learn-only app. It reuses the shared courses, simulators and pages in ../js;
+     data-app="commandpath" tells shared code to leave out the Help Desk parts (see HTC.LEARN_ONLY). -->
+<html lang="en" data-app="commandpath" data-theme="dark" data-page="app">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommandPath</title>
+<meta name="description" content="Free hands-on IT courses in simulated terminals: Linux, Windows PowerShell, Mac, Cisco networking, Python, Git, Docker and Kubernetes, from the first command to real admin work.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="#learn" aria-label="CommandPath, all courses">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 13l4 3-4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 20h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>CommandPath</span>
+    </a>
+    <button class="btn small menu-toggle" type="button" aria-expanded="false" aria-controls="menubar">Menu</button>
+    <nav class="menubar" id="menubar" aria-label="Main">
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m1">Courses <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m1" hidden>
+          <a href="#learn" data-view="learn">All courses and my path</a>
+          <a href="#linux" data-view="linux">Linux</a>
+          <a href="#windows" data-view="windows">Windows PowerShell</a>
+          <a href="#macos" data-view="macos">Mac Terminal</a>
+          <a href="#ccna" data-view="ccna">Networking (Cisco)</a>
+          <a href="#python" data-view="python">Python</a>
+          <a href="#git" data-view="git">Git and GitHub</a>
+          <a href="#docker" data-view="docker">Docker</a>
+          <a href="#kubernetes" data-view="kubernetes">Kubernetes</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m2">Study <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m2" hidden>
+          <a href="#session" data-view="session">Study session</a>
+          <a href="#placement" data-view="placement">My level and study plan</a>
+          <a href="#resources" data-view="resources">Free study resources</a>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="m3">You <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="menu-list" id="m3" hidden>
+          <a href="#accomplishments" data-view="accomplishments">Accomplishments and certificates</a>
+          <a href="#progress" data-view="progress">Progress and analytics</a>
+          <a href="signin.html">Sign in or switch profile</a>
+          <a href="#options" data-view="options">Settings</a>
+        </div>
+      </div>
+    </nav>
+    <div class="who" id="who"></div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../js/util.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/state.js"></script>
+<script src="../js/certificate.js"></script>
+<script src="../js/data/career.js"></script>
+<script src="../js/data/placement-bank.js"></script>
+<script src="../js/data/stage-content.js"></script>
+<script src="../js/data/subnet.js"></script>
+<script src="../js/data/course-linux.js"></script>
+<script src="../js/data/course-linux-2.js"></script>
+<script src="../js/data/course-python.js"></script>
+<script src="../js/data/course-python-2.js"></script>
+<script src="../js/data/course-ccna.js"></script>
+<script src="../js/data/course-git.js"></script>
+<script src="../js/data/course-macos.js"></script>
+<script src="../js/data/course-windows.js"></script>
+<script src="../js/data/course-docker.js"></script>
+<script src="../js/data/course-kubernetes.js"></script>
+<script src="../js/data/course-python-3.js"></script>
+<script src="../js/data/course-python-4.js"></script>
+<script src="../js/data/course-basics.js"></script>
+<script src="../js/sim/terminal.js"></script>
+<script src="../js/sim/linux.js"></script>
+<script src="../js/sim/macos.js"></script>
+<script src="../js/sim/yaml.js"></script>
+<script src="../js/sim/git.js"></script>
+<script src="../js/sim/docker.js"></script>
+<script src="../js/sim/kube.js"></script>
+<script src="../js/sim/powershell.js"></script>
+<script src="../js/sim/ios.js"></script>
+<script src="../js/sim/switch.js"></script>
+<script src="../js/sim/netlab.js"></script>
+<script src="../js/sim/python.js"></script>
+<script src="../js/data/glossary.js"></script>
+<script src="../js/views/learn.js"></script>
+<script src="../js/views/progress.js"></script>
+<script src="../js/views/placement.js"></script>
+<script src="../js/views/session.js"></script>
+<script src="../js/views/resources.js"></script>
+<script src="../js/views/options.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

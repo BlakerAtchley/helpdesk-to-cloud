@@ -59,7 +59,7 @@
 
   // ---- Keep progress through updates ----
   // The app version. Bump it with every release (see CONTRIBUTING.md); a change triggers the backup below.
-  HTC.VERSION = "1.11.0";
+  HTC.VERSION = "1.12.0";
   const BACKUP_KEY = KEY + ":backup";
   let loaded = readLocal(KEY);
   // A signed-in Claude or owner account with nothing saved yet adopts the progress this browser saved
@@ -199,7 +199,7 @@
   };
 
   /** A backup file name like helpdesk-to-cloud-progress-2026-11-29.json */
-  HTC.backupName = () => "helpdesk-to-cloud-progress-" + new Date().toISOString().slice(0, 10) + ".json";
+  HTC.backupName = () => (HTC.LEARN_ONLY ? "commandpath" : "helpdesk-to-cloud") + "-progress-" + new Date().toISOString().slice(0, 10) + ".json";
 
   HTC.exportProgress = () => JSON.stringify(HTC.state, null, 2);
   HTC.importProgress = (text) => {

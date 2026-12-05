@@ -1,6 +1,9 @@
 // Shared helpers. Everything hangs off one global, HTC, so the app runs from
 // a plain file:// open as well as from GitHub Pages (no modules, no build step).
 window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
+// CommandPath (commandpath/index.html) is the Learn-only app. It sets data-app on <html>; shared code
+// checks HTC.LEARN_ONLY to leave out the Help Desk parts.
+window.HTC.LEARN_ONLY = document.documentElement.dataset.app === "commandpath";
 
 (function (HTC) {
   "use strict";
