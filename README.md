@@ -50,6 +50,11 @@ Built by a career changer, for anyone breaking into tech who wants practice that
 
 Certification details in the app are a study map, not official objectives. Always check the vendor's current objectives before booking an exam.
 
+## Two apps in this repo
+
+- **HelpDesk to Cloud** (`index.html`): the full career simulator, Help Desk plus courses.
+- **[CommandPath](commandpath/README.md)** (`commandpath/index.html`): the courses on their own, for studying. It uses the same course and simulator files, so both stay in step.
+
 ## Run it
 
 No install and no build step.

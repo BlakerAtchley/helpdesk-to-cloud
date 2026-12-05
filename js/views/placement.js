@@ -47,7 +47,7 @@
     if ((p.studying || []).some((k) => ["netplus", "ccna"].includes(k))) extra.push(["ccna", "Networking (you're studying " + studying.filter((n) => /Network|CCNA/.test(n)).join(" and ") + ")"]);
     if ((p.studying || []).some((k) => ["az104", "az900", "az500"].includes(k))) extra.push(["kubernetes", "Docker and Kubernetes on Azure (AKS, ACR)"]);
     if ((p.studying || []).includes("linux")) extra.push(["linux", "Linux, every unit"]);
-    if ((p.studying || []).includes("aplus") || (p.studying || []).includes("itil")) extra.push(["helpdesk", "Help Desk knowledge check, A+ and ITIL banks"]);
+    if (!HTC.LEARN_ONLY && ((p.studying || []).includes("aplus") || (p.studying || []).includes("itil"))) extra.push(["helpdesk", "Help Desk knowledge check, A+ and ITIL banks"]);
     const items = plan.courses.concat(extra.filter(([k]) => !plan.courses.some(([c]) => c === k)));
     const goal = (GOALS.find(([k]) => k === p.goal) || [, ""])[1];
     return `<div class="panel plan"><p class="small muted" style="margin:0">Your study plan · placed at <strong>${esc(stage.title)}</strong>${goal ? " · goal: " + esc(goal) : ""}</p>
@@ -95,7 +95,7 @@
         const st = HTC.data.stages[stage];
         $("#plResult", main).innerHTML = `<div class="callout good" style="margin-top:16px"><h2 style="margin-top:0">You're placed at: ${esc(st.title)}</h2>
 <p>Skills check: ${res.right} of ${res.asked} right. ${res.passed >= 0 ? "You cleared the <strong>" + esc(HTC.data.placementLevels[res.passed]) + "</strong> questions." : "You're starting with the foundations."} ${stage ? "Every stage up to and including " + esc(st.title) + " is unlocked." : "You start at Help Desk, the foundation everything else builds on."} All courses stay open whatever your level.</p>
-${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See my career map</a><a class="btn" href="#session">Start a study session</a></div></div>`;
+${HTC.studyPlanHtml()}<div class="row">${HTC.LEARN_ONLY ? `<a class="btn primary" href="#learn">Go to my courses</a>` : `<a class="btn primary" href="#career">See my career map</a>`}<a class="btn" href="#session">Start a study session</a></div></div>`;
         $("#plResult", main).scrollIntoView({ behavior: "smooth", block: "start" });
       }, Math.min(fromLevel, 2));
     });

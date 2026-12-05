@@ -11,7 +11,7 @@
   const whereAmI = () => {
     const v = (location.hash || "").replace("#", "") || "start";
     const T = HTC.titleFor(HTC.state.xp);
-    if (v === "helpdesk" || v === "records") return { label: "Help desk: " + HTC.hdStats().rank, tip: "Your help desk rank" };
+    if ((v === "helpdesk" || v === "records") && HTC.hdStats) return { label: "Help desk: " + HTC.hdStats().rank, tip: "Your help desk rank" };
     const c = HTC.data.courses && HTC.data.courses[v];
     if (c) {
       const done = (id) => !!(HTC.state.tracks[v] || {})[id];
@@ -24,12 +24,13 @@
       const d = ts.reduce((a, t) => a + Object.keys(HTC.state.tracks[t] || {}).length, 0);
       return { label: "Courses: " + d + " of " + all + " done", tip: "Course items finished" };
     }
+    if (HTC.LEARN_ONLY) { const L = HTC.learnStats(); return { label: L.rank.name + " · " + L.done + " of " + L.total + " done", tip: L.next ? L.next.min - L.done + " more to " + L.next.name : "Top rank" }; }
     return { label: (HTC.state.name ? T.name + " · " : "") + "Level " + (Math.floor(HTC.state.xp / HTC.LEVEL) + 1), tip: HTC.state.xp + " XP" + (T.next ? " · " + (T.next.min - HTC.state.xp) + " to " + T.next.name : "") };
   };
   HTC.renderWho = () => {
     const w = whereAmI(), T = HTC.titleFor(HTC.state.xp);
     document.getElementById("who").innerHTML =
-      '<span class="name">' + HTC.esc(HTC.state.name || T.name) + "</span>" +
+      '<span class="name">' + HTC.esc(HTC.state.name || (HTC.LEARN_ONLY ? "Learner" : T.name)) + "</span>" +
       '<a class="rank" href="#accomplishments" title="' + HTC.esc(w.tip) + ' · see your accomplishments">' + HTC.esc(w.label) + "</a>" +
       '<span class="save-state" id="saveState" title="Your progress saves automatically">' + saveText() + "</span>" +
       (HTC.auth && HTC.auth.session() && HTC.auth.session().method !== "guest" ? '<a class="signin-link" href="signin.html?out=1" title="Signed in as ' + HTC.esc(HTC.auth.session().name) + '">Sign out</a>' : '<a class="signin-link" href="signin.html">Sign in</a>');
@@ -37,7 +38,8 @@
 
   function route() {
     const name = (location.hash || "").replace("#", "");
-    const view = ROUTES.includes(name) ? name : "start";
+    const home = HTC.LEARN_ONLY ? "learn" : "start";
+    const view = ROUTES.includes(name) && HTC.views[name] ? name : home;
     document.querySelectorAll(".menubar a").forEach((a) => {
       if (a.dataset.view === view) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -48,7 +50,7 @@
       HTC.views[view](main);
       HTC.renderWho();
     } catch (e) {
-      main.innerHTML = '<h1>Something broke on this screen</h1><p>' + HTC.esc(e.message) + '</p><p><a class="btn" href="#start">Back to Start here</a></p>';
+      main.innerHTML = '<h1>Something broke on this screen</h1><p>' + HTC.esc(e.message) + '</p><p><a class="btn" href="#">Back to the start</a></p>';
       console.error(e);
     }
   }
@@ -95,5 +97,5 @@
   route();
   HTC.connectRemote();
   // first visit: offer the short tour
-  if (!HTC.state.tourSeen && !HTC.state.helpdesk.history.length && (location.hash || "#start") === "#start") HTC.showTour(0);
+  if (HTC.showTour && !HTC.state.tourSeen && !HTC.state.helpdesk.history.length && (location.hash || "#start") === "#start") HTC.showTour(0);
 })(window.HTC);

@@ -7,7 +7,8 @@
 
   // [area, path, what it does]. Areas run in the order a request flows through the app.
   const MAP = [
-    ["The frame", "index.html", "The one page: menu, top bar, and the list of scripts in load order."],
+    ["The frame", "index.html", "HelpDesk to Cloud's page: menu, top bar, and the list of scripts in load order."],
+    ["The frame", "commandpath/index.html", "CommandPath, the Learn-only app: same shared files, no Help Desk (HTC.LEARN_ONLY)."],
     ["The frame", "js/app.js", "Router: #hash → a view. Draws the top bar (name, rank badge, save time)."],
     ["The frame", "js/util.js", "Shared helpers on the global HTC: $, esc, pick, toast, copy."],
     ["The frame", "css/styles.css", "Every style. Themes are [data-theme] blocks at the end."],

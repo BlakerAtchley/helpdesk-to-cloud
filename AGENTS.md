@@ -34,6 +34,6 @@ Take the first answer that fully works:
 
 ## Check your change
 
-- Open `index.html` and use the feature the way a learner would.
+- Open `index.html` (and `commandpath/index.html` if you changed shared code) and use the feature the way a learner would.
 - New tickets and lessons: solve them with the expected answer, and again a different correct way.
 - New logic that branches or parses: add one small self-check.

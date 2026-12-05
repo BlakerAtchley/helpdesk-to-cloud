@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- CommandPath's sign-in page: the same as ../signin.html, with paths one folder up. -->
+<html lang="en" data-app="commandpath" data-theme="dark" data-page="signin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Sign in · CommandPath</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+<main class="signin-page" id="main">
+  <a class="signin-brand" href="index.html">CommandPath</a>
+  <h1>Sign in</h1>
+  <p class="muted">Sign in to keep your own progress. Your progress is saved separately for each profile.</p>
+  <p id="msg" class="signin-msg" role="status" aria-live="polite"></p>
+
+  <section class="panel" id="swa" hidden>
+    <h2>Sign in with an account</h2>
+    <p class="small muted">Verified by GitHub or Microsoft through Azure. This is the secure option on the hosted site.</p>
+    <div class="row"><a class="btn primary" id="swaGithub" href="/.auth/login/github">Sign in with GitHub</a><a class="btn" id="swaAad" href="/.auth/login/aad">Sign in with Microsoft</a></div>
+  </section>
+
+  <section class="panel" id="claude" hidden>
+    <h2>Continue with your Claude account</h2>
+    <p class="small muted">You're already signed in to Claude. Your progress and history are saved to your account, so they follow you to any device. No extra password needed.</p>
+    <div class="row"><button class="btn primary" id="claudeGo" type="button">Continue with Claude</button></div>
+  </section>
+
+  <section class="panel" id="local">
+    <h2>Profile on this device</h2>
+    <p class="small muted">Keeps each person's progress separate on a shared computer. Your password is hashed on this device and never sent anywhere. This isn't a cloud account: clearing the browser's data removes it.</p>
+    <form id="inForm" autocomplete="on">
+      <label class="field">Name<input id="inName" class="name-only" maxlength="40" pattern="[A-Za-z0-9 ]+" title="Letters, numbers and spaces only" autocomplete="username" required></label>
+      <label class="field">Password<input id="inPass" type="password" autocomplete="current-password" required></label>
+      <div class="row"><button class="btn primary" type="submit">Sign in</button></div>
+    </form>
+    <details id="createBox"><summary>Create a profile</summary>
+      <form id="newForm" autocomplete="on">
+        <label class="field">Name (letters, numbers and spaces only)<input id="newName" class="name-only" maxlength="40" pattern="[A-Za-z0-9 ]+" title="Letters, numbers and spaces only" autocomplete="username" required></label>
+        <label class="field">Password (10+ characters; a few random words is easiest)<input id="newPass" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="field">Type it again<input id="newPass2" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="hp" aria-hidden="true">Leave this empty<input id="website" tabindex="-1" autocomplete="off"></label>
+        <fieldset class="human"><legend>Quick check that you're a person</legend><p id="hq" class="small"></p><input id="ha" inputmode="numeric" autocomplete="off" aria-label="Your answer" required></fieldset>
+        <div class="row"><button class="btn primary" type="submit">Create and sign in</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2>No account</h2>
+    <p class="small muted">Use the simulator without signing in. Progress is saved in this browser only.</p>
+    <button class="btn" id="guest" type="button">Continue as guest</button>
+  </section>
+  <p class="small muted">Security: <a href="https://github.com/BlakerAtchley/helpdesk-to-cloud/blob/main/SECURITY.md" rel="noopener noreferrer">how this site protects your data</a>.</p>
+</main>
+<script src="../js/util.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/signin.js"></script>
+</body>
+</html>

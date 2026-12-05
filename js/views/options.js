@@ -24,7 +24,7 @@
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px" id="data">
   <h2 style="margin-top:0">Your progress and data</h2>
-  <p class="small">Everything saves automatically as you go: tickets and ticket records, quiz scores, every lesson, XP and your streak. It's stored ${HTC.syncStatus === "account" ? "<strong>in your Claude account</strong> (and this browser), so it follows you to other devices" : "<strong>in this browser</strong> on this device"}. Clearing your browser's site data erases it, so keep a backup file.</p>
+  <p class="small">Everything saves automatically as you go: ${HTC.LEARN_ONLY ? "" : "tickets and ticket records, quiz scores, "}every lesson, XP and your streak. It's stored ${HTC.syncStatus === "account" ? "<strong>in your Claude account</strong> (and this browser), so it follows you to other devices" : "<strong>in this browser</strong> on this device"}. Clearing your browser's site data erases it, so keep a backup file.</p>
   <div class="row"><button class="btn primary" id="dl">Download a backup file</button><label class="btn" for="upl">Restore from a backup file</label><input type="file" id="upl" accept=".json,application/json" hidden></div>
   <details style="margin-top:12px"><summary class="small">Or copy and paste instead</summary>
     <textarea id="bk" style="min-height:120px;margin-top:8px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
@@ -40,7 +40,7 @@
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Start over completely</h2>
-  <p class="small muted">Erases every ticket, ticket record, quiz score, lesson, XP and streak. This can't be undone unless you downloaded a backup first.</p>
+  <p class="small muted">Erases ${HTC.LEARN_ONLY ? "every" : "every ticket, ticket record, quiz score,"} lesson, XP and streak. This can't be undone unless you downloaded a backup first.</p>
   <div class="row"><button class="btn danger" id="reset">Erase all my progress</button></div>
   <div id="confirm"></div>
 </section>`;
@@ -71,9 +71,9 @@
     });
     // ---- one-category resets ----
     const tr = HTC.state.tracks;
-    const cats = [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }]
+    const cats = (HTC.LEARN_ONLY ? [] : [{ id: "helpdesk", name: "Help Desk", what: HTC.state.helpdesk.history.length + " tickets, their records, quiz scores and the training ticket" }])
       .concat((HTC.tracks || []).filter((t) => HTC.data.courses[t]).map((t) => { const items = HTC.data.courses[t].units.flatMap((u) => u.items); return { id: t, name: HTC.data.courses[t].title + " course", what: items.filter((x) => tr[t] && tr[t][x.id]).length + " of " + items.length + " lessons and projects done (XP you earned stays)" }; }))
-      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, chat mode, theme and layout" }]);
+      .concat([{ id: "xp", name: "XP, streak and badges", what: HTC.state.xp + " XP, " + HTC.state.streak.days + "-day streak, " + Object.keys(HTC.state.badges || {}).length + " badges" }, { id: "settings", name: "Settings", what: "Hint setting, theme and layout" }]);
     $("#resets", main).innerHTML = cats.map((c) => `<div class="reset-row"><div><strong>${esc(c.name)}</strong><p class="small muted">${esc(c.what)}</p></div><button class="btn small" data-reset="${c.id}">Reset</button></div>`).join("");
     main.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.armed) {

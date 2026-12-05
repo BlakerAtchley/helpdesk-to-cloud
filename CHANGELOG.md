@@ -1,12 +1,13 @@
 # Changelog
 
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
-Versions are numbered **1.<update>.<fix>**: the middle number goes up with each major update (the next one is 1.12.0), and the last number goes up for small changes and fixes within an update (1.10.1). Releases before 1.10.1 used 0.x numbers (Draft 10 was 0.10.0).
+Versions are numbered **1.<update>.<fix>**: the middle number goes up with each major update (the next one is 1.13.0), and the last number goes up for small changes and fixes within an update (1.10.1). Releases before 1.10.1 used 0.x numbers (Draft 10 was 0.10.0).
 
 ## Version history
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.12.0](#1120---2026-12-04-commandpath) | 2026-12-04 | CommandPath: the courses as their own Learn-only app, sharing the same simulators | [1.12.0](docs/devlog/2026-12-04-1.12.0.md) |
 | [1.11.0](#1110---2026-12-04-major-update) | 2026-12-04 | Major update: 21 new help desk tickets and no repeats, top-tier certificates, learning ranks and progression chart, AI removed, contributor guide and ponytail code rules | [1.11.0](docs/devlog/2026-12-04-1.11.0.md) |
 | [1.10.5](#1105---2026-12-01-progress-survives-updates) | 2026-12-01 | Progress survives updates: automatic pre-update backup, restore button, account adopts earlier progress | [draft 10](docs/devlog/2026-11-30-draft-10.md#1105-progress-survives-updates) |
 | [1.10.4](#1104---2026-12-01-linux-hands-on-practicals) | 2026-12-01 | Linux: eight hands-on practicals that mix skills from the whole course | [draft 10](docs/devlog/2026-11-30-draft-10.md#1104-linux-hands-on-practicals) |
@@ -24,6 +25,19 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.12.0] - 2026-12-04: CommandPath
+
+### Added
+- **CommandPath** (`commandpath/`): the Learn portion as its own app, for studying.
+  - **Courses:** all 8 courses and 297 lessons, projects and practicals, in the same accurate simulators.
+  - **Rewards:** the learning path and rank ladder, course and rank certificates, and learning badges.
+  - **Study tools:** study sessions, the level check and study plan, free resources, and settings.
+  - **Navigation:** its own name and menu (Courses, Study, You). The home page is the courses, and the header shows your learning rank.
+- `HTC.LEARN_ONLY`: shared code leaves out Help Desk parts on CommandPath. That covers ticket badges, stats, certificates, recognition, the knowledge check and ticket blocks in study sessions, and the Help Desk reset in Settings.
+
+### Changed
+- Both apps share one copy of every course, simulator and page, so there's no duplicated code. HelpDesk to Cloud is unchanged.
 
 ## [1.11.0] - 2026-12-04: Major update
 

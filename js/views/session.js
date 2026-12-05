@@ -41,7 +41,7 @@
     while (t < minutes) {
       const len = Math.min(25, minutes - t);
       if (len < 10) break;
-      const kind = ["practice", "quiz", "tickets", "resource"][k % 4];
+      const kind = (HTC.LEARN_ONLY ? ["practice", "practice", "resource"] : ["practice", "quiz", "tickets", "resource"])[k % (HTC.LEARN_ONLY ? 3 : 4)];
       let b;
       if (kind === "practice" && practice.length) { const p = practice.shift(); b = { kind, title: "Practice from memory: " + p.it.title, detail: p.course + ". Aim for a clean run: no hints or solutions.", go: () => { HTC.courseOpen(p.t, p.it.id, "practice"); location.hash = "#" + p.t; } }; }
       else if (kind === "practice") { const n = nextLesson(); b = n ? { kind, title: "New lesson: " + n.it.title, detail: n.course + ". Then do it once more from memory.", go: () => { HTC.courseOpen(n.t, n.it.id); location.hash = "#" + n.t; } } : { kind: "quiz", title: "Knowledge check", detail: "15 questions from the bank for your stage." }; }
@@ -64,7 +64,7 @@
     const want = S ? S.minutes : (HTC.studyMinutes ? HTC.studyMinutes() : 60);
     if (!S || S.done) {
       main.innerHTML = `<h1>Study session</h1>
-<p class="lead muted">Extra practice on top of your courses, not a replacement for them. Pick a length; the session is split into 25-minute focus blocks with short breaks, rotating through practice rounds, knowledge-check questions, help desk tickets and free outside resources for your stage.</p>
+<p class="lead muted">Extra practice on top of your courses, not a replacement for them. Pick a length; the session is split into 25-minute focus blocks with short breaks, rotating through practice rounds${HTC.LEARN_ONLY ? "" : ", knowledge-check questions, help desk tickets"} and free outside resources for your stage.</p>
 <div class="panel"><label class="field">Session length<select id="sLen">${LENGTHS.map((m) => `<option value="${m}" ${m === want ? "selected" : ""}>${label(m)}</option>`).join("")}</select></label>
 <div id="sPreview" style="margin-top:12px"></div>
 <div class="row" style="margin-top:12px"><button class="btn primary" data-act="begin">Start the session</button><a class="btn ghost" href="#placement">Change my daily time</a></div></div>

@@ -81,7 +81,8 @@
     list.push(["units-10", "Unit by unit", "Finish 10 whole units", L.units >= 10], ["mastered-25", "Muscle memory", "Master 25 exercises (clean runs, no hints)", L.mastered >= 25],
       ["mastered-100", "Second nature", "Master 100 exercises", L.mastered >= 100], ["practicals", "Real-world ready", "Finish all 8 Linux practicals", items("linux").filter((i) => i.practical).every((i) => done("linux", i.id))]);
     tracks.forEach((t) => { const its = items(t); if (its.length) list.push(["course-" + t, title(t) + " graduate", "Finish every item in " + title(t), its.every((i) => done(t, i.id))]); });
-    return list.map(([id, name, need, ok]) => ({ id, name, need, ok }));
+    const HD = ["first-ticket", "tickets-10", "tickets-25", "tickets-50", "perfect", "streak-5", "no-hints", "security", "escalator", "all-cats", "quiz"];
+    return list.filter(([id]) => !(HTC.LEARN_ONLY && HD.includes(id))).map(([id, name, need, ok]) => ({ id, name, need, ok }));
   }
 
   /** Called after every save: record new badges and congratulate. */
@@ -144,7 +145,7 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
 <div class="stat-row">
   <div class="stat"><span class="small muted">Level</span><strong>${level}</strong><div class="meter" title="${into} of ${LEVEL} XP to level ${level + 1}"><i style="width:${(into / LEVEL) * 100}%"></i></div><span class="small muted">${st.xp} XP · ${LEVEL - into} to next</span></div>
   <div class="stat"><span class="small muted">Streak</span><strong>${st.streak.days} day${st.streak.days === 1 ? "" : "s"}</strong><span class="small muted">Practice daily to keep it</span></div>
-  <div class="stat"><span class="small muted">Tickets passed</span><strong>${passed.length}<span class="small muted"> / ${h.length}</span></strong><span class="small muted">Average score ${h.length ? avg : "—"}</span></div>
+  ${HTC.LEARN_ONLY ? `<div class="stat"><span class="small muted">Exercises mastered</span><strong>${HTC.learnStats().mastered}</strong><span class="small muted">Clean runs, no hints</span></div>` : `<div class="stat"><span class="small muted">Tickets passed</span><strong>${passed.length}<span class="small muted"> / ${h.length}</span></strong><span class="small muted">Average score ${h.length ? avg : "—"}</span></div>`}
   <div class="stat"><span class="small muted">Lessons and projects</span><strong>${lessons}<span class="small muted"> / ${total}</span></strong><span class="small muted">${Math.round((lessons / Math.max(1, total)) * 100)}% of all courses</span></div>
   <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${cert ? esc(cert[1]) : "No certificate yet"}</span></div>
 </div>
@@ -153,15 +154,15 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
 
 <details class="pgroup" open><summary><h2>Analytics</h2></summary>
 <div class="grid2">
-  <div class="panel"><h3 style="margin-top:0">Ticket scores</h3><p class="small muted" style="margin-top:0">Last ${Math.min(30, h.length)} tickets, oldest first. 80 is a pass.</p>${lineChart(h.slice(-30).map((x) => x.score), 520, 180)}</div>
+  ${HTC.LEARN_ONLY ? `<div class="panel"><h3 style="margin-top:0">Learning rank</h3><p style="font-size:22px;margin:4px 0">${esc(HTC.learnStats().rank.name)}</p><p class="small muted">See the ladder and course chart on <a href="#learn">Courses</a>.</p></div>` : `<div class="panel"><h3 style="margin-top:0">Ticket scores</h3><p class="small muted" style="margin-top:0">Last ${Math.min(30, h.length)} tickets, oldest first. 80 is a pass.</p>${lineChart(h.slice(-30).map((x) => x.score), 520, 180)}</div>`}
   <div class="panel"><h3 style="margin-top:0">Activity</h3><p class="small muted" style="margin-top:0">XP per day, last 8 weeks.</p>${activityGrid()}
-    <dl class="kv" style="margin-top:12px"><dt>Days practiced</dt><dd>${Object.keys(st.activity || {}).length}</dd><dt>Tickets that used hints</dt><dd>${hintTickets} of ${h.length}</dd><dt>Knowledge check best</dt><dd>${st.helpdesk.quizBest}%</dd><dt>Started</dt><dd>${esc(String(st.createdAt).slice(0, 10))}</dd></dl></div>
+    <dl class="kv" style="margin-top:12px"><dt>Days practiced</dt><dd>${Object.keys(st.activity || {}).length}</dd>${HTC.LEARN_ONLY ? "" : `<dt>Tickets that used hints</dt><dd>${hintTickets} of ${h.length}</dd><dt>Knowledge check best</dt><dd>${st.helpdesk.quizBest}%</dd>`}<dt>Started</dt><dd>${esc(String(st.createdAt).slice(0, 10))}</dd></dl></div>
 </div>
-<div class="grid2" style="margin-top:14px">
+${HTC.LEARN_ONLY ? "" : `<div class="grid2" style="margin-top:14px">
   <div class="panel"><h3 style="margin-top:0">By category</h3>${cats.length ? `<table><thead><tr><th>Category</th><th class="num">Tickets</th><th class="num">Passed</th><th class="num">Average</th></tr></thead><tbody>${cats.map((c) => { const xs = h.filter((x) => x.cat === c); const a = Math.round(xs.reduce((s, x) => s + x.score, 0) / xs.length); return `<tr><td>${esc(c)}</td><td class="num">${xs.length}</td><td class="num">${xs.filter((x) => x.passed).length}</td><td class="num ${a >= 80 ? "ok-t" : "bad-t"}">${a}</td></tr>`; }).join("")}</tbody></table>` : `<p class="muted">No tickets yet.</p>`}</div>
   <div class="panel"><h3 style="margin-top:0">What to work on</h3>${topMiss.length ? `<ol class="small">${topMiss.map(([t, n]) => `<li>${esc(t)} <span class="muted">(${n}×)</span></li>`).join("")}</ol>` : `<p class="muted">Your most common mistakes will show up here.</p>`}</div>
 </div>
-<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Courses</h3>
+`}<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Courses</h3>
 <table><tbody>${tracks.map((t) => { const its = items(t), d = its.filter((i) => done(t, i.id)).length; return `<tr><td><a href="#${t}">${esc(title(t))}</a></td><td style="width:45%"><div class="meter"><i style="width:${(d / Math.max(1, its.length)) * 100}%"></i></div></td><td class="num small">${d} / ${its.length}</td><td class="small">${its.some((i) => i.capstone && done(t, i.id)) ? '<span class="ok-t">Capstone ✓</span>' : ""}</td></tr>`; }).join("")}</tbody></table></div>
 </details>`;
     wireCerts(main);
@@ -205,32 +206,33 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
 
     main.innerHTML = `
 <h1>Accomplishments</h1>
-<p class="lead muted">What you've earned so far: your title, ranks, certificates, finished courses and badges.</p>
-<div class="panel title-card">
+<p class="lead muted">What you've earned so far: ${HTC.LEARN_ONLY ? "your learning rank, course certificates and badges" : "your title, ranks, certificates, finished courses and badges"}.</p>
+${HTC.LEARN_ONLY ? "" : `<div class="panel title-card">
   <p class="small muted" style="margin:0">Your title</p>
   <h2 style="margin:4px 0">${esc(T.name)}</h2>
   <div class="meter" title="${T.pct}%"><i style="width:${T.pct}%"></i></div>
   <p class="small muted" style="margin:6px 0 0">${st.xp.toLocaleString()} XP${T.next ? " · " + (T.next.min - st.xp).toLocaleString() + " XP to <strong>" + esc(T.next.name) + "</strong>" : " · the top title"}</p>
 </div>
+`}
 <div class="stat-row" style="margin-top:14px">
-  <div class="stat"><span class="small muted">Help desk rank</span><strong>${esc(hd.rank)}</strong><span class="small muted">${passed.length} tickets passed</span></div>
+${HTC.LEARN_ONLY ? "" : `  <div class="stat"><span class="small muted">Help desk rank</span><strong>${esc(hd.rank)}</strong><span class="small muted">${passed.length} tickets passed</span></div>
   <div class="stat"><span class="small muted">Desk certificate</span><strong>${cert ? esc(cert[1]) : "None yet"}</strong><span class="small muted">${nextCert ? "Next at " + nextCert[0] + " tickets" : "All earned"}</span></div>
-  <div class="stat"><span class="small muted">Learn rank</span><strong>${esc(HTC.learnStats().rank.name)}</strong><span class="small muted"><a href="#learn">See the ladder</a></span></div>
+`}  <div class="stat"><span class="small muted">Learn rank</span><strong>${esc(HTC.learnStats().rank.name)}</strong><span class="small muted"><a href="#learn">See the ladder</a></span></div>
   <div class="stat"><span class="small muted">Courses finished</span><strong>${finished}<span class="small muted"> / ${rows.length}</span></strong><span class="small muted">${caps} capstone${caps === 1 ? "" : "s"}</span></div>
   <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${st.streak.days}-day streak</span></div>
   ${placed ? `<div class="stat"><span class="small muted">Career stage</span><strong>${esc(placed.title)}</strong><span class="small muted">From your placement</span></div>` : ""}
 </div>
 
-<details class="pgroup" open><summary><h2>Career titles</h2></summary>
+${HTC.LEARN_ONLY ? "" : `<details class="pgroup" open><summary><h2>Career titles</h2></summary>
 <p class="small muted" style="margin-top:0">Every lesson, practice run, answer and ticket earns XP. Correct work without hints earns the most.</p>
 <ol class="title-ladder">${HTC.TITLES.map(([min, name], i) => `<li class="${i < T.index ? "got" : i === T.index ? "now" : ""}"><strong>${esc(name)}</strong><span class="small muted">${min.toLocaleString()} XP</span></li>`).join("")}</ol>
 </details>
-
-<details class="pgroup" open><summary><h2>Help desk certificates</h2></summary>
+`}
+${HTC.LEARN_ONLY ? "" : `<details class="pgroup" open><summary><h2>Help desk certificates</h2></summary>
 <div class="cert-row">${CERTS.map(([n, name]) => `<div class="cert ${passed.length >= n ? "got" : ""}"><strong>${esc(name)}</strong><span class="small">${n} tickets</span>${passed.length >= n ? `<button class="btn small" data-cert="${esc(name)}">View certificate</button>` : ""}</div>`).join("")}</div>
 ${hd.mastered ? `<p class="callout good">Help Desk stage mastered.</p>` : ""}
 </details>
-
+`}
 <details class="pgroup" open><summary><h2>Courses</h2></summary>
 <table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th><th>Certificate</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td><td>${r.n && r.d === r.n ? `<button class="btn small" data-ccert="${r.t}">View</button>` : `<span class="small muted">${r.n - r.d} to go</span>`}</td></tr>`).join("")}
@@ -238,16 +240,16 @@ ${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td clas
 </details>
 
 <details class="pgroup" open><summary><h2>Badges earned (${earned.length})</h2></summary>
-${earned.length ? `<div class="badge-grid">${earned.map((b) => `<div class="badge got" title="${esc(b.need)}"><span class="medal" aria-hidden="true">★</span><strong>${esc(b.name)}</strong><span class="small muted">${esc(st.badges[b.id])}</span></div>`).join("")}</div>` : `<p class="muted">No badges yet. Close a ticket or finish a lesson to earn your first.</p>`}
+${earned.length ? `<div class="badge-grid">${earned.map((b) => `<div class="badge got" title="${esc(b.need)}"><span class="medal" aria-hidden="true">★</span><strong>${esc(b.name)}</strong><span class="small muted">${esc(st.badges[b.id])}</span></div>`).join("")}</div>` : `<p class="muted">No badges yet. ${HTC.LEARN_ONLY ? "Finish a lesson" : "Close a ticket or finish a lesson"} to earn your first.</p>`}
 </details>
 <details class="pgroup"><summary><h2>Badges to earn (${left.length})</h2></summary>
 <div class="badge-grid">${left.map((b) => `<div class="badge"><span class="medal" aria-hidden="true">☆</span><strong>${esc(b.name)}</strong><span class="small muted">${esc(b.need)}</span></div>`).join("")}</div>
 </details>
 
-<details class="pgroup" open><summary><h2>Recognition</h2></summary>
+${HTC.LEARN_ONLY ? "" : `<details class="pgroup" open><summary><h2>Recognition</h2></summary>
 ${lead.length ? `<div class="callout good"><p style="margin:0 0 4px"><strong>From your team lead</strong></p>${lead.map((l) => `<p style="margin:0">“${esc(l)}”</p>`).join("")}</div>` : ""}
 ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc(k.text)}”</p><footer class="small muted">${esc(k.who)} · ${esc(String(k.when).slice(0, 10))}</footer></blockquote>`).join("")}</div>` : `<p class="muted">Score 90 or more on a ticket and the people you help will say thanks here.</p>`}
-</details>`;
+</details>`}`;
     wireCerts(main);
   };
 })(window.HTC);

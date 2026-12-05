@@ -154,6 +154,10 @@ Step checks get `(mainDevice, last, lab)`, where `last` is `{ dev, cmd }` for th
 - **Owner:** the owner account is checked against a salted PBKDF2 hash embedded in `auth.js`; repeated failures lock it out for a while. `HTC.isAdmin()` is true for the owner session or the SWA `admin` role, and it opens every stage (`career.js`) and every lesson (`learn.js`).
 - **Appearance:** `HTC.applyAppearance()` sets `data-theme`, `data-bg`, `data-width`, `data-density` and `data-text` on `<html>` from the saved `ui_*` settings. `staticwebapp.config.json` sets the security headers on Azure.
 
+## CommandPath (the Learn-only app)
+
+`commandpath/index.html` loads the shared files from `../js` without the Help Desk ones (tickets, policies, caller, Remote Desktop, Help Desk view, Start page). It sets `data-app="commandpath"`; `util.js` turns that into `HTC.LEARN_ONLY`, which `app.js` (home is `#learn`, header shows the learn rank), `progress.js` (no ticket badges, stats or certificates), `session.js`, `placement.js` and `options.js` check. It has its own `signin.html` with paths one folder up.
+
 ## Remote Desktop look
 
 `js/sim/winui.js` holds the Windows icon set (`HTC.winIcon`) and File Explorer (`HTC.renderExplorer`), which edits the same `pc.drives` and `w.log` the ticket checks read.
