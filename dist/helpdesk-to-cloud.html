@@ -1077,7 +1077,37 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     return out;
   }
 
-  HTC.state = normalize(readLocal(KEY));
+  // ---- Keep progress through updates ----
+  // The app version. Bump it with every release (see CONTRIBUTING.md); a change triggers the backup below.
+  HTC.VERSION = "1.10.5";
+  const BACKUP_KEY = KEY + ":backup";
+  let loaded = readLocal(KEY);
+  // A signed-in Claude or owner account with nothing saved yet adopts the progress this browser saved
+  // before sign-in existed (same person, same browser), instead of starting from zero.
+  if (!loaded && KEY !== "htc.progress.v1" && HTC.auth) {
+    const ses = HTC.auth.session();
+    if (ses && (ses.method === "claude" || ses.method === "owner")) loaded = readLocal("htc.progress.v1");
+  }
+  // First run of a new version: keep a copy of the progress exactly as the last version left it.
+  if (loaded && loaded.appVersion !== HTC.VERSION) {
+    writeLocal(BACKUP_KEY, { from: loaded.appVersion || "an earlier version", at: new Date().toISOString(), state: loaded });
+    if ((loaded.xp || 0) > 0) HTC.updatedFrom = loaded.appVersion || "an earlier version";
+  }
+  HTC.state = normalize(loaded);
+  if (loaded && loaded.appVersion !== HTC.VERSION) { HTC.state.appVersion = HTC.VERSION; writeLocal(KEY, HTC.state); } // record the update once
+  HTC.state.appVersion = HTC.VERSION;
+  /** The automatic pre-update backup, if there is one: { from, at, state }. */
+  HTC.updateBackup = () => readLocal(BACKUP_KEY);
+  /** Put the pre-update backup back. */
+  HTC.restoreUpdateBackup = () => {
+    const b = readLocal(BACKUP_KEY);
+    if (!b || !b.state) throw new Error("There's no automatic backup on this browser.");
+    HTC.state = normalize(b.state);
+    HTC.state.appVersion = HTC.VERSION;
+    HTC.state.updatedAt = new Date().toISOString(); // newer than the account copy, so the restore wins the sync
+    HTC.save();
+  };
+  if (HTC.updatedFrom) setTimeout(() => HTC.toast && HTC.toast("Updated to v" + HTC.VERSION + ". Your progress carried over."), 900);
   HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
   // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
   if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
@@ -18122,6 +18152,7 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
     <textarea id="bk" style="min-height:120px;margin-top:8px" spellcheck="false" placeholder="Paste a backup here to restore it"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn" id="exp">Show my backup</button><button class="btn" id="copy">Copy backup</button><button class="btn" id="imp">Restore from pasted backup</button></div>
   </details>
+  ${(() => { const b = HTC.updateBackup && HTC.updateBackup(); return b ? `<p class="small muted">Automatic backup from before the last update (${esc(String(b.from))}, ${esc(new Date(b.at).toLocaleString())}): <button class="btn small" id="undoUpd">Restore it</button></p>` : ""; })()}
   <p class="small" id="bkMsg" role="alert"></p>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
@@ -18145,6 +18176,8 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
     $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
     $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
+    const undo = $("#undoUpd", main);
+    if (undo) undo.addEventListener("click", () => { try { HTC.restoreUpdateBackup(); HTC.renderWho(); $("#bkMsg", main).textContent = "Progress restored from the automatic backup."; } catch (err) { $("#bkMsg", main).textContent = err.message; } });
     $("#dl", main).addEventListener("click", () => {
       try {
         const blob = new Blob([HTC.exportProgress()], { type: "application/json" });

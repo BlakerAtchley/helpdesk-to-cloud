@@ -52,3 +52,13 @@ Map content to certification objectives where you can, and keep wording general.
 ## Reporting bugs and ideas
 
 Use the issue templates. For security problems, see [SECURITY.md](SECURITY.md).
+
+## Keeping learners' progress safe through updates
+
+Saved progress is keyed by IDs, so every release must keep it loading:
+
+- **Never rename or remove** a course item ID (`lx-05`), badge ID or ticket template ID. Add new ones instead. If one must change, map the old ID to the new one in `normalize()` in `js/state.js`.
+- `normalize()` only adds defaults for new fields. It never drops or resets existing ones.
+- **Bump `HTC.VERSION`** in `js/state.js` with every release. The first run of a new version backs up the previous progress, which learners can restore from Settings.
+- Publish each version to the **same** app link, so browser storage and the account database carry over.
+
