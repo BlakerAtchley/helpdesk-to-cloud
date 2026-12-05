@@ -90,7 +90,6 @@ with open("email.txt", "w") as f:
     f.write(email)
 print(email)
 `;
-  const ex = (code, out) => `<div class="example">${code}${out ? "\n<span class=\"d\"># output:</span>\n<span class=\"g\">" + out + "</span>" : ""}</div>`;
   HTC.data.courses.python.units.push({
     title: "Unit 9: Automate part of your job",
     items: [

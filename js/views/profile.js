@@ -31,9 +31,12 @@
     }).join("")}
     <h2>Stage certificates</h2>
     ${st.mastered
-      ? `<div class="cert-card"><p class="muted small" style="margin:0">HelpDesk to Cloud · practice certificate</p><h3 style="margin:8px 0">Help Desk Technician: stage mastered</h3><p style="margin:0">${esc(name)}</p><p class="small muted" style="margin:8px 0 0">${st.passed} tickets passed · average ${st.avg} · knowledge check ${HTC.state.helpdesk.quizBest}%</p></div><p class="small muted">A practice milestone from this free simulator, not an industry certification.</p>`
+      ? `<div class="cert-card"><p class="muted small" style="margin:0">HelpDesk to Cloud · practice certificate</p><h3 style="margin:8px 0">Help Desk Technician: stage mastered</h3><p style="margin:0">${esc(name)}</p><p class="small muted" style="margin:8px 0 0">${st.passed} tickets passed · average ${st.avg} · knowledge check ${HTC.state.helpdesk.quizBest}%</p><button class="btn small" style="margin-top:10px" id="stageCert">View certificate</button></div><p class="small muted">A practice milestone from this free simulator, not an industry certification.</p>`
       : `<p class="muted">Master a stage to earn its practice certificate here.</p>`}
   </section>
 </div>`;
+    const sc = main.querySelector("#stageCert");
+    if (sc) sc.addEventListener("click", () => HTC.certificate({ title: "Help Desk Technician", kind: "Stage certificate", tier: "gold",
+      detail: "for mastering the Help Desk stage: " + st.passed + " tickets passed with an average score of " + st.avg + ", and " + HTC.state.helpdesk.quizBest + "% on the knowledge check." }));
   };
 })(window.HTC);

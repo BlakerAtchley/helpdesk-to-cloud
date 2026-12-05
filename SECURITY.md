@@ -28,7 +28,7 @@ The profile-creation form has a human check: a word sum, a hidden field that bot
 ## What matters most
 
 - **Script injection (XSS)**: any way to run code through ticket text, notes, names or imported progress files.
-- **Account pairing**: AI features use the learner's own Claude account when the simulator is opened inside Claude. No API keys are accepted or stored.
+- **No AI or third-party calls**: the app sends nothing to any AI service. No API keys are accepted or stored.
 - **Unsafe content**: anything in the lessons that would teach harmful behavior outside a lab.
 
 ## Supported versions

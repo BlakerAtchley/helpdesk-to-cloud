@@ -1,4 +1,4 @@
-// Settings: name, AI coach, backup/restore, reset.
+// Settings: name, appearance, hints, backup/restore, reset.
 (function (HTC) {
   "use strict";
   const { esc, $, $$ } = HTC;
@@ -16,15 +16,6 @@
   <p class="small muted" style="margin-top:0">Theme, background and layout. Saved in this browser and applied right away.</p>
   <div class="appearance">${Object.entries(HTC.APPEARANCE).map(([k, opts]) => `<label class="field">${{ theme: "Theme", bg: "Background", width: "Page width", density: "Spacing", text: "Text size" }[k]}<select data-ui="${k}">${opts.map(([v, l]) => `<option value="${v}" ${(document.documentElement.getAttribute(k === "theme" ? "data-theme" : "data-" + k) === v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`).join("")}</div>
   <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="uireset">Back to the defaults</button></div>
-</section>
-<section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">Pair your Claude</h2>
-  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. It uses <strong>your own Claude account</strong>: no API key, nothing to copy. Without it, callers use scripted replies.</p>
-  <p id="aiState" class="small muted">Checking…</p>
-  <ol class="small pair-steps"><li>In another tab, <a href="https://claude.ai/login" target="_blank" rel="noopener noreferrer">sign in to Claude</a>, the same way you'd sign in to your email.</li><li><a href="${esc(HTC.CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open HelpDesk to Cloud in Claude</a>. Bookmark it.</li><li>Use the simulator from that tab. Your progress there is saved with your Claude account.</li></ol>
-  <label class="field" style="margin-top:10px">Ticket chat
-    <select id="chatMode"><option value="auto" ${HTC.settings.chatMode !== "scripted" ? "selected" : ""}>Use AI for callers when available</option><option value="scripted" ${HTC.settings.chatMode === "scripted" ? "selected" : ""}>Always use scripted callers (no AI)</option></select></label>
-  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Course hints</h2>
@@ -54,14 +45,10 @@
   <div id="confirm"></div>
 </section>`;
 
-    HTC.ai.provider().then((p) => {
-      { const el = $("#aiState", main); el.textContent = p === "claude" ? "✓ Paired: you're in Claude, so the coach and callers use your Claude account." : "Not paired here. Follow the steps below to use your Claude."; el.className = "small " + (p === "claude" ? "ok-t" : "muted"); }
-    });
     $("#stepHints", main).addEventListener("change", (e) => { HTC.settings.stepHints = e.target.checked; HTC.saveSettings(); HTC.toast("Step-by-step hints " + (e.target.checked ? "on" : "off")); });
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
     $$("[data-ui]", main).forEach((sel) => sel.addEventListener("change", () => { HTC.settings["ui_" + sel.dataset.ui] = sel.value; HTC.saveSettings(); HTC.applyAppearance(HTC.settings); }));
     $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
-    $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
     const undo = $("#undoUpd", main);
     if (undo) undo.addEventListener("click", () => { try { HTC.restoreUpdateBackup(); HTC.renderWho(); $("#bkMsg", main).textContent = "Progress restored from the automatic backup."; } catch (err) { $("#bkMsg", main).textContent = err.message; } });

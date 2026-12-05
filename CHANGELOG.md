@@ -1,12 +1,13 @@
 # Changelog
 
 All notable changes to this project are recorded here. Each entry links to a development log with the details.
-Versions are numbered **1.<update>.<fix>**: the middle number goes up with each major update (the next one is 1.11.0), and the last number goes up for small changes and fixes within an update (1.10.1). Releases before 1.10.1 used 0.x numbers (Draft 10 was 0.10.0).
+Versions are numbered **1.<update>.<fix>**: the middle number goes up with each major update (the next one is 1.12.0), and the last number goes up for small changes and fixes within an update (1.10.1). Releases before 1.10.1 used 0.x numbers (Draft 10 was 0.10.0).
 
 ## Version history
 
 | Version | Date | Summary | Dev log |
 | --- | --- | --- | --- |
+| [1.11.0](#1110---2026-12-04-major-update) | 2026-12-04 | Major update: 21 new help desk tickets and no repeats, top-tier certificates, learning ranks and progression chart, AI removed, contributor guide and ponytail code rules | [1.11.0](docs/devlog/2026-12-04-1.11.0.md) |
 | [1.10.5](#1105---2026-12-01-progress-survives-updates) | 2026-12-01 | Progress survives updates: automatic pre-update backup, restore button, account adopts earlier progress | [draft 10](docs/devlog/2026-11-30-draft-10.md#1105-progress-survives-updates) |
 | [1.10.4](#1104---2026-12-01-linux-hands-on-practicals) | 2026-12-01 | Linux: eight hands-on practicals that mix skills from the whole course | [draft 10](docs/devlog/2026-11-30-draft-10.md#1104-linux-hands-on-practicals) |
 | [1.10.3](#1103---2026-11-30-remote-desktop-file-explorer) | 2026-11-30 | Remote Desktop: readable colors, realistic File Explorer with Map Network Drive, icons for every app | [draft 10](docs/devlog/2026-11-30-draft-10.md#1103-remote-desktop-file-explorer) |
@@ -23,6 +24,36 @@ Versions are numbered **1.<update>.<fix>**: the middle number goes up with each 
 | [0.3.0](#030---2026-11-29-draft-3) | 2026-11-29 | Draft 3: one-time verification codes, temporary passwords in chat, priority helper | [draft 3](docs/devlog/2026-11-29-draft-3.md) |
 | [0.2.0](#020---2026-11-29-draft-2) | 2026-11-29 | Draft 2: caller chat, ticket records, policies and procedures, beginner courses | [draft 2](docs/devlog/2026-11-29-draft-2.md) |
 | [0.1.0](#010---2026-11-29-draft-1) | 2026-11-29 | Draft 1: career map, Help Desk stage, first practice tracks | [draft 1](docs/devlog/2026-11-29-draft-1.md) |
+
+## [1.11.0] - 2026-12-04: Major update
+
+### Added
+- **21 new help desk tickets** (45 in all):
+  - new-hire access, department transfers and offboarding
+  - lockouts from an old password on a phone, and a lost MFA phone
+  - a hacked mailbox with a hidden forwarding rule, a request to release a phishing email, a stolen laptop, and a USB drive found in the parking lot
+  - the intranet server down, DHCP down, a laptop left on a home network's settings, and stale DNS after a server move
+  - printing to PDF by mistake, a projector that needs mirroring, a cracked screen, and updates failing on a full disk
+  - a time zone after a relocation, a missing H: drive, an inbox rule that hides new mail, and approved software for a client
+
+  Each ticket carries its own caller answers and gets a written procedure built from its solution.
+- **No repeats.** The queue never deals a ticket type that's already open or one of your last eight closed.
+- **Top-tier certificates.** One renderer for every certificate: a guilloché security border, a metal seal and ribbon in the tier's color (bronze, silver, gold, platinum), serif typography, the date and a certificate number, and a print or save-as-PDF layout. It's used for help desk, stage, course and learning-rank certificates.
+- **Learning rewards:**
+  - **Learn ranks** from Novice to Master (by lessons and projects finished), each a badge, with certificates from Apprentice up
+  - **Course certificates** for every finished course (platinum when every exercise is mastered)
+  - new badges for whole units, mastered exercises and the Linux practicals
+- **Learning progression chart** at the top of Courses: your rank, what the next one unlocks, the rank ladder, and finished-versus-mastered bars for every course.
+- **Contributor guide** (`contribute.html`): a searchable map of every file, walkthroughs for common changes, live content counts, and a ticket builder that writes a working ticket.
+- **`AGENTS.md`:** the code rules, based on [ponytail](https://github.com/DietrichGebert/ponytail): write the least code that works, reuse what exists, never cut safety or accessibility.
+
+### Removed
+- **The AI model.** Callers now always answer from each ticket's own facts, so answers fit the question instead of going generic. Removed: `js/ai.js`, the AI hint coach, the "Pair your Claude" settings, the chat-mode setting, and the AI caller prompt. Saved AI settings are cleaned up on load.
+- Dead code found in a ponytail audit: 12 unused style rules and 10 unused functions and constants.
+
+### Changed
+- The engine (pages, simulators, styles) went from 10,322 lines to 10,226, even with the new rewards built in. The certificate renderer and contributor page add 330 more.
+- Accomplishments shows your learn rank and has a certificate column for courses.
 
 ## [1.10.5] - 2026-12-01: Progress survives updates
 

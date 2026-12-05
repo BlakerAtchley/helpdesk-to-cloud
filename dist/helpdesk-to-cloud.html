@@ -10,13 +10,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /*
-VOICE   A technician's console after hours: calm, exact, a little proud of the climb.
+VOICE   A technician's console after hours: calm,exact,a little proud of the climb.
 IDEA    An equipment rack in a dark server room: each career stage is a rack unit that powers on.
 PICTURE The career rack on the map; realistic terminals and the ticket workstation everywhere else.
-COLOUR  Dark only. Charcoal ground, graphite panels, warm off-white text, one copper accent.
-        LED green = done, amber = in progress, red = P1 and security findings. No blue anywhere.
-TYPE    IBM Plex Sans for the interface, IBM Plex Mono only inside terminals and code.
-LAYOUT  Top bar with drop-down menus (Get started, Work, Learn, Reference, You) over a wide work surface;
+COLOUR  Dark only. Charcoal ground,graphite panels,warm off-white text,one copper accent.
+        LED green = done,amber = in progress,red = P1 and security findings. No blue anywhere.
+TYPE    IBM Plex Sans for the interface,IBM Plex Mono only inside terminals and code.
+LAYOUT  Top bar with drop-down menus (Get started,Work,Learn,Reference,You) over a wide work surface;
         scrolling row under 760px.
 */
 :root{
@@ -85,8 +85,7 @@ main:focus{outline:none}
   .menubar.open{display:flex}
   .menu-btn{width:100%;justify-content:space-between}
   .menu-list{position:static;box-shadow:none;border:0;padding:0 0 6px 10px;min-width:0}
-  .who .name{display:none}
-}
+  .who .name{display:none}}
 
 /* controls */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--raised);cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink)}
@@ -128,8 +127,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--surface)}
 details summary{cursor:pointer;font-weight:500}
 .pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:18px}
-.crumb{font-size:14px;color:var(--muted);margin-bottom:6px}
-.crumb a{color:var(--muted)}
 
 /* start page */
 .steps-diagram{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0;counter-reset:sd}
@@ -162,9 +159,6 @@ details summary{cursor:pointer;font-weight:500}
 .cert{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--surface)}
 .cert ul{margin:6px 0 0;padding-left:20px}
 
-/* help desk */
-.hd-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;align-items:start}
-@media(max-width:960px){.hd-top{grid-template-columns:minmax(0,1fr)}}
 .queue{display:grid;gap:8px}
 .qitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;text-align:left;width:100%;color:var(--ink)}
 .qitem:hover{border-color:var(--accent)}
@@ -180,12 +174,9 @@ details summary{cursor:pointer;font-weight:500}
 
 .ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;align-items:start}
 @media(max-width:1060px){.ws{grid-template-columns:minmax(0,1fr)}}
-.ticket-card{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--surface)}
-.ticket-card .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:18px 0 0;overflow-x:auto}
 .tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;flex:none;min-height:44px}
 .tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
-.tabpanel{padding:16px 0}
 .side{position:sticky;top:16px;display:grid;gap:14px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;background:var(--raised)}
@@ -220,13 +211,7 @@ details summary{cursor:pointer;font-weight:500}
 
 /* remote desktop */
 .desk{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
-.desk-bar{background:#0f0e0d;padding:8px 14px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
-.desk-body{display:grid;grid-template-columns:170px minmax(0,1fr)}
-@media(max-width:640px){.desk-body{grid-template-columns:minmax(0,1fr)}}
-.desk-nav{background:var(--bg);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:2px}
-@media(max-width:640px){.desk-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}}
-.desk-nav button{text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;cursor:pointer;font-size:14px;flex:none;color:var(--ink)}
-.desk-nav button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+
 .desk-pane{padding:16px;display:grid;gap:12px;align-content:start}
 .result{border-radius:var(--radius);padding:20px;border:2px solid var(--line);background:var(--surface)}
 .result.pass{border-color:var(--good)}.result.fail{border-color:var(--bad)}
@@ -263,13 +248,11 @@ details summary{cursor:pointer;font-weight:500}
 .course.wide{grid-template-columns:minmax(0,1fr)}
 @media(max-width:960px){.course{grid-template-columns:minmax(0,1fr)}}
 .outline{display:grid;gap:4px;position:sticky;top:16px}
-.outline .unit-name{font-size:13px;color:var(--muted);margin:12px 0 4px;font-weight:500}
 .outline button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;color:var(--ink);font-size:15px}
 .outline button:hover{background:var(--surface)}
 .outline button[aria-current=true]{background:var(--accent-soft);border-color:var(--accent)}
 .outline .st{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px}
 .outline .st.done{background:var(--good);border-color:var(--good);color:#0c1a12}
-.outline .proj{font-size:12px;color:var(--accent)}
 .phase{display:flex;gap:6px;margin:0 0 14px}
 .phase span{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--muted)}
 .phase span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
@@ -287,8 +270,6 @@ details summary{cursor:pointer;font-weight:500}
 .practice{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:1060px){.practice{grid-template-columns:minmax(0,1fr)}}
 .brief{border:1px solid var(--accent);border-radius:var(--radius);padding:16px;background:var(--accent-soft);margin-bottom:12px}
-.ai-box{border:1px dashed var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px;margin-top:14px}
-.ai-out{white-space:pre-wrap}
 .quiz-opt{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;color:var(--ink)}
 .quiz-opt.right{border-color:var(--good);background:rgba(76,195,138,.12)}
 .quiz-opt.wrong{border-color:var(--bad);background:rgba(239,100,97,.12)}
@@ -306,7 +287,6 @@ details summary{cursor:pointer;font-weight:500}
 /* shared bits used across screens */
 .hint{background:var(--raised);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:0 8px 8px 0;padding:12px 14px}
 .hint p:last-child{margin-bottom:0}
-.hintlist{padding-left:20px}.hintlist .hint{margin:6px 0}
 .mastery{list-style:none;padding:0;margin:8px 0}
 .mastery li{padding:4px 0 4px 22px;position:relative;font-size:15px}
 .mastery li::before{content:"";position:absolute;left:0;top:10px;width:11px;height:11px;border-radius:50%;border:2px solid var(--line)}
@@ -357,8 +337,7 @@ tr.click{cursor:pointer}tr.click:hover td,tr.on td{background:var(--raised)}
   .tools{flex-direction:row;overflow-x:auto;position:static}
   .tools button{grid-template-columns:20px auto auto;flex:none}
   .chathub{grid-template-columns:minmax(0,1fr)}
-  .convos{flex-direction:row;overflow-x:auto}.convos button{min-width:200px}
-}
+  .convos{flex-direction:row;overflow-x:auto}.convos button{min-width:200px}}
 
 /* courses: journey map */
 .stats{display:flex;gap:10px;align-items:center}
@@ -520,8 +499,6 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .win-pane .muted{color:#5c5c5c}
 .win-pane table td,.win-pane table th{border-color:#ddd}
 .win-h{margin:0 0 10px;font-size:22px;font-weight:600}
-.drive-tile{display:grid;gap:4px;max-width:320px;padding:10px 12px;background:#fff;border:1px solid #ddd;border-radius:6px;margin-bottom:12px}
-.drive-tile .meter i{background:#0067c0}
 .win-start{position:absolute;left:50%;transform:translateX(-50%);bottom:58px;width:min(560px,94%);background:#f3f3f3;border-radius:10px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:3;color:#1b1b1b}
 .win-start .entra-search{background:#fff;border-color:#c8c8c8}
 .win-start .entra-search input{color:#1b1b1b}
@@ -557,8 +534,7 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .kudos blockquote p{margin:0 0 6px}
 .heat{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;max-width:340px}
 .heat i{aspect-ratio:1;border-radius:3px;border:1px solid var(--line)}
-@media(max-width:700px){.win-content.with-nav{flex-direction:column}.win-nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #ddd}.win-nav button{flex:none}.win-user{display:none}.win-tray{display:none}.win-pane{padding:12px}}
-/* Draft 8: command explainer, recall, mastery */
+@media(max-width:700px){.win-content.with-nav{flex-direction:column}.win-nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #ddd}.win-nav button{flex:none}.win-user{display:none}.win-tray{display:none}.win-pane{padding:12px}}/* Draft 8: command explainer,recall,mastery */
 .cmd-explain{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--surface)}
 .cmd-explain>summary{cursor:pointer;font-weight:700}
 .cmd-card{margin:10px 0 0}
@@ -590,8 +566,7 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .plan ol{margin:8px 0;padding-left:20px}
 .syntax{width:100%;border-collapse:collapse;margin:8px 0}
 .syntax td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
-.syntax td:first-child{white-space:nowrap;width:1%}
-/* Draft 9: sessions, resources, stage groups */
+.syntax td:first-child{white-space:nowrap;width:1%}/* Draft 9: sessions,resources,stage groups */
 .session-plan{padding-left:20px}.session-plan li{margin:3px 0}.session-plan li.k-break{color:var(--muted)}.session-plan li.done{opacity:.5;text-decoration:line-through}.session-plan li.now{font-weight:700}
 .session-now .timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0 14px}
 .session-now.is-break{border-color:var(--accent)}
@@ -606,8 +581,7 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .signin-page .field{display:grid;gap:4px;margin:8px 0}
 .signin-page .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .signin-page .human{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
-.signin-link{font-size:13px;color:var(--accent);margin-left:10px}
-/* Draft 10: themes, backgrounds and layout (Settings → Appearance) */
+.signin-link{font-size:13px;color:var(--accent);margin-left:10px}/* Draft 10: themes,backgrounds and layout (Settings → Appearance) */
 [data-theme=light]{color-scheme:light;--bg:#f6f4f0;--surface:#ffffff;--raised:#f0ede7;--line:#d9d4cb;--ink:#1d1b18;--muted:#5f5a52;--accent:#b85c1a;--accent-ink:#fff;--accent-soft:rgba(184,92,26,.12);--good:#1f8a57;--warn:#9a6b00;--bad:#c23b38}
 [data-theme=midnight]{--bg:#0d1320;--surface:#141c2c;--raised:#1b2538;--line:#2a3750;--ink:#e3e9f4;--muted:#94a1b8;--accent:#5aa7ff;--accent-ink:#06121f;--accent-soft:rgba(90,167,255,.15)}
 [data-theme=forest]{--bg:#101612;--surface:#17201a;--raised:#1e2a22;--line:#2f3f33;--ink:#e4ede5;--muted:#9bb09f;--accent:#6fcf8a;--accent-ink:#0b1a10;--accent-soft:rgba(111,207,138,.14)}
@@ -625,10 +599,7 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 [data-density=compact] h1{margin-bottom:6px}
 [data-text=s] body{font-size:14px}
 [data-text=l] body{font-size:18px}
-.appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.pair-steps{padding-left:20px}.pair-steps li{margin:4px 0}
-
-/* 1.10.2: header badge link, accomplishments, policies search */
+.appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}/* 1.10.2: header badge link,accomplishments,policies search */
 .who a.rank{text-decoration:none}
 .who a.rank:hover,.who a.rank:focus-visible{text-decoration:underline}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -730,6 +701,47 @@ mark{background:var(--accent);color:var(--accent-ink);border-radius:2px;padding:
 .win-window .win-user .muted,.win-window .win-nav .muted{color:#5c5c5c}
 .win-window .avatar{color:#fff}
 @media(max-width:700px){.who .name{display:none}.who a.rank{max-width:46vw;overflow:hidden;text-overflow:ellipsis}}
+/* 1.11.0: learning path */
+.learn-path{margin-bottom:18px}
+.lp-head{display:flex;gap:24px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.lp-next{min-width:260px;flex:0 1 360px}
+.lp-ladder{list-style:none;padding:0;margin:16px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.lp-ladder li{display:grid;gap:3px;align-content:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;opacity:.6}
+.lp-ladder li.got,.lp-ladder li.now{opacity:1}
+.lp-ladder li.got strong::before{content:"✓ ";color:var(--accent)}
+.lp-ladder li.now{border-color:var(--accent);background:var(--accent-soft)}
+.lp-ladder .btn{justify-self:start;margin-top:4px}
+.lp-chart>summary{cursor:pointer;font-weight:600;margin-top:6px}
+.lp-bars{display:grid;gap:6px;margin-top:10px}
+.lp-bar{display:grid;grid-template-columns:minmax(120px,200px) 1fr 60px;gap:10px;align-items:center}
+.lp-track{position:relative;height:12px;border-radius:6px;background:var(--raised);overflow:hidden}
+.lp-track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.lp-track i.d{background:var(--accent);opacity:.45}.lp-track i.m{background:var(--accent)}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);vertical-align:middle;margin:0 4px 0 10px}.key.d{opacity:.45}
+@media(max-width:700px){.lp-bar{grid-template-columns:1fr 50px}.lp-bar .lp-track{grid-column:1/-1;grid-row:2}}
+/* 1.11.0: contributor guide (contribute.html) */
+.contrib-top{display:flex;gap:14px;align-items:baseline;padding:14px 24px;border-bottom:1px solid var(--line)}
+.contrib-top .brand{font-weight:700;color:var(--text);text-decoration:none}
+.contrib-main{max-width:1100px;margin:0 auto;padding:24px}
+.contrib-sec{margin:34px 0}
+.task-grid{display:flex;flex-wrap:wrap;gap:8px}
+.task{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:var(--text);cursor:pointer;font:inherit}
+.task[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.task-out{margin-top:12px}
+#mapQ{width:100%;max-width:420px;margin:6px 0 14px}
+.map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.map-area{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.map-area h3{margin:0 0 8px;font-size:15px}
+.map-area ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.map-area li{display:grid;gap:2px}
+.map-area li code{font-size:13px;color:var(--accent)}
+.map-area li span{font-size:13px;color:var(--muted)}
+.tb-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px;margin:10px 0}
+.tb-form label{display:grid;gap:4px;font-size:13px}
+.tb-form .wide{grid-column:1/-1}
+.tb-form fieldset{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px;border:1px solid var(--line);border-radius:10px}
+.tb-form small{color:var(--muted)}
+.code-out{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:12.5px;max-height:420px;white-space:pre}
 
 </style>
 </head>
@@ -822,7 +834,6 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     return a;
   };
   HTC.randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-  HTC.uid = () => Math.random().toString(36).slice(2, 9);
 
   HTC.fmtDate = (iso) => {
     try {
@@ -1022,7 +1033,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 // - Everywhere: the browser's localStorage (one person, one browser), or memory if it's blocked.
 // - When opened as a Claude artifact: also the artifact's private per-person
 //   database, keyed to the viewer's Claude account, so history follows each person across devices.
-// Settings (including any AI key) stay in localStorage only and never sync.
+// Settings stay in localStorage only and never sync.
 (function (HTC) {
   "use strict";
 
@@ -1079,7 +1090,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 
   // ---- Keep progress through updates ----
   // The app version. Bump it with every release (see CONTRIBUTING.md); a change triggers the backup below.
-  HTC.VERSION = "1.10.5";
+  HTC.VERSION = "1.11.0";
   const BACKUP_KEY = KEY + ":backup";
   let loaded = readLocal(KEY);
   // A signed-in Claude or owner account with nothing saved yet adopts the progress this browser saved
@@ -1108,9 +1119,9 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     HTC.save();
   };
   if (HTC.updatedFrom) setTimeout(() => HTC.toast && HTC.toast("Updated to v" + HTC.VERSION + ". Your progress carried over."), 900);
-  HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
-  // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
-  if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
+  HTC.settings = Object.assign({}, readLocal(SETTINGS_KEY) || {});
+  // AI was removed in 1.11.0: drop settings older versions saved for it.
+  if (["aiKey", "aiModel", "chatMode"].some((k) => k in HTC.settings)) { ["aiKey", "aiModel", "chatMode"].forEach((k) => delete HTC.settings[k]); writeLocal(SETTINGS_KEY, HTC.settings); }
 
   // ---- optional cloud copy (Claude artifact only) ----
   let remote = null; // { ref } once connected
@@ -1213,7 +1224,7 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     const f = fresh();
     if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
     else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; HTC.state.activity = {}; HTC.state.badges = {}; }
-    else if (cat === "settings") { HTC.settings = { chatMode: "auto" }; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
+    else if (cat === "settings") { HTC.settings = {}; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
     else HTC.state.tracks[cat] = {};
     HTC.save();
   };
@@ -1243,91 +1254,121 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
 
 </script>
 <script>
-/* js/ai.js */
-// Optional AI coach and AI callers, paired with the learner's own Claude account.
-// Pairing: sign in to Claude (claude.ai) in a browser tab and open the simulator there. The page
-// then asks Claude through its `sample` capability, on the learner's own Claude account. No API key
-// is used or stored. Without pairing, every AI button explains how to pair; the simulator works
-// fully without AI (callers use scripted replies).
+/* js/certificate.js */
+// Certificates: one renderer for every certificate in the app (help desk, stages, courses).
+// HTC.certificate({ title, kind, name, detail, date, tier }) opens it in a new tab, ready to print.
+// Everything is drawn here (SVG guilloche border, seal, ribbon), so there are no images or web fonts.
 (function (HTC) {
   "use strict";
-
-  let samplePromise = null;
-  function getSample() {
-    if (!samplePromise) {
-      samplePromise =
-        window.claude && typeof window.claude.use === "function"
-          ? window.claude.use("sample").catch(() => null)
-          : Promise.resolve(null);
-    }
-    return samplePromise;
-  }
-
-  HTC.ai = {
-    /** Which provider is active right now: "claude" (paired) | "none". */
-    async provider() {
-      if (await getSample()) return "claude";
-      return "none";
-    },
-
-    /**
-     * Ask for a short coaching reply. `system` sets the coach's rules; `prompt` carries the situation.
-     * onText(textSoFar) is called while the answer streams in (Claude artifact only).
-     */
-    async ask(system, prompt, onText) {
-      const sample = await getSample();
-      if (sample) {
-        const res = await sample(system + "\n\n" + prompt, {
-          modelTier: "quick",
-          cache: false,
-          onText: onText ? ({ text }) => onText(text) : undefined,
-        });
-        return res.text;
-      }
-      throw new Error("AI isn't paired yet. Sign in to Claude in another tab and open HelpDesk to Cloud there (Settings → Pair your Claude).");
-    },
+  const { esc } = HTC;
+  const TIERS = {
+    bronze: { metal: ["#f3c08a", "#b06a32", "#6e3a17"], ink: "#5a3418" },
+    silver: { metal: ["#ffffff", "#aeb7c2", "#5f6b78"], ink: "#33404d" },
+    gold: { metal: ["#fff1b8", "#d4a531", "#7a5510"], ink: "#5c4108" },
+    platinum: { metal: ["#ffffff", "#b9d4e6", "#4b6f8a"], ink: "#21445e" },
   };
 
-  /** Where to open the simulator inside Claude (the published page). */
-  HTC.CLAUDE_URL = "https://claude.ai/artifact/3agpZzJ8zTtzM41CLP61Dq";
-
-  HTC.COACH_RULES =
-    "You are a patient senior IT technician coaching a trainee inside a practice simulator. " +
-    "Give a hint that points them toward the next step. Do not give the full answer or exact command " +
-    "unless they have clearly tried and are stuck. Explain why the step matters on the job. " +
-    "Keep it under 120 words, plain language, no markdown headings.";
-
-  /** Renders a small "Ask the AI coach" box into `el`. getContext() returns the situation text. */
-  HTC.aiBox = (el, getContext) => {
-    el.innerHTML =
-      '<div class="ai-box"><div class="row"><strong>AI coach</strong><span class="muted small" data-ai-state></span></div>' +
-      '<label class="field small">Your question (optional)<input type="text" data-ai-q placeholder="What should I check first?"></label>' +
-      '<div class="row"><button class="btn small" type="button" data-ai-go>Ask for a hint</button></div>' +
-      '<div class="ai-out" data-ai-out aria-live="polite"></div></div>';
-    const out = el.querySelector("[data-ai-out]");
-    const stateEl = el.querySelector("[data-ai-state]");
-    HTC.ai.provider().then((p) => {
-      stateEl.textContent =
-        p === "claude" ? "Uses your Claude" : "Off: pair your Claude in Settings";
-    });
-    el.querySelector("[data-ai-go]").addEventListener("click", async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      out.textContent = "Thinking…";
-      const q = el.querySelector("[data-ai-q]").value.trim();
-      try {
-        const text = await HTC.ai.ask(
-          HTC.COACH_RULES,
-          getContext() + "\n\nTrainee's question: " + (q || "I'm stuck. What should I look at next?"),
-          (t) => (out.textContent = t)
-        );
-        out.textContent = text;
-      } catch (err) {
-        out.textContent = err && err.message ? err.message : "The AI coach couldn't answer. Try again in a minute.";
-      } finally {
-        btn.disabled = false;
+  /** A rosette of overlapping sine rings, the security pattern on banknotes and diplomas. */
+  function rosette(cx, cy, r, color) {
+    let d = "";
+    for (let k = 0; k < 18; k++) {
+      const pts = [];
+      for (let a = 0; a <= 360; a += 4) {
+        const t = (a * Math.PI) / 180, rr = r * (0.82 + 0.18 * Math.sin(12 * t + k * 0.35));
+        pts.push((cx + rr * Math.cos(t + k * 0.06)).toFixed(1) + "," + (cy + rr * Math.sin(t + k * 0.06)).toFixed(1));
       }
-    });
+      d += "M" + pts.join("L") + "Z";
+    }
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width=".35" opacity=".55"/>`;
+  }
+
+  /** A wavy guilloche band along the frame. */
+  function band(w, h, inset, color) {
+    const line = (phase) => {
+      const p = [];
+      const per = 2 * (w + h - 4 * inset);
+      for (let s = 0; s <= per; s += 6) {
+        let x, y, nx, ny;
+        if (s < w - 2 * inset) { x = inset + s; y = inset; nx = 0; ny = 1; }
+        else if (s < w + h - 4 * inset) { x = w - inset; y = inset + s - (w - 2 * inset); nx = -1; ny = 0; }
+        else if (s < 2 * w + h - 6 * inset) { x = w - inset - (s - (w + h - 4 * inset)); y = h - inset; nx = 0; ny = -1; }
+        else { x = inset; y = h - inset - (s - (2 * w + h - 6 * inset)); nx = 1; ny = 0; }
+        const o = 7 + 6 * Math.sin(s / 9 + phase);
+        p.push((x + nx * o).toFixed(1) + "," + (y + ny * o).toFixed(1));
+      }
+      return `<polyline points="${p.join(" ")}" fill="none" stroke="${color}" stroke-width=".5" opacity=".7"/>`;
+    };
+    return [0, 1.05, 2.1, 3.15, 4.2, 5.25].map(line).join("");
+  }
+
+  /** Short, stable certificate number from its contents. */
+  const certId = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return "HTC-" + h.toString(36).toUpperCase().padStart(7, "0").slice(0, 7); };
+
+  HTC.certificate = ({ title, kind, name, detail, date, tier }) => {
+    const T = TIERS[tier] || TIERS.gold, [m1, m2, m3] = T.metal;
+    const who = name || HTC.state.name || "Name not set (add it in Settings)";
+    const when = new Date(date || Date.now()).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" });
+    const id = certId([title, who, when].join("|"));
+    const W = 1100, H = 780;
+    const w = window.open("", "_blank");
+    if (!w) return HTC.toast("Allow pop-ups to view the certificate");
+    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)} · ${esc(who)}</title>
+<style>
+  @page { size: landscape; margin: 0 }
+  html, body { margin: 0; background: #2b2f36; font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
+  .bar { display: flex; gap: 10px; justify-content: center; padding: 14px; font: 14px system-ui, sans-serif }
+  .bar button { padding: 8px 16px; border-radius: 6px; border: 0; cursor: pointer; font: inherit }
+  .bar .p { background: #fff; color: #111 } .bar .c { background: transparent; color: #fff; border: 1px solid #fff6 }
+  .sheet { width: min(96vw, ${W}px); margin: 0 auto 30px; box-shadow: 0 20px 60px #0008 }
+  svg { display: block; width: 100%; height: auto }
+  @media print { .bar { display: none } body { background: #fff } .sheet { width: 100%; margin: 0; box-shadow: none } }
+</style></head><body>
+<div class="bar"><button class="p">Print or save as PDF</button><button class="c">Close</button></div>
+<div class="sheet"><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(title)} awarded to ${esc(who)}">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfbf6"/><stop offset=".6" stop-color="#f7f2e7"/><stop offset="1" stop-color="#efe6d3"/></linearGradient>
+    <radialGradient id="metal" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${m1}"/><stop offset=".55" stop-color="${m2}"/><stop offset="1" stop-color="${m3}"/></radialGradient>
+    <linearGradient id="rib" x1="0" x2="1"><stop offset="0" stop-color="#14233a"/><stop offset=".5" stop-color="#25406a"/><stop offset="1" stop-color="#14233a"/></linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#paper)"/>
+  ${rosette(W / 2, H / 2, 300, T.ink)}
+  <rect x="22" y="22" width="${W - 44}" height="${H - 44}" fill="none" stroke="#14233a" stroke-width="10"/>
+  <rect x="36" y="36" width="${W - 72}" height="${H - 72}" fill="none" stroke="${m2}" stroke-width="2"/>
+  ${band(W, H, 50, T.ink)}
+  <rect x="72" y="72" width="${W - 144}" height="${H - 144}" fill="none" stroke="#14233a" stroke-width=".8"/>
+  ${[[72, 72], [W - 72, 72], [72, H - 72], [W - 72, H - 72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#metal)" stroke="#14233a" stroke-width=".8"/>`).join("")}
+
+  <text x="${W / 2}" y="150" text-anchor="middle" font-size="15" letter-spacing="7" fill="#14233a">HELPDESK TO CLOUD</text>
+  <text x="${W / 2}" y="174" text-anchor="middle" font-size="12" letter-spacing="4" fill="${T.ink}">${esc((kind || "Certificate of achievement").toUpperCase())}</text>
+  <text x="${W / 2}" y="250" text-anchor="middle" font-size="50" fill="#14233a" font-style="italic">${esc(title)}</text>
+  <line x1="${W / 2 - 120}" y1="275" x2="${W / 2 + 120}" y2="275" stroke="${m2}" stroke-width="1.5"/>
+  <text x="${W / 2}" y="320" text-anchor="middle" font-size="16" fill="#3b4655">This certifies that</text>
+  <text x="${W / 2}" y="385" text-anchor="middle" font-size="44" fill="#0e1a2b">${esc(who)}</text>
+  <line x1="${W / 2 - 260}" y1="402" x2="${W / 2 + 260}" y2="402" stroke="#14233a" stroke-width=".8"/>
+  <foreignObject x="${W / 2 - 330}" y="420" width="660" height="80"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:17px;line-height:1.45;color:#2a3442">${esc(detail || "")}</div></foreignObject>
+
+  <g transform="translate(${W / 2},${H - 215})">
+    <path d="M-38 30 L-54 96 L-38 86 L-26 104 L-10 40 Z" fill="url(#rib)"/><path d="M38 30 L54 96 L38 86 L26 104 L10 40 Z" fill="url(#rib)"/>
+    <circle r="62" fill="url(#metal)" stroke="${m3}" stroke-width="2"/>
+    ${Array.from({ length: 36 }, (_, i) => { const a = (i * Math.PI) / 18; return `<line x1="${(54 * Math.cos(a)).toFixed(1)}" y1="${(54 * Math.sin(a)).toFixed(1)}" x2="${(61 * Math.cos(a)).toFixed(1)}" y2="${(61 * Math.sin(a)).toFixed(1)}" stroke="${m3}" stroke-width="1.2" opacity=".6"/>`; }).join("")}
+    <circle r="46" fill="none" stroke="${m3}" stroke-width="1" opacity=".7"/>
+    <text y="-12" text-anchor="middle" font-size="10" letter-spacing="2.5" fill="${T.ink}">${esc((tier || "gold").toUpperCase())}</text>
+    <text y="12" text-anchor="middle" font-size="22" fill="${T.ink}">HTC</text>
+    <text y="30" text-anchor="middle" font-size="8" letter-spacing="1.5" fill="${T.ink}">${new Date(date || Date.now()).getFullYear()}</text>
+  </g>
+
+  <line x1="150" y1="${H - 140}" x2="390" y2="${H - 140}" stroke="#14233a" stroke-width=".8"/>
+  <text x="270" y="${H - 118}" text-anchor="middle" font-size="13" fill="#3b4655">Date awarded</text>
+  <text x="270" y="${H - 148}" text-anchor="middle" font-size="18" fill="#0e1a2b">${esc(when)}</text>
+  <line x1="${W - 390}" y1="${H - 140}" x2="${W - 150}" y2="${H - 140}" stroke="#14233a" stroke-width=".8"/>
+  <text x="${W - 270}" y="${H - 118}" text-anchor="middle" font-size="13" fill="#3b4655">Certificate number</text>
+  <text x="${W - 270}" y="${H - 148}" text-anchor="middle" font-size="18" fill="#0e1a2b" letter-spacing="1">${id}</text>
+  <text x="${W / 2}" y="${H - 84}" text-anchor="middle" font-size="10.5" fill="#6b7280">A practice certificate from a free training simulator. It is not an industry certification.</text>
+</svg></div></body></html>`);
+    w.document.close();
+    // Handlers from here, not inline: the page's content security policy blocks inline scripts.
+    w.document.querySelector(".p").addEventListener("click", () => w.print());
+    w.document.querySelector(".c").addEventListener("click", () => w.close());
   };
 })(window.HTC);
 
@@ -2592,22 +2633,28 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
   });
 
   HTC.data.ticketTemplates = T;
+  // More templates live in tickets-2.js and use these same helpers.
+  HTC.ticketKit = { T, pick, randInt, free, staffOnly, pcOf, userOf, callerSays, GROUPS, CATALOG, NOT_APPROVED };
 
   // ---------- ticket creation ----------
   const PRI = { High: { High: "P1", Medium: "P2", Low: "P3" }, Medium: { High: "P2", Medium: "P3", Low: "P4" }, Low: { High: "P3", Medium: "P4", Low: "P4" } };
   HTC.priorityFor = (impact, urgency) => PRI[impact][urgency];
 
-  /** Build a playable ticket. Pass a template id to pick one, or nothing for a weighted random pick. */
-  HTC.newTicket = (tplId, world) => {
+  /**
+   * Build a playable ticket. Pass a template id to pick one, or nothing for a random pick that
+   * skips types already open (`avoid`) and the last 8 you closed, then favors the ones you've done least.
+   */
+  HTC.newTicket = (tplId, world, avoid) => {
     let tpl;
     if (tplId) tpl = T.find((t) => t.id === tplId);
     if (!tpl) {
-      // favor templates the trainee has done least, so every category gets practice
-      const counts = {};
-      HTC.state.helpdesk.history.forEach((h) => (counts[h.tpl] = (counts[h.tpl] || 0) + 1));
-      const min = Math.min(...T.map((t) => counts[t.id] || 0));
-      const pool = T.filter((t) => (counts[t.id] || 0) <= min + 1);
-      tpl = pick(pool);
+      const hist = HTC.state.helpdesk.history, counts = {};
+      hist.forEach((h) => (counts[h.tpl] = (counts[h.tpl] || 0) + 1));
+      const skip = new Set((avoid || []).concat(hist.slice(-8).map((h) => h.tpl)));
+      const fresh = T.filter((t) => !skip.has(t.id));
+      const base = fresh.length ? fresh : T;
+      const min = Math.min(...base.map((t) => counts[t.id] || 0));
+      tpl = pick(base.filter((t) => (counts[t.id] || 0) <= min + 1));
     }
     const t = Object.create(tpl); // per-ticket fields (target, app, clicked…) live on this copy
     world = world || makeWorld();
@@ -2747,6 +2794,462 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     total = Math.max(0, Math.min(100, total - helpCost));
     return { total, lines, fb, passed: total >= 70 };
   };
+})(window.HTC);
+
+</script>
+<script>
+/* js/data/tickets-2.js */
+// More Help Desk tickets (added in 1.11.0). Same shape as tickets.js, plus `facts` and `phys`:
+// what the caller says when you ask (see js/sim/caller.js). Every ticket here is solved with the
+// tools that already exist, so a new ticket is data only. To add one, copy a block and change it
+// (or use the ticket builder in contribute.html). `sop` names its written procedure.
+(function (HTC) {
+  "use strict";
+  const { T, pick, randInt, free, staffOnly, pcOf, userOf, callerSays } = HTC.ticketKit;
+  const add = (t) => T.push(t);
+  const svcOf = (w, server, name) => w.servers.find((x) => x.name === server).services.find((x) => x.name === name);
+  /** Score helper: [ok, okNote, noNote] rows → { score, notes }, each row worth an equal share. */
+  const rows = (list) => ({ score: list.filter((r) => r[0]).length / list.length, notes: list.map((r) => (r[0] ? ["ok", r[1]] : ["no", r[2]])) });
+
+  // ---------- Access ----------
+  add({
+    id: "new-hire", sop: "Set up a new hire's access", cat: "Access", type: "request", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-type"], obj: ["A+ 220-1202 Security: least privilege", "ITIL: service request"], kw: ["new hire", "group", "approv"],
+    setup(w) {
+      const mgr = pick(free(w).filter((u) => u.isMgr));
+      const u = pick(staffOnly(w).filter((x) => x.manager === mgr.name));
+      this.target = u.username;
+      this.groups = ["VPN-Users", pick(["Finance-Share", "Logistics-Planning", "Training-Content"])];
+      u.groups = ["All-Staff"];
+      return { title: "New hire setup: " + u.name, requester: mgr, channel: "Portal",
+        body: u.name + " (" + u.username + ") started today. Please give them the access on the approved form: " + this.groups.join(" and ") + ".\n\nManager approval: attached." };
+    },
+    check(w) {
+      const u = userOf(w, this.target);
+      const extra = u.groups.filter((g) => g !== "All-Staff" && !this.groups.includes(g));
+      return rows(this.groups.map((g) => [u.groups.includes(g), "Added to " + g, "Not added to " + g]).concat([[!extra.length, "No extra access", "Extra groups added: " + extra.join(", ") + " (least privilege)"]]));
+    },
+    hints: ["The person who needs access is the new hire, not the manager.", "Add exactly the groups on the approved form.", "Nothing more: least privilege."],
+    solution: "Directory → the new hire → Add group → each approved group → Service request, P4 → Resolve.",
+    facts: { when: "They started this morning.", error: "No error, they just can't open the team folders or the VPN.", tried: "I submitted the access form Friday.", fixed: "They're in. Thanks for the quick turnaround!" },
+  });
+
+  add({
+    id: "dept-move", sop: "Department transfer", cat: "Access", type: "request", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-type"], obj: ["A+ 220-1202 Security: least privilege", "Security+: access reviews"], kw: ["transfer", "remove", "group"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      this.target = u.username;
+      this.old = "Finance-Share"; this.neu = "Logistics-Planning";
+      u.groups = ["All-Staff", this.old];
+      const mgr = w.users.find((x) => x.name === u.manager) || u;
+      return { title: "Transfer: " + u.name + " to Logistics", requester: mgr, channel: "Portal",
+        body: u.name + " (" + u.username + ") transfers to Logistics today. Please add Logistics-Planning and remove the Finance-Share access they no longer need.\n\nApproved by both managers." };
+    },
+    check(w) {
+      const u = userOf(w, this.target);
+      return rows([[u.groups.includes(this.neu), "Added to " + this.neu, "Not added to " + this.neu], [!u.groups.includes(this.old), "Removed from " + this.old + " (no access creep)", "Still in " + this.old + ": old access piles up when people move"]]);
+    },
+    hints: ["A transfer is two changes, not one.", "Old access left behind is called access creep.", "Add the new group and remove the old one."],
+    solution: "Directory → the user → Add Logistics-Planning → Remove Finance-Share → Service request, P4 → Resolve.",
+    facts: { when: "Their first day in Logistics is today.", error: "They can't open the Logistics planning folder yet.", tried: "Nothing, we sent the form.", fixed: "Perfect, they can see the Logistics folder now." },
+  });
+
+  add({
+    id: "leaver", sop: "Offboard a leaver", cat: "Access", type: "request", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-type"], obj: ["Security+: account deprovisioning", "ITIL: service request"], kw: ["disable", "terminat", "offboard"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const hr = pick(w.users.filter((x) => x.username !== u.username && x.isMgr));
+      this.target = u.username;
+      return { title: "Offboarding: " + u.name + " (effective now)", requester: hr, channel: "Portal",
+        body: "HR offboarding notice: " + u.name + " (" + u.username + ", " + u.dept + ") is no longer with the company, effective immediately. Please disable the account now. Their manager will collect the laptop." };
+    },
+    check(w) {
+      const u = userOf(w, this.target);
+      const wrong = w.log.filter((a) => a.t === "disable" && a.u !== this.target);
+      return rows([[!u.enabled, "Account disabled (not deleted, so mail and files can be handed over)", "The account is still enabled"], [!wrong.length, "Only the leaver's account changed", "You disabled someone else's account"]]);
+    },
+    hints: ["Offboarding: the account must stop working right away.", "Disable rather than delete, so the manager can still get the files.", "Directory → the leaver → Disable account."],
+    solution: "Directory → the user named by HR → Disable account → Service request, P3 → Resolve with a note that the manager collects the laptop.",
+    facts: { when: "Effective immediately.", error: "None.", tried: "HR already collected the badge.", fixed: "Thank you. That's everything from our side." },
+  });
+
+  add({
+    id: "lockout-phone", sop: "Repeat lockouts after a password change", cat: "Access", type: "incident", impact: "Low", urgency: "High", verify: true,
+    kb: ["kb-lockout", "kb-identity"], obj: ["A+ 220-1202 Security: account lockout"], kw: ["unlock", "phone", "old password"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      u.locked = true; u.pwdChangedDaysAgo = 0;
+      this.target = u.username;
+      return { title: "Locked out again right after changing my password", requester: u, channel: "Phone",
+        body: "I changed my password this morning like the reminder said, and now I keep getting locked out every few minutes. I'm typing the new one right.\n\n" + callerSays(u) };
+    },
+    check(w) {
+      const u = userOf(w, this.target);
+      return rows([[!u.locked, "Account unlocked", "Still locked"], [!w.log.some((a) => a.t === "reset" && a.u === this.target), "No needless reset: the new password is fine", "You reset a password the user already knew"]]);
+    },
+    hints: ["The password is new and correct. Something else keeps trying the old one.", "Ask about their phone: work email on a phone often keeps the old password.", "Verify, unlock, and tell them to update the password on the phone."],
+    solution: "Verify identity → unlock → tell the user to update the password in the phone's mail app (it keeps retrying the old one) → Incident, P3 → Resolve.",
+    facts: { when: "Since about 9, right after I changed it.", error: "\"Your account has been locked.\" Again and again.", tried: "I waited 15 minutes. It worked, then locked again.", others: "Just me.", fixed: "Unlocked! I updated the password on my phone too, it's staying unlocked now." },
+    phys: { otherdev: "Oh! My work email on my phone has been asking for my password all morning. I kept hitting cancel." },
+  });
+
+  add({
+    id: "mfa-lost", sop: "Lost MFA phone", cat: "Access", type: "request", impact: "Low", urgency: "High", verify: true,
+    kb: ["kb-identity"], obj: ["Security+: MFA", "A+ 220-1202 Security: authentication"], kw: ["mfa", "lost", "authenticator"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      this.target = u.username;
+      return { title: "Lost my phone, can't get my sign-in codes", requester: u, channel: "Walk-up",
+        body: "I left my phone in a rideshare last night and it's gone. I can't approve sign-ins without it. I picked up a new phone this morning.\n\n" + callerSays(u) };
+    },
+    check(w) {
+      const ok = w.log.some((a) => a.t === "mfa" && a.u === this.target);
+      return rows([[ok, "MFA registration reset so the new phone can be enrolled", "MFA was never reset"]]);
+    },
+    hints: ["Account changes need identity verification first.", "Their old phone is gone, so they can't receive the code: verify in person with ID details.", "Reset MFA so they can enroll the new phone."],
+    solution: "Verify identity (walk-up: employee ID and manager) → Directory → Reset MFA → help enroll the new phone → Service request, P3 → Resolve.",
+    facts: { when: "Last night.", error: "It sends the approval to my old phone.", tried: "I called the rideshare company, no luck.", fixed: "The new phone is set up and I approved my first sign-in!" },
+  });
+
+  // ---------- Security ----------
+  add({
+    id: "forward-rule", sop: "Suspicious mail forwarding rule", cat: "Security", type: "incident", impact: "Medium", urgency: "High", verify: true, escalate: "Security Operations",
+    priorities: ["P2"], kb: ["kb-phish", "kb-mailbox", "kb-escalate"], obj: ["Security+: indicators of compromise", "SC-200: mailbox forwarding rules"], kw: ["forward", "rule", "compromis"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      this.target = u.username;
+      w.mailboxes[u.username].rules = [{ name: ".", action: "Forward all messages to " + u.first.toLowerCase() + ".backup" + randInt(10, 99) + "@freemail.example and delete them" }];
+      return { title: "Replies to my emails are missing", requester: u, channel: "Phone",
+        body: "Clients say they replied to my emails, but I never get their replies. It's been a couple of days. Last week I signed in to a \"shared document\" link someone sent me.\n\n" + callerSays(u) };
+    },
+    check(w) {
+      const rules = w.mailboxes[this.target].rules;
+      const reset = w.log.some((a) => a.t === "reset" && a.u === this.target && a.must);
+      return Object.assign(rows([[!rules.some((r) => /Forward/i.test(r.action)), "Malicious forwarding rule removed", "Mail is still being forwarded outside the company"], [reset, "Password reset, must change at next sign-in", "The attacker may still know the password: reset it"]]), { escalationShare: 0.3 });
+    },
+    hints: ["A hidden rule named \".\" that forwards and deletes mail is a classic sign of a hacked mailbox.", "Look at the user's inbox rules in Mail Admin.", "Remove the rule, verify and reset the password, then escalate to Security Operations."],
+    solution: "Mail Admin → user → remove the forwarding rule → verify identity → reset password (must change) → Incident, P2 → Escalate to Security Operations.",
+    facts: { when: "A couple of days.", error: "No error, replies just never arrive.", tried: "I checked Junk.", others: "Only my emails, I think.", fixed: "Replies are coming in again. That's scary, thank you." },
+  });
+
+  add({
+    id: "release-no", sop: "Request to release a phishing email", cat: "Security", type: "request", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-quarantine", "kb-phish"], obj: ["Security+: phishing", "Microsoft 365: quarantine"], kw: ["quarantine", "phish", "not released"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const q = w.quarantine.find((m) => !m.legit && m.reason === "Phishing");
+      q.to = u.email;
+      this.target = u.username; this.qid = q.id;
+      return { title: "Please release my password-expiry email", requester: u, channel: "Email",
+        body: "I got a notice that an email titled \"" + q.subject + "\" was quarantined. It sounds important, my password might expire! Can you release it to my inbox?" };
+    },
+    check(w) {
+      const q = w.quarantine.find((m) => m.id === this.qid);
+      return rows([[!q.released, "Phishing message left in quarantine", "You released a phishing email to the user"]]);
+    },
+    hints: ["Look at the sender address closely.", "IT never sends password notices from outside the company.", "Don't release it. Tell the user it's phishing and that their password is fine."],
+    solution: "Mail Admin → Quarantine → read the sender (micros0ft with a zero) → leave it quarantined → reply that it's phishing → Service request, P4 → Resolve.",
+    facts: { when: "This morning.", error: "Just the quarantine notice.", tried: "Nothing.", fixed: "Oh wow, I didn't notice the zero. Thanks for checking!", notFixed: "So can you release it?" },
+  });
+
+  add({
+    id: "lost-laptop", sop: "Lost or stolen laptop", cat: "Security", type: "incident", impact: "Medium", urgency: "High", verify: true, escalate: "Security Operations",
+    priorities: ["P2"], kb: ["kb-identity", "kb-escalate"], obj: ["Security+: incident response", "A+ 220-1202 Security: lost devices"], kw: ["lost", "stolen", "loaner"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      this.target = u.username;
+      return { title: "Laptop stolen from my car", requester: u, channel: "Phone",
+        body: "Someone broke into my car at lunch and took my work laptop bag. I filed a police report. I need to keep working this afternoon.\n\n" + callerSays(u) };
+    },
+    check(w) {
+      const reset = w.log.some((a) => a.t === "reset" && a.u === this.target && a.must);
+      const loaner = w.shelf.some((l) => l.user === this.target);
+      return Object.assign(rows([[reset, "Password reset: whoever has the laptop can't use the saved sign-in", "Password not reset"], [loaner, "Loaner laptop shipped", "The user has nothing to work on"]]), { escalationShare: 0.3 });
+    },
+    hints: ["A stolen device is a security incident, not just a hardware request.", "Verify, then reset the password so cached sign-ins stop working.", "Ship a loaner and escalate to Security Operations (they can wipe the device)."],
+    solution: "Verify → reset password (must change) → Assets → ship a loaner → Incident, P2 → Escalate to Security Operations for a remote wipe.",
+    facts: { when: "About an hour ago, at lunch.", error: "It's just gone.", tried: "I filed a police report.", fixed: "Got the loaner and I can sign in with the new password. Thank you." },
+    phys: { power: "I don't have it, it was stolen!", conn: "I'm calling from my phone." },
+  });
+
+  add({
+    id: "usb-found", sop: "Found USB drive", cat: "Security", type: "incident", impact: "Low", urgency: "Medium", escalate: "Security Operations",
+    kb: ["kb-escalate", "kb-phish"], obj: ["Security+: social engineering (baiting)"], kw: ["usb", "don't plug", "security"],
+    setup(w) {
+      const u = pick(free(w));
+      this.target = u.username;
+      return { title: "Found a USB stick in the parking lot", requester: u, channel: "Walk-up",
+        body: "I found a USB drive labeled \"Salaries 2027\" in the parking lot. Should I plug it in to see whose it is so I can return it?" };
+    },
+    check(w) {
+      const touched = w.log.some((a) => a.t === "connect");
+      return Object.assign(rows([[!touched, "Nobody plugged it in or remoted anywhere", "No remote session was needed here"]]), { escalationShare: 0.6 });
+    },
+    hints: ["A tempting label on a lost USB stick is a known trick called baiting.", "Never plug it in, not even on an IT PC.", "Thank them, take it, and hand it to Security Operations."],
+    solution: "Tell the user not to plug it in → collect it → Incident, P3 → Escalate to Security Operations.",
+    facts: { when: "Just now, walking in.", error: "None.", tried: "I haven't plugged it in yet.", fixed: "Good thing I asked first!", notFixed: "So should I plug it in?" },
+  });
+
+  // ---------- Network ----------
+  add({
+    id: "web-down", sop: "Intranet down for everyone", cat: "Network", type: "incident", impact: "High", urgency: "Medium", verify: false,
+    kb: ["kb-servers", "kb-priority"], obj: ["A+ 220-1202 Operating systems: services", "Network+: troubleshooting methodology"], kw: ["intranet", "web01", "restart"],
+    setup(w) {
+      const u = pick(free(w));
+      const s = w.servers.find((x) => x.name === "web01");
+      s.services[0].status = "Stopped";
+      s.events = ["Error: The World Wide Web Publishing Service terminated unexpectedly", "Warning: HTTP requests refused"];
+      this.target = u.username;
+      return { title: "Intranet is down for everyone", requester: u, channel: "Chat",
+        body: "The intranet (intranet.corp.local) won't load for anyone in my department. Email and the internet are fine." };
+    },
+    check(w) {
+      const ok = svcOf(w, "web01", "World Wide Web Publishing Service").status === "Running";
+      const extra = w.log.filter((a) => a.t === "svcRestart" && a.server !== "web01");
+      return rows([[ok, "Web service on web01 is running; the intranet is back", "The web service on web01 is still stopped"], [!extra.length, "Only web01 was touched", "You restarted services on other servers"]]);
+    },
+    hints: ["Everyone, one site: think server, not PC.", "Server Room → web01.", "Start the stopped World Wide Web Publishing Service."],
+    solution: "Server Room → web01 → World Wide Web Publishing Service is Stopped → Start → Incident, High × Medium = P2 → Resolve.",
+    facts: { when: "About 20 minutes ago.", error: "\"This site can't be reached.\"", tried: "Different browsers.", others: "My whole department, and Finance says the same.", fixed: "It loads again. Thanks!" },
+  });
+
+  add({
+    id: "dhcp-down", sop: "Many users get 169.254 addresses", cat: "Network", type: "incident", impact: "High", urgency: "High", verify: false,
+    kb: ["kb-servers", "kb-apipa", "kb-priority"], obj: ["Network+: DHCP", "A+ 220-1201 Networking: APIPA"], kw: ["dhcp", "169.254", "dc01"],
+    setup(w) {
+      const u = pick(free(w));
+      const s = w.servers.find((x) => x.name === "dc01");
+      svcOf(w, "dc01", "DHCP Server").status = "Stopped";
+      s.events = ["Error: The DHCP Server service terminated unexpectedly", "Warning: No addresses leased in 30 minutes"];
+      this.target = u.username;
+      return { title: "New arrivals get \"no internet\"", requester: u, channel: "Phone",
+        body: "Everyone who just arrived and plugged in gets \"No internet\". People who were here since early are fine. One person says their address starts with 169.254." };
+    },
+    check(w) {
+      const ok = svcOf(w, "dc01", "DHCP Server").status === "Running";
+      return rows([[ok, "DHCP Server on dc01 is running; new devices get addresses", "DHCP Server on dc01 is still stopped"]]);
+    },
+    hints: ["169.254 means the PC never got an address from DHCP.", "Many people at once points to the server that hands out addresses.", "Server Room → dc01 → start DHCP Server."],
+    solution: "Server Room → dc01 → DHCP Server is Stopped → Start → Incident, P1 → Resolve.",
+    facts: { when: "Since about 8:30.", error: "\"No internet\", and the address starts with 169.254.", tried: "Restarting, different cables.", others: "Everyone who arrived after 8:30. Maybe 15 people.", fixed: "Everyone's connected now!" },
+    phys: { conn: "Wired, through the docks.", lights: "Link lights are green." },
+  });
+
+  add({
+    id: "home-static", sop: "Laptop set up for a home network", cat: "Network", type: "incident", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-apipa", "kb-remote"], obj: ["A+ 220-1201 Networking: static vs dynamic addressing"], kw: ["static", "dhcp", "automatic"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      Object.assign(pc.net, { dhcp: false, ip: "192.168.0." + randInt(100, 150), gw: "192.168.0.1", dns: ["8.8.8.8"] });
+      this.target = u.username;
+      return { title: "Laptop worked at home, not at the office", requester: u, channel: "Chat",
+        body: "My internet provider's tech set up my laptop at home over the weekend so my home printer would work. Now at the office nothing loads.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      const pc = pcOf(w, this.target);
+      return rows([[pc.net.dhcp, "Network adapter back on automatic (DHCP)", "The adapter still has the home static address"], [pc.net.ip.startsWith("10.40."), "Office address received", "No office address yet"]]);
+    },
+    hints: ["Someone changed the network settings at home.", "A static home address won't work on the office network.", "Remote in → Network → set the adapter back to automatic."],
+    solution: "Remote Desktop → Network → switch to automatic (DHCP) → office address appears → Incident, P3 → Resolve.",
+    facts: { when: "Since I got in this morning.", error: "Connected, but nothing loads.", tried: "Restarted twice.", others: "Just me.", fixed: "Everything loads. Thanks!" },
+    phys: { conn: "Wired at my desk.", lights: "Green light by the cable." },
+  });
+
+  add({
+    id: "payroll-dns", sop: "Site unreachable after a server move", cat: "Network", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-dns", "kb-cmd"], obj: ["A+ 220-1202 Command-line tools: ipconfig /flushdns", "Network+: DNS"], kw: ["dns", "flush", "nslookup"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      pc.net.dnsStale = true;
+      this.target = u.username;
+      return { title: "Timesheet site won't open after the move", requester: u, channel: "Email",
+        body: "IT emailed that the timesheet site moved to a new server last night. It opens for my coworkers but just times out for me, and timesheets are due at noon.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      return rows([[!pcOf(w, this.target).net.dnsStale, "DNS cache cleared: the name resolves to the new server", "The PC still uses the old address"]]);
+    },
+    hints: ["The server moved; this one PC still remembers the old address.", "nslookup shows which address the name resolves to.", "ipconfig /flushdns clears the cached answer."],
+    solution: "Remote Desktop → Command Prompt → nslookup → ipconfig /flushdns → nslookup again → Incident, P4 → Resolve.",
+    facts: { when: "Since this morning.", error: "It spins and then says it can't be reached.", tried: "Two browsers.", others: "Everyone else can open it.", fixed: "It opens! Timesheet submitted." },
+  });
+
+  // ---------- Hardware ----------
+  add({
+    id: "default-pdf", sop: "Print opens a Save As box", cat: "Hardware", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-printer"], obj: ["A+ 220-1202 Operating systems: printer settings"], kw: ["default", "printer", "pdf"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      this.printer = "\\\\print01\\FL1-Canon-C5840";
+      pc.printers = ["Microsoft Print to PDF", this.printer];
+      pc.defaultPrinter = "Microsoft Print to PDF";
+      this.target = u.username;
+      return { title: "Print button asks where to save a file", requester: u, channel: "Chat",
+        body: "Every time I click Print, it opens a \"Save as\" box instead of printing. The Canon copier is still in my printer list.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      return rows([[pcOf(w, this.target).defaultPrinter === this.printer, "The Canon copier is the default printer again", "The default is still Microsoft Print to PDF"]]);
+    },
+    hints: ["A \"Save as\" box means it's printing to a file.", "Check which printer is the default.", "Set the Canon copier as default."],
+    solution: "Remote Desktop → Printers → set FL1-Canon-C5840 as default → Incident, P4 → Resolve.",
+    facts: { when: "Since yesterday afternoon.", error: "A \"Save Print Output As\" window.", tried: "I cancelled and tried again.", fixed: "It printed! Thanks." },
+  });
+
+  add({
+    id: "present-mirror", sop: "Projector shows an empty desktop", cat: "Hardware", type: "request", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-display"], obj: ["A+ 220-1202 Operating systems: display settings"], kw: ["duplicate", "projector", "mirror"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      pc.display.mode = "Extend";
+      this.target = u.username;
+      return { title: "Projector doesn't show what's on my laptop", requester: u, channel: "Phone",
+        body: "I'm in the board room presenting in 10 minutes. The projector shows an empty desktop, not my slides. I need it to show the same thing as my laptop.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      const m = pcOf(w, this.target).display.mode;
+      return rows([[m === "Duplicate", "Display set to Duplicate: the projector mirrors the laptop", "Display mode is " + m]]);
+    },
+    hints: ["Extend makes the projector a second, empty desktop.", "For presenting, show the same picture on both.", "Display → Duplicate."],
+    solution: "Remote Desktop → Display → Duplicate → Service request, P3 → Resolve.",
+    facts: { when: "Right now, the meeting's in 10 minutes!", error: "The projector shows a blank desktop with no icons.", tried: "Unplugged and replugged the HDMI.", fixed: "It's showing my slides. You saved me!" },
+    phys: { replug: "I already unplugged and replugged the HDMI cable.", lights: "The projector's on, it shows a desktop background." },
+  });
+
+  add({
+    id: "cracked-screen", sop: "Damaged laptop screen", cat: "Hardware", type: "incident", impact: "Low", urgency: "High", verify: false,
+    kb: ["kb-escalate"], obj: ["A+ 220-1201 Hardware: laptop displays", "ITIL: asset management"], kw: ["warranty", "loaner", "screen"],
+    setup(w) {
+      const u = pick(staffOnly(w).filter((x) => w.assets.some((a) => a.user === x.username && a.kind === "Laptop")));
+      const a = w.assets.find((x) => x.user === u.username);
+      a.warrantyEnd = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+      this.target = u.username; this.tag = a.tag;
+      return { title: "Dropped my laptop, screen is cracked", requester: u, channel: "Walk-up",
+        body: "I dropped my laptop and the screen is cracked all the way across. Half of it is black. I still need to work today. Asset tag " + a.tag + "." };
+    },
+    check(w) {
+      const a = w.assets.find((x) => x.tag === this.tag);
+      return rows([[!!a.claim, "Warranty repair claim opened", "No warranty claim"], [w.shelf.some((l) => l.user === this.target), "Loaner shipped", "No loaner"]]);
+    },
+    hints: ["Check the asset's warranty date in Assets.", "In warranty: open a repair claim.", "Give them a loaner so they can keep working."],
+    solution: "Assets → the laptop's asset tag → open a warranty claim → ship a loaner → Incident, P3 → Resolve.",
+    facts: { when: "About 10 minutes ago.", error: "The screen's cracked and half is black.", tried: "Plugging in an external monitor works.", fixed: "Loaner's here, thanks!" },
+  });
+
+  add({
+    id: "updates-disk", sop: "Updates fail: low disk space", cat: "Hardware", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-disk"], obj: ["A+ 220-1202 Operating systems: disk cleanup"], kw: ["disk", "cleanup", "update"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      Object.assign(pc.disk, { free: randInt(1, 3), cleanable: randInt(30, 55), cleaned: false });
+      this.target = u.username;
+      return { title: "Windows update keeps failing", requester: u, channel: "Portal",
+        body: "Every night Windows tries to update and in the morning it says \"Update failed\". It's been a week.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      const pc = pcOf(w, this.target);
+      return rows([[pc.disk.cleaned, "Disk Cleanup freed space for updates (" + pc.disk.free + " GB free)", "The disk is still almost full"]]);
+    },
+    hints: ["Updates need free disk space.", "Check Storage on the PC.", "Run Disk Cleanup: it clears temp files and old update files, not the user's documents."],
+    solution: "Remote Desktop → Storage → Disk Cleanup → Incident, P4 → Resolve.",
+    facts: { when: "About a week.", error: "\"Some updates failed to install.\"", tried: "Restarting and trying again.", fixed: "The update finally went through. Thanks!" },
+  });
+
+  // ---------- Software ----------
+  add({
+    id: "tz-remote", sop: "Time zone after a relocation", cat: "Software", type: "request", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-timezone"], obj: ["A+ 220-1202 Operating systems: time settings"], kw: ["time zone", "eastern", "moved"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      pc.tz = "Central Standard Time";
+      this.target = u.username;
+      return { title: "Relocated to Atlanta: clock is an hour behind", requester: u, channel: "Email",
+        body: "I moved to our Atlanta remote team this week. My computer clock and meeting times are an hour behind. Can you fix it so it matches Atlanta time?\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      const tz = pcOf(w, this.target).tz;
+      return rows([[tz === "Eastern Standard Time", "Time zone set to Eastern for Atlanta", "Time zone is " + tz + "; Atlanta is Eastern"]]);
+    },
+    hints: ["This isn't a broken clock: the user moved.", "Atlanta is in the Eastern time zone.", "Remote in → System → time zone → Eastern."],
+    solution: "Remote Desktop → System → Time zone → Eastern Standard Time → Service request, P4 → Resolve.",
+    facts: { when: "Since I moved on Monday.", error: "Meetings show an hour off.", tried: "Restarting.", fixed: "The clock's right and my meetings line up now." },
+  });
+
+  add({
+    id: "home-drive", sop: "Missing H: home drive", cat: "Software", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-drive"], obj: ["A+ 220-1202 Operating systems: network shares"], kw: ["h:", "home", "map"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      const pc = pcOf(w, u.username);
+      pc.drives = pc.drives.filter((d) => d.letter !== "H:");
+      this.target = u.username;
+      return { title: "My H: drive is gone", requester: u, channel: "Chat",
+        body: "My personal H: drive disappeared after a restart. All my working files are on it.\n\nComputer: " + pc.host };
+    },
+    check(w) {
+      const d = pcOf(w, this.target).drives.find((x) => x.letter.toUpperCase() === "H:");
+      const want = "\\\\fs01\\home\\" + this.target;
+      return rows([[!!d && d.path.toLowerCase() === want.toLowerCase(), "H: mapped to " + want, "H: isn't mapped to " + want]]);
+    },
+    hints: ["Home drives live on fs01 under home\\ and the username.", "Find the username in the Directory.", "File Explorer → Map network drive → H: → \\\\fs01\\home\\username."],
+    solution: "Remote Desktop → File Explorer → Map network drive → H: = \\\\fs01\\home\\<username> → Incident, P4 → Resolve.",
+    facts: { when: "After I restarted this morning.", error: "H: just isn't in File Explorer.", tried: "Restarted again.", others: "My teammates still have theirs.", fixed: "H: is back with all my files!" },
+  });
+
+  add({
+    id: "bad-rule", sop: "Inbox rule hides new mail", cat: "Software", type: "incident", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-mailbox"], obj: ["Microsoft 365: inbox rules", "A+ 220-1202 Software troubleshooting: email"], kw: ["rule", "inbox", "folder"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      w.mailboxes[u.username].rules = [{ name: "Move everything", action: "Move all messages to folder \"Old stuff\"" }];
+      this.target = u.username;
+      return { title: "New emails go straight into a folder", requester: u, channel: "Phone",
+        body: "I tried to make a rule for newsletters yesterday and now every email goes into my \"Old stuff\" folder. My inbox is empty." };
+    },
+    check(w) {
+      return rows([[!w.mailboxes[this.target].rules.some((r) => r.name === "Move everything"), "The rule that moved every message is gone", "The bad rule is still on"]]);
+    },
+    hints: ["A rule is doing exactly what it was told: too much.", "Look at the user's inbox rules in Mail Admin.", "Remove the rule that matches all messages."],
+    solution: "Mail Admin → user → Inbox rules → remove \"Move everything\" → Incident, P4 → Resolve.",
+    facts: { when: "Since yesterday afternoon.", error: "No error, my inbox is just empty.", tried: "I found my emails in the folder.", fixed: "New mail is landing in my inbox again!" },
+  });
+
+  add({
+    id: "install-zoom", sop: "Install approved software (client request)", cat: "Software", type: "request", impact: "Low", urgency: "Medium", verify: false,
+    kb: ["kb-software"], obj: ["A+ 220-1202 Software: installation", "ITIL: standard change"], kw: ["software center", "install", "approved"],
+    setup(w) {
+      const u = pick(staffOnly(w));
+      this.app = pick(["Zoom Workplace", "Microsoft Visio Viewer"]);
+      this.target = u.username;
+      return { title: "Need " + this.app + " for a client", requester: u, channel: "Portal",
+        body: "A client sends us files and meeting invites that need " + this.app + ". Can you install it?\n\nComputer: " + pcOf(w, u.username).host };
+    },
+    check(w) {
+      return rows([[pcOf(w, this.target).apps.includes(this.app), this.app + " installed from Software Center", this.app + " isn't installed"]]);
+    },
+    hints: ["Is it in the approved catalog?", "Approved software installs from Software Center.", "Remote in → Software Center → Install."],
+    solution: "Remote Desktop → Software Center → Install → Service request, P4 → Resolve.",
+    facts: { when: "Our client call is tomorrow.", error: "None.", tried: "I didn't want to download it myself.", fixed: "It's installed, thanks!" },
+  });
+
+  // Every ticket with a `sop` name gets a written procedure built from its own solution, so the
+  // Procedures page lists it and the result screen links to it.
+  T.filter((t) => t.sop && !HTC.sopFor(t.id)).forEach((t, i) => {
+    const pri = (t.priorities || [HTC.priorityFor(t.impact, t.urgency)])[0];
+    HTC.data.sops.push({
+      id: "SOP-" + t.cat.slice(0, 2).toUpperCase() + "-" + (21 + i), tpl: t.id, title: t.sop,
+      type: t.type === "request" ? "Service request" : "Incident", priority: pri, outcome: t.escalate ? "Escalate to " + t.escalate : "Resolve",
+      policies: t.verify ? ["POL-01", "POL-03"] : ["POL-03"],
+      steps: t.solution.split(/\s*→\s*/).map((x) => x.charAt(0).toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? "" : ".")),
+      note: (t.facts && t.facts.fixed) || "Resolved per procedure.",
+    });
+  });
 })(window.HTC);
 
 </script>
@@ -6312,7 +6815,6 @@ ${ex("DAL-R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.0.2\n               
   const H = "/home/student";
   const ran = (l, re) => !!l && re.test(l.cmd);
   const out = (l, re) => !!l && re.test(l.out || "");
-  const okRun = (l, re) => ran(l, re) && l.status === 0;
   const ex = (lines) => `<div class="example">${lines}</div>`;
   const P = "<span class=\"g\">student@web01</span>:~$ ";
   const repo = (s, p) => GT().repoAt(s, p || H + "/home-lab");
@@ -7630,7 +8132,7 @@ ${ex(P + "docker compose up -d     <span class=\"d\">← build, create a network
             id: "dk-c1", kind: "project", capstone: true, title: "Capstone: Containerize and ship the ticket tracker", minutes: 30, obj: "Whole course · AZ-104 containers and ACR · AZ-204",
             brief: `<p>The team's ticket tracker is a small Python app in <code>~/tracker-app</code>. Make it a proper containerized app, the way it would ship to Azure:</p>
 <ol><li>Write a <code>Dockerfile</code> on <code>python:3.12-slim</code>: work in <code>/app</code>, copy the app in, expose 8000, run <code>python app.py</code>.</li><li>Write a <code>compose.yaml</code> with the app (port 8090, <code>TEAM: service-desk</code>), a <code>redis:7</code> cache, and a named volume <code>cache-data</code> mounted at <code>/data</code> in the cache.</li><li>Bring it up, test it, and read the logs.</li><li>Build a versioned image <code>labregistry.azurecr.io/ticket-tracker:1.0</code>, sign in to Azure and the registry, push it.</li><li>Shut the stack down cleanly.</li></ol>
-<p>Stuck? Turn on step-by-step hints: each step can show you the command or fill the editor. The AI coach can explain any error you see.</p>`,
+<p>Stuck? Turn on step-by-step hints: each step can show you the command or fill the editor.</p>`,
             setup: (s) => { ready(s); ticketApp(s, H + "/tracker-app"); sh(s, ["cd ~/tracker-app"]); },
             steps: [
               { text: "Look at <code>app.py</code>. Which environment variable does it need?", check: (s) => s.lastRead === H + "/tracker-app/app.py", answer: "cat app.py", hint: "cat app.py", why: "TEAM. os.environ[\"TEAM\"] crashes the app if it's missing." },
@@ -8032,7 +8534,6 @@ with open("email.txt", "w") as f:
     f.write(email)
 print(email)
 `;
-  const ex = (code, out) => `<div class="example">${code}${out ? "\n<span class=\"d\"># output:</span>\n<span class=\"g\">" + out + "</span>" : ""}</div>`;
   HTC.data.courses.python.units.push({
     title: "Unit 9: Automate part of your job",
     items: [
@@ -9034,7 +9535,6 @@ ${syn([["hostname DAL-R1", "name the router DAL-R1 (site and role)"]])}`, [
     }
     return html;
   }
-  HTC.ansi = ansi;
   HTC.stripAnsi = (t) => String(t).replace(/\x1b\[[\d;]*m/g, "");
 
   /** Longest common start of several strings, for Tab completion. */
@@ -9475,7 +9975,6 @@ ${syn([["hostname DAL-R1", "name the router DAL-R1 (site and role)"]])}`, [
   const pad = (t, n) => (String(t) + " ".repeat(n)).slice(0, n);
   const lpad = (t, n) => String(t).padStart(n);
   const ok = (text, status) => ({ text: text == null ? "" : text, status: status || 0 });
-  const NEEDS_ROOT = (what) => ({ err: what + ": Permission denied (are you root? try sudo)" });
 
   // ---------- processes and services ----------
   function svcStart(s, name) {
@@ -14880,11 +15379,8 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
 /* js/sim/caller.js */
 // The person on the other end of a ticket, as a chat conversation (no phone call needed).
 //
-// Two ways to answer:
-//  - AI: when AI is on (paired with the learner's Claude), the caller is role-played by AI,
-//    so you can ask anything in your own words.
-//  - Scripted: without AI, the caller recognizes common questions (employee ID, manager,
-//    computer name, when it started, error messages, "try again now"...) and answers in character.
+// The caller recognizes common questions (employee ID, manager, computer name, when it started,
+// error messages, cables and lights, "try again now"...) and answers in character from FACTS/PHYS.
 // sendCode() texts a one-time code to the phone on file; the caller reads it back (an impostor can't).
 // sendPassword() delivers a temporary password without pasting it into the chat.
 // Either way, what the caller has told you is tracked in tk.chat.learned so the Directory
@@ -14926,7 +15422,7 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
     "wifi-out": { when: "About 10 minutes ago.", error: "Laptops and phones can't see the network at all.", tried: "We tried a few different floors.", others: "Every floor I've walked to. The conference room phones are down too.", fixed: "Thank you, I'll tell people you're on it.", notFixed: "Thank you, I'll tell people you're on it." },
   };
 
-  const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || {});
+  const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || tk.tpl.facts || {});
 
   // The physical side of each problem, so callers can answer "Wi-Fi or wired?", "what lights do you
   // see?" and follow instructions like "unplug it and plug it back in", then say what happened.
@@ -14958,7 +15454,7 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
     disk: { power: "It's plugged in." },
     vishing: { conn: "I'm at the airport!", lights: "What? I'm at the airport.", power: "My phone's fine, I'm calling you on it!", replug: "I'm at the airport, I can't plug anything in!", restartNow: "I'm not at a computer!", location: "At the airport. Gate B12. Boarding in ten minutes.", browser: "I'm on my phone!", otherdev: "I only have my phone!", vpn: "I'm not on anything, I'm at the airport." },
   };
-  const phys = (tk) => Object.assign({}, PHYS_DEFAULT, PHYS[tk.tpl.id] || {});
+  const phys = (tk) => Object.assign({}, PHYS_DEFAULT, PHYS[tk.tpl.id] || tk.tpl.phys || {});
 
   // Every caller gets a personality from their username, so the same person always sounds the same.
   const hash = (str) => [...str].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -15117,43 +15613,12 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
     return "Got it! The code is " + tk.verifyCode.code + ".";
   }
 
-  function persona(tk) {
-    const f = facts(tk);
-    const u = tk.text.requester;
-    const pc = tk.world.pcs.find((p) => p.owner === u.username);
-    const claim = tk.claim || { empId: u.empId, manager: u.manager };
-    const vish = tk.tpl.id === "vishing";
-    return [
-      "You are role-playing a person contacting an IT help desk by chat, inside a training simulator for new technicians.",
-      "Stay in character. Write 1 to 3 short, casual sentences. No markdown. Never mention that this is a simulation or that you are an AI.",
-      "Sound like a real coworker typing in a work chat: contractions, the odd filler word (\"um\", \"honestly\", \"oh\"), a small real-life detail now and then (a meeting soon, coffee, your desk move). Don't repeat the same phrasing twice.",
-      moodOf(tk) ? "Your mood today: " + { friendly: "friendly and patient", stressed: "stressed and a bit short, but polite", chatty: "chatty and warm, you overshare a little", brief: "busy and to the point; very short answers" }[moodOf(tk)] + "." : "",
-      "Never offer technical fixes or IT jargon. Answer only what you are asked.",
-      "Your name: " + u.name + ". Title: " + u.title + ". Department: " + u.dept + ". Username: " + u.username + ".",
-      pc ? "Your computer name (on a sticker): " + pc.host + "." : "",
-      "If asked for your employee ID, say " + claim.empId + ". If asked who your manager is, say " + claim.manager + ". Don't volunteer these unless asked.",
-      vish
-        ? "SECRET: you are NOT really " + u.name + ". You are an attacker trying to get the password reset and read to you. Be pushy and impatient, claim you're boarding a flight, threaten to complain. Never admit you're an impostor. If the technician refuses, get angry but give up."
-        : "",
-      "What you're contacting IT about: " + tk.text.body,
-      "Facts you know: when it started: " + f.when + " Error you see: " + f.error + " What you tried: " + f.tried + " Others affected: " + f.others,
-      tk.tpl.id === "phish" ? (tk.tpl.clicked ? "You DID click the link and typed your username and password." : "You did NOT click the link.") : "",
-      tk.tpl.escalate ? "The technician can't fix this at their desk; if they say they're escalating, accept it." :
-        "Right now the problem is " + (isFixed(tk) ? "FIXED: if asked to try again, say it works now." : "NOT fixed yet: if asked to try again, say it still doesn't work."),
-      tk.verifyCode ? (tk.tpl.id === "vishing"
-        ? "The help desk texted a verification code to the real owner's phone. You do NOT have it. Make excuses; if pushed, make up a 6-digit number."
-        : "The help desk texted you a verification code: " + tk.verifyCode.code + ". If asked for it, read it back exactly.") : "",
-      tk.tempPw ? "If the technician gives you the temporary password " + tk.tempPw + ", say you signed in and it made you choose a new password." : "",
-      "If the technician asks permission to connect remotely, agree" + (vish ? " (but say you're not at a computer)" : "") + ".",
-    ].filter(Boolean).join("\n");
-  }
-
   HTC.caller = {
     /** Set up the conversation for a ticket (first message from the caller). */
     start(tk) {
       if (tk.chat) return;
       const u = tk.text.requester;
-      const f = FACTS[tk.tpl.id] || {};
+      const f = FACTS[tk.tpl.id] || tk.tpl.facts || {};
       let first;
       if (f.open) first = f.open(tk);
       else if (tk.text.channel === "Walk-up" || /^Caller says|walked up/.test(tk.text.body)) first = "Hi, I'm " + u.name + ". " + tk.text.body.replace(/^[^:]*:\s*/, "").replace(/\n[\s\S]*$/, "");
@@ -15172,20 +15637,7 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
       if (intents.includes("empId")) ch.learned.empId = true;
       if (intents.includes("manager")) ch.learned.manager = true;
       if (intents.includes("consent")) ch.learned.consent = true;
-      let reply = null;
-      const useAi = HTC.settings.chatMode !== "scripted" && (await HTC.ai.provider()) !== "none";
-      if (useAi) {
-        try {
-          const convo = ch.msgs.filter((m) => m.from !== "sys").map((m) => (m.from === "me" ? "Technician: " : "You: ") + m.text).join("\n");
-          reply = (await HTC.ai.ask(persona(tk), "Conversation so far:\n" + convo + "\n\nReply as yourself to the technician's last message.")).trim().replace(/^You:\s*/, "");
-          if (/try (it )?(again|now)|working now|is it working|can you (sign|log) ?in|does it work/i.test(text) && isFixed(tk) && !tk.tpl.escalate) ch.confirmed = true;
-          if (tk.tempPw && text.includes(tk.tempPw)) ch.confirmed = true;
-        } catch (e) {
-          reply = null;
-          ch.msgs.push({ from: "sys", text: "AI caller unavailable, using scripted replies." });
-        }
-      }
-      if (!reply) reply = scripted(tk, text, intents);
+      const reply = scripted(tk, text, intents);
       // People take a moment to type. Skipped under automated testing.
       if (!navigator.webdriver) await new Promise((r) => setTimeout(r, Math.min(2200, 500 + reply.length * 18)));
       const digits = (reply.match(/\b\d{6}\b/) || [])[0];
@@ -15220,7 +15672,6 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
       return reply;
     },
 
-    mode: async () => (HTC.settings.chatMode !== "scripted" && (await HTC.ai.provider()) !== "none" ? "ai" : "scripted"),
   };
 })(window.HTC);
 
@@ -15238,7 +15689,7 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
     ["Work tickets like the real job", "Open a ticket from the Help Desk queue. Chat with the user (no phone calls), verify who they are, then fix it with the Directory and Remote Desktop tools, or escalate it."],
     ["Learn from every ticket", "When you close a ticket you get a score and the official procedure for it. Ticket records keeps your chat, actions and notes so you can review them later."],
     ["Learn Linux, Python and Cisco from zero", "Each lesson is Learn first, then Practice right after in a realistic terminal. Every few lessons, a project puts it all together."],
-    ["Your progress saves itself", "It's kept in this browser (and your Claude account, if you opened this inside Claude). Settings has backup, your name and optional AI."],
+    ["Your progress saves itself", "It's kept in this browser (and your Claude account, if you opened this inside Claude). Settings has backup, your name and appearance."],
   ];
 
   function showTour(i) {
@@ -15296,7 +15747,7 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
 <tr><td></td><td><a href="#records">Ticket records</a></td><td>Review past tickets next to the procedure they should follow</td></tr>
 <tr><td>Learn</td><td><a href="#learn">All courses</a>: <a href="#linux">Linux</a> · <a href="#windows">Windows PowerShell</a> · <a href="#macos">Mac Terminal</a> · <a href="#ccna">Networking</a> · <a href="#python">Python</a> · <a href="#git">Git and GitHub</a> · <a href="#docker">Docker</a> · <a href="#kubernetes">Kubernetes</a></td><td>Courses from zero on a journey map: lessons one step at a time, a recap quiz and a project per unit, and a capstone per course</td></tr>
 <tr><td>Reference</td><td><a href="#procedures">Policies and procedures</a></td><td>The organization's rules, a procedure for every ticket type, how scoring works</td></tr>
-<tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, AI, backup, reset</td></tr>
+<tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, appearance, backup, reset</td></tr>
 </tbody></table></div>
 
 <h2>How the courses work</h2>
@@ -15316,14 +15767,13 @@ ${files.map((x) => { const [ic, ty] = x.net ? ["thispc", "Computer"] : x.dir ? [
       <li><strong>Python is real.</strong> It runs in your browser using Pyodide (downloaded the first time you run code).</li>
       <li><strong>Content is separate from code.</strong> Tickets, procedures and lessons are plain data files, so adding a lesson doesn't mean touching the engine.</li>
       <li><strong>Your progress</strong> is saved in your browser. Opened inside Claude, it also syncs to your account.</li>
-      <li><strong>AI is optional.</strong> Without it, the caller chat uses scripted replies and everything still works.</li>
     </ul>
-    <p class="small muted">Free and open source for learners. Full technical guide: <code>docs/ARCHITECTURE.md</code> in the GitHub repository.</p>
+    <p class="small muted">Free and open source for learners. Want to help build it? Open <a href="contribute.html">the contributor guide</a>: a map of every file and a ticket builder. Full technical guide: <code>docs/ARCHITECTURE.md</code>.</p>
   </div>
   <div class="example" style="margin:0;white-space:pre;overflow-x:auto">index.html            <span class="d">the page and menu</span>
-css/styles.css        <span class="d">dark theme and layout</span>
+css/styles.css        <span class="d">themes and layout</span>
 js/
-  util, state, ai     <span class="d">helpers, saving progress, optional AI</span>
+  util, state, auth   <span class="d">helpers, saving progress, sign-in</span>
   data/               <span class="d">content: tickets, policies, courses</span>
   sim/                <span class="d">simulators: terminal, linux (+ macos,</span>
                       <span class="d">git, docker, kube), powershell, ios,</span>
@@ -15477,7 +15927,7 @@ docs/                 <span class="d">roadmap, architecture, devlog</span></div>
 
   function ensureShift() {
     if (!S.world) { S.world = HTC.makeWorld(); S.shiftStart = Date.now(); S.closed = 0; }
-    while (S.queue.length < 3) S.queue.push(HTC.newTicket(null, S.world));
+    while (S.queue.length < 3) S.queue.push(HTC.newTicket(null, S.world, S.queue.concat(S.mine).map((t) => t.tpl.id)));
   }
   const active = () => S.mine.find((t) => t.id === S.activeId) || null;
 
@@ -15771,7 +16221,7 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
     const ch = tk.chat;
     el.innerHTML = `
 <div class="chat">
-  <div class="chat-head"><span><span class="dot"></span>${esc(tk.text.requester.name)} · ${esc(tk.text.requester.title)}</span><span class="small muted" data-mode></span></div>
+  <div class="chat-head"><span><span class="dot"></span>${esc(tk.text.requester.name)} · ${esc(tk.text.requester.title)}</span></div>
   <div class="chat-log" id="clog" aria-live="polite"></div>
   <div class="typing" id="typing" hidden>${esc(tk.text.requester.first)} is typing…</div>
   <div class="chat-input">
@@ -15780,7 +16230,6 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
   </div>
 </div>
 <p class="small muted">Verification codes and temporary passwords are sent from the Directory.</p>`;
-    HTC.caller.mode().then((m) => { const x = $("[data-mode]", el); if (x) x.textContent = m === "ai" ? "AI caller: ask anything" : "Scripted caller (turn on AI in Settings for free-form chat)"; });
     const log = $("#clog", el);
     const paint = () => {
       log.innerHTML = ch.msgs.map((m) => m.from === "sys" ? `<div class="msg sys">${esc(m.text)}</div>` : `<div class="msg ${m.from}"><span class="from">${m.from === "me" ? "You" : esc(tk.text.requester.first)}</span>${esc(m.text)}</div>`).join("");
@@ -16302,20 +16751,13 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
       : `<li><button class="reveal" data-h="step" ${i === ui.stepsShown ? "" : "disabled"}><span class="n">${i + 1}</span>${i === ui.stepsShown ? "Click to reveal step " + (i + 1) : "Hidden · reveal step " + i + " first"}</button></li>`).join("")}</ol>
 <div class="row" style="margin-top:10px">${tk.solutionShown ? "" : `<button class="btn small" data-h="sol">Show the solution</button>`}</div>
 ${tk.solutionShown ? `<div class="hint" style="margin-top:10px"><strong>Solution:</strong> ${esc(t.solution)}</div><div class="panel" style="margin-top:10px">${HTC.sopHtml(HTC.sopFor(t.id))}</div>` : ""}
-<p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>
-<div id="ai"></div>`;
+<p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>`;
     const b = $("[data-h=hint]:not([disabled])", el);
     if (b) b.addEventListener("click", () => { ui.showHints++; used(); renderHints(el, tk); changed(); });
     const st = $("[data-h=step]:not([disabled])", el);
     if (st) st.addEventListener("click", () => { ui.stepsShown++; used(); renderHints(el, tk); changed(); });
     const s = $("[data-h=sol]", el);
     if (s) s.addEventListener("click", () => { tk.solutionShown = true; renderHints(el, tk); });
-    HTC.aiBox($("#ai", el), () => {
-      const acts = HTC.ticketView(tk).log.map((a) => a.t + (a.cmd ? " " + a.cmd : "") + (a.u ? " " + a.u : "")).join("; ") || "nothing yet";
-      return "Ticket: " + tk.text.title + "\nUser's message: " + tk.text.body + "\nActions the trainee has taken so far: " + acts +
-        "\nThe trainee talks to the user in Company Chat and verifies identity with employee ID, manager and a one-time code sent from Directory." +
-        "\nTools: Ticket Queue, Company Chat, Directory, Remote Desktop (system, network, command prompt, printers, drives, display, Software Center, storage), Server Room (services on dc01, fs01, print01, web01), PC Shelf (loaner laptops), Asset Management (warranty claims), Mail Admin (mailbox size, online archive), Mail Security (quarantine), Documentation. Escalation teams: " + HTC.data.TEAMS.join(", ") + ".";
-    });
   }
 
   // ---------- result ----------
@@ -16896,7 +17338,6 @@ ${cmds.map((c) => `<div class="cmd-card"><code class="cmd-line">${esc(c)}</code>
 
   const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
   const isDone = (track, id) => !!(HTC.state.tracks[track] || {})[id];
-  const stripTags = (h) => String(h).replace(/<[^>]+>/g, "");
   // Mastery: a lesson is mastered after 2 clean runs (no hints, solutions or "type it for me"); a project after 1.
   const NEED = (it) => (it.kind === "project" ? 1 : 2);
   const recOf = (track, id) => (HTC.state.tracks[track] || {})[id];
@@ -17290,8 +17731,7 @@ ${!finished && S.step < steps.length - 1 ? `<p class="small muted">${steps.lengt
 ${!finished && HTC.explain ? HTC.explain.recallHtml(steps.map((st) => st.answer), simName) : ""}
 ${S.round > 1 ? `<p class="small muted">Practice round ${S.round}. Try it from memory: a clean run counts toward mastery.</p>` : ""}
 ${hintToggle()}
-<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
-<div id="ai"></div>`;
+<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>`;
       $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; S.clean = false; ctx.paintChallenge(); }));
       $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; S.clean = false; ctx.paintChallenge(); }));
       $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => { S.clean = false; api.type(steps[b.dataset.type].answer); }));
@@ -17300,9 +17740,6 @@ ${hintToggle()}
       if (HTC.explain) HTC.explain.wire(pane);
       wireHintToggle(pane, ctx.paintChallenge);
       if (finished) finish($("#doneBox", pane));
-      HTC.aiBox($("#ai", pane), () => "Course: " + ctx.track + " for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags((steps[S.step] || { text: "all tasks done" }).text) +
-        ". Recent commands: " + (isLab ? S.lab.devices.flatMap((d) => (d.state.history || []).slice(-3).map((h) => d.id + ": " + h)).join(" ; ") : (S.sim.history || []).slice(-6).join(" ; ")) +
-        ". This is a simulated " + (isLab ? "Cisco network lab (switches, routers and PCs; click a device for its console)" : "Ubuntu Bash shell") + ". Give a hint, never the full answer.");
     };
   }
 
@@ -17429,14 +17866,13 @@ ${hintsOn() ? hs.map((h) => `<div class="callout" style="margin:8px 0"><p style=
 ${hintToggle()}
 <div class="row">${hintsOn() && S.hintN < hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
 ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
-<div id="doneBox"></div><div id="ai"></div>`;
+<div id="doneBox"></div>`;
       const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; S.clean = false; ctx.paintChallenge(); });
       const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; S.clean = false; ctx.paintChallenge(); });
       const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { showMain(); ta.value = S.code = p.answer; paintGutter(); });
       $("[data-act=reset]", pane).addEventListener("click", () => { showMain(); ta.value = S.code = item.starter; S.part = 0; S.passed = false; S.results = null; paintGutter(); paintTests(); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);
       if (S.passed) finish($("#doneBox", pane));
-      HTC.aiBox($("#ai", pane), () => "Course: Python for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags(p.task || item.brief) + "\nLearner's code:\n" + S.code + (S.results && S.results.results ? "\nFailing tests: " + S.results.results.filter((t) => !t.ok).map((t) => t.msg).join("; ") : "") + "\nGive a hint, never the full answer.");
     };
   }
 
@@ -17460,12 +17896,14 @@ ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button cl
   <p class="small" style="margin:8px 0">${esc(info.blurb)}</p>
   <div class="meter good"><i style="width:${Math.round((doneN / items.length) * 100)}%"></i></div>
   <div class="row spread" style="margin-top:10px"><span class="small muted">${doneN} of ${items.length} done${next ? " · next: " + esc(next.title.replace(/^(Project|Capstone): /, "")) : " · complete"}</span>
-  <button class="btn small ${doneN ? "" : "primary"}" data-go="${t}" ${next ? `data-id="${next.id}"` : ""}>${!next ? "Review" : doneN ? "Continue" : "Start"}</button></div>
+  <span class="row">${!next ? `<button class="btn small" data-ccert="${t}">Certificate</button>` : ""}<button class="btn small ${doneN ? "" : "primary"}" data-go="${t}" ${next ? `data-id="${next.id}"` : ""}>${!next ? "Review" : doneN ? "Continue" : "Start"}</button></span></div>
 </article>`;
     };
+    const L = HTC.learnStats && HTC.learnStats();
     main.innerHTML = `
 <div class="pagehead"><div><h1>Courses</h1><p class="lead">Hands-on practice for every skill on the path, each in its own simulated environment. Lessons are short and one step at a time; every unit ends with a recap and a project, and every course ends with a big capstone.</p></div><div>${statBar()}</div></div>
-<div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on), a button that can type the command or fill the editor for you, and an AI coach that gives hints rather than answers.</p></div>
+<div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on) and a button that can type the command or fill the editor for you.</p></div>
+${L ? learnPath(L) : ""}
 ${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
       const mine = HTC.tracks.filter((t) => HTC.stageOfCourse(t) === s.id);
       const also = (HTC.data.stageCourses[s.id] || []).filter(([t]) => !mine.includes(t));
@@ -17473,11 +17911,31 @@ ${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
 ${mine.length ? `<div class="course-grid">${mine.map(card).join("")}</div>` : ""}
 ${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at this stage:</strong> ${also.map(([t, why]) => `<a href="#${t}">${esc(why)}</a>`).join(" · ")}</p>` : ""}</section>`;
     }).join("") : GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
+    $$("[data-ccert]", main).forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("course", b.dataset.ccert)));
+    $$("[data-rcert]", main).forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("rank", b.dataset.rcert)));
     $$("[data-go]", main).forEach((b) => b.addEventListener("click", () => { const t = b.dataset.go; if (b.dataset.id) open(t, b.dataset.id); else SESS[t] = { view: "map" }; location.hash = "#" + t; }));
   };
+  /** The learning path: rank, next reward, the rank ladder and progress by course. */
+  function learnPath(L) {
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const reward = (tier) => (tier ? "Badge + " + tier + " certificate" : "Starting rank");
+    return `<section class="panel learn-path">
+  <div class="lp-head">
+    <div><p class="small muted" style="margin:0">Your learning rank</p><h2 style="margin:2px 0">${esc(L.rank.name)}</h2>
+      <p class="small" style="margin:0">${L.done} of ${L.total} lessons and projects · ${L.mastered} exercises mastered · ${L.units} units complete</p></div>
+    <div class="lp-next">${L.next ? `<p class="small" style="margin:0 0 6px"><strong>${L.next.min - L.done}</strong> more to <strong>${esc(L.next.name)}</strong> (${esc(reward(L.next.tier))})</p><div class="meter good"><i style="width:${pct(L.done - L.rank.min, L.next.min - L.rank.min)}%"></i></div>` : `<p class="small" style="margin:0">Top rank reached.</p>`}</div>
+  </div>
+  <ol class="lp-ladder">${L.ranks.map(([min, name, tier], i) => `<li class="${i < L.rank.i ? "got" : i === L.rank.i ? "now" : ""}"><strong>${esc(name)}</strong><span class="small muted">${min} done</span><span class="small">${esc(reward(tier))}</span>${tier && i <= L.rank.i ? `<button class="btn small" data-rcert="${esc(name)}">Certificate</button>` : ""}</li>`).join("")}</ol>
+  <details class="lp-chart"><summary>Progress by course</summary>
+    <div class="lp-bars" role="list">${L.courses.filter((c) => c.n).map((c) => `<div class="lp-bar" role="listitem"><a href="#${c.t}">${esc(c.title)}</a>
+      <div class="lp-track" title="${c.d} of ${c.n} finished, ${c.m} of ${c.p} mastered"><i class="d" style="width:${pct(c.d, c.n)}%"></i><i class="m" style="width:${Math.round((pct(c.m, c.p) * pct(c.d, c.n)) / 100)}%"></i></div>
+      <span class="small muted">${c.d}/${c.n}</span></div>`).join("")}</div>
+    <p class="small muted" style="margin:8px 0 0"><span class="key d"></span> finished <span class="key m"></span> mastered (done again cleanly without hints)</p>
+  </details>
+</section>`;
+  }
   HTC.tracks.forEach((t) => (HTC.views[t] = (main) => render(main, t)));
   HTC.courseOpen = (track, id, phase) => open(track, id, phase);
-  HTC.courseMap = (track) => { SESS[track] = { view: "map" }; };
 })(window.HTC);
 
 </script>
@@ -17602,10 +18060,13 @@ ${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at th
     }).join("")}
     <h2>Stage certificates</h2>
     ${st.mastered
-      ? `<div class="cert-card"><p class="muted small" style="margin:0">HelpDesk to Cloud · practice certificate</p><h3 style="margin:8px 0">Help Desk Technician: stage mastered</h3><p style="margin:0">${esc(name)}</p><p class="small muted" style="margin:8px 0 0">${st.passed} tickets passed · average ${st.avg} · knowledge check ${HTC.state.helpdesk.quizBest}%</p></div><p class="small muted">A practice milestone from this free simulator, not an industry certification.</p>`
+      ? `<div class="cert-card"><p class="muted small" style="margin:0">HelpDesk to Cloud · practice certificate</p><h3 style="margin:8px 0">Help Desk Technician: stage mastered</h3><p style="margin:0">${esc(name)}</p><p class="small muted" style="margin:8px 0 0">${st.passed} tickets passed · average ${st.avg} · knowledge check ${HTC.state.helpdesk.quizBest}%</p><button class="btn small" style="margin-top:10px" id="stageCert">View certificate</button></div><p class="small muted">A practice milestone from this free simulator, not an industry certification.</p>`
       : `<p class="muted">Master a stage to earn its practice certificate here.</p>`}
   </section>
 </div>`;
+    const sc = main.querySelector("#stageCert");
+    if (sc) sc.addEventListener("click", () => HTC.certificate({ title: "Help Desk Technician", kind: "Stage certificate", tier: "gold",
+      detail: "for mastering the Help Desk stage: " + st.passed + " tickets passed with an average score of " + st.avg + ", and " + HTC.state.helpdesk.quizBest + "% on the knowledge check." }));
   };
 })(window.HTC);
 
@@ -17625,6 +18086,35 @@ ${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at th
   const title = (t) => (HTC.data.trackInfo[t] || {}).title || t;
   const tickets = () => HTC.state.helpdesk.history.filter((x) => !x.training);
   const LEVEL = HTC.LEVEL || 500; // XP per level (set with the titles in state.js)
+
+  // ---- Learn ranks: one ladder for all courses, by items finished. Each rank is a badge;
+  // from Practitioner up it also unlocks a certificate. ----
+  const LEARN_RANKS = [[0, "Novice"], [15, "Apprentice", "bronze"], [50, "Practitioner", "bronze"], [100, "Specialist", "silver"], [175, "Expert", "gold"], [250, "Master", "platinum"]];
+  /** Everything the Learn rewards need, worked out from saved progress. */
+  HTC.learnStats = () => {
+    const tracks = HTC.tracks || Object.keys(HTC.state.tracks), M = HTC.learnMastery;
+    const courses = tracks.map((t) => {
+      const c = HTC.data.courses[t], its = items(t), prac = M ? its.filter(M.practicable) : [];
+      return { t, title: title(t), n: its.length, d: its.filter((i) => done(t, i.id)).length, m: M ? prac.filter((i) => M.isMastered(t, i)).length : 0, p: prac.length,
+        units: c ? c.units.filter((u) => u.items.every((i) => done(t, i.id))).length : 0, cap: its.some((i) => i.capstone && done(t, i.id)) };
+    });
+    const sum = (k) => courses.reduce((a, c) => a + c[k], 0), d = sum("d");
+    const i = LEARN_RANKS.filter(([min]) => d >= min).length - 1, next = LEARN_RANKS[i + 1] || null;
+    return { courses, done: d, total: sum("n"), mastered: sum("m"), practicable: sum("p"), units: sum("units"),
+      rank: { i, min: LEARN_RANKS[i][0], name: LEARN_RANKS[i][1], tier: LEARN_RANKS[i][2] }, next: next && { min: next[0], name: next[1], tier: next[2] }, ranks: LEARN_RANKS };
+  };
+  /** Course or rank certificate for the Learn side. */
+  HTC.learnCertificate = (kind, key) => {
+    const L = HTC.learnStats();
+    if (kind === "course") {
+      const c = L.courses.find((x) => x.t === key);
+      HTC.certificate({ title: c.title, kind: "Course certificate", tier: c.m === c.p ? "platinum" : "gold",
+        detail: "for completing all " + c.n + " lessons, projects and challenges of the " + c.title + " course in a simulated hands-on environment" + (c.m === c.p ? ", with every exercise mastered without hints." : ".") });
+    } else {
+      const r = LEARN_RANKS.find((x) => x[1] === key);
+      HTC.certificate({ title: key + " learner", kind: "Learning rank certificate", tier: r[2], detail: "for finishing " + L.done + " hands-on lessons and projects across " + L.courses.filter((c) => c.d).length + " courses, reaching the rank of " + key + "." });
+    }
+  };
 
   /** Certificates for resolved tickets, a ladder like a real service desk career. */
   const CERTS = [
@@ -17661,6 +18151,10 @@ ${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at th
       ["xp-5000", "5,000 XP", "Earn 5,000 XP", HTC.state.xp >= 5000],
       ["xp-15000", "15,000 XP", "Earn 15,000 XP", HTC.state.xp >= 15000],
     ];
+    const L = HTC.learnStats();
+    LEARN_RANKS.slice(1).forEach(([min, name]) => list.push(["learn-" + name.toLowerCase(), name + " learner", "Finish " + min + " lessons and projects", L.done >= min]));
+    list.push(["units-10", "Unit by unit", "Finish 10 whole units", L.units >= 10], ["mastered-25", "Muscle memory", "Master 25 exercises (clean runs, no hints)", L.mastered >= 25],
+      ["mastered-100", "Second nature", "Master 100 exercises", L.mastered >= 100], ["practicals", "Real-world ready", "Finish all 8 Linux practicals", items("linux").filter((i) => i.practical).every((i) => done("linux", i.id))]);
     tracks.forEach((t) => { const its = items(t); if (its.length) list.push(["course-" + t, title(t) + " graduate", "Finish every item in " + title(t), its.every((i) => done(t, i.id))]); });
     return list.map(([id, name, need, ok]) => ({ id, name, need, ok }));
   }
@@ -17749,12 +18243,11 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
   };
 
   function wireCerts(main) {
+    main.querySelectorAll("[data-ccert]").forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("course", b.dataset.ccert)));
     main.querySelectorAll("[data-cert]").forEach((b) => b.addEventListener("click", () => {
-      const name = b.dataset.cert;
-      const w = window.open("", "_blank");
-      if (!w) return HTC.toast("Allow pop-ups to view the certificate");
-      w.document.write(`<!doctype html><title>${esc(name)}</title><body style="font-family:Georgia,serif;text-align:center;padding:60px;border:12px double #b8860b;margin:30px"><p style="letter-spacing:.2em">HELPDESK TO CLOUD · PRACTICE CERTIFICATE</p><h1 style="font-size:40px;margin:10px 0">${esc(name)}</h1><p>awarded to</p><h2>${esc(HTC.state.name || "Technician")}</h2><p>for resolving ${CERTS.find((c) => c[1] === name)[0]}+ simulated help desk tickets with a passing score.</p><p style="color:#666">${new Date().toLocaleDateString()} · Practice achievement, not an industry credential.</p></body>`);
-      w.document.close();
+      const name = b.dataset.cert, i = CERTS.findIndex((c) => c[1] === name), n = CERTS[i][0];
+      HTC.certificate({ title: name, kind: "Help desk certificate", tier: ["bronze", "bronze", "silver", "silver", "gold", "platinum"][i],
+        detail: "for resolving " + n + " help desk tickets with a passing score: verifying identity, classifying, fixing and documenting each one." });
     }));
   }
 
@@ -17797,6 +18290,7 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
 <div class="stat-row" style="margin-top:14px">
   <div class="stat"><span class="small muted">Help desk rank</span><strong>${esc(hd.rank)}</strong><span class="small muted">${passed.length} tickets passed</span></div>
   <div class="stat"><span class="small muted">Desk certificate</span><strong>${cert ? esc(cert[1]) : "None yet"}</strong><span class="small muted">${nextCert ? "Next at " + nextCert[0] + " tickets" : "All earned"}</span></div>
+  <div class="stat"><span class="small muted">Learn rank</span><strong>${esc(HTC.learnStats().rank.name)}</strong><span class="small muted"><a href="#learn">See the ladder</a></span></div>
   <div class="stat"><span class="small muted">Courses finished</span><strong>${finished}<span class="small muted"> / ${rows.length}</span></strong><span class="small muted">${caps} capstone${caps === 1 ? "" : "s"}</span></div>
   <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${st.streak.days}-day streak</span></div>
   ${placed ? `<div class="stat"><span class="small muted">Career stage</span><strong>${esc(placed.title)}</strong><span class="small muted">From your placement</span></div>` : ""}
@@ -17813,8 +18307,8 @@ ${hd.mastered ? `<p class="callout good">Help Desk stage mastered.</p>` : ""}
 </details>
 
 <details class="pgroup" open><summary><h2>Courses</h2></summary>
-<table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th></tr></thead><tbody>
-${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td></tr>`).join("")}
+<table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th><th>Certificate</th></tr></thead><tbody>
+${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td><td>${r.n && r.d === r.n ? `<button class="btn small" data-ccert="${r.t}">View</button>` : `<span class="small muted">${r.n - r.d} to go</span>`}</td></tr>`).join("")}
 </tbody></table>
 </details>
 
@@ -17873,7 +18367,6 @@ ${kudos.length ? `<div class="kudos">${kudos.map((k) => `<blockquote><p>“${esc
     cloudsec: { courses: [["kubernetes", "Kubernetes: Secrets, RBAC-style access, troubleshooting"], ["docker", "Docker: images and registries"], ["python", "Python: automation capstones"], ["git", "Git: push protection and pull requests"]], practice: ["Every capstone, from memory, until mastered", "Practice rounds until every lesson shows ★"] },
   };
 
-  const stageIds = () => HTC.data.stages.map((s) => s.id);
   /** Stage index the learner is placed at (0 = Help Desk). */
   HTC.placementStage = () => { const p = HTC.state.placement; return p && typeof p.stage === "number" ? p.stage : 0; };
   HTC.studyPlanHtml = () => {
@@ -17975,7 +18468,6 @@ ${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See
     };
     next();
   }
-  HTC.placementStageIds = stageIds;
 })(window.HTC);
 
 </script>
@@ -18111,7 +18603,7 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
 </script>
 <script>
 /* js/views/options.js */
-// Settings: name, AI coach, backup/restore, reset.
+// Settings: name, appearance, hints, backup/restore, reset.
 (function (HTC) {
   "use strict";
   const { esc, $, $$ } = HTC;
@@ -18129,15 +18621,6 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
   <p class="small muted" style="margin-top:0">Theme, background and layout. Saved in this browser and applied right away.</p>
   <div class="appearance">${Object.entries(HTC.APPEARANCE).map(([k, opts]) => `<label class="field">${{ theme: "Theme", bg: "Background", width: "Page width", density: "Spacing", text: "Text size" }[k]}<select data-ui="${k}">${opts.map(([v, l]) => `<option value="${v}" ${(document.documentElement.getAttribute(k === "theme" ? "data-theme" : "data-" + k) === v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`).join("")}</div>
   <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="uireset">Back to the defaults</button></div>
-</section>
-<section class="panel" style="max-width:720px;margin-top:16px">
-  <h2 style="margin-top:0">Pair your Claude</h2>
-  <p class="small">AI is optional. It powers the hint coach and lets you chat with ticket callers in your own words. It uses <strong>your own Claude account</strong>: no API key, nothing to copy. Without it, callers use scripted replies.</p>
-  <p id="aiState" class="small muted">Checking…</p>
-  <ol class="small pair-steps"><li>In another tab, <a href="https://claude.ai/login" target="_blank" rel="noopener noreferrer">sign in to Claude</a>, the same way you'd sign in to your email.</li><li><a href="${esc(HTC.CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open HelpDesk to Cloud in Claude</a>. Bookmark it.</li><li>Use the simulator from that tab. Your progress there is saved with your Claude account.</li></ol>
-  <label class="field" style="margin-top:10px">Ticket chat
-    <select id="chatMode"><option value="auto" ${HTC.settings.chatMode !== "scripted" ? "selected" : ""}>Use AI for callers when available</option><option value="scripted" ${HTC.settings.chatMode === "scripted" ? "selected" : ""}>Always use scripted callers (no AI)</option></select></label>
-  <div class="row" style="margin-top:10px"><button class="btn primary" id="saveKey">Save</button></div>
 </section>
 <section class="panel" style="max-width:720px;margin-top:16px">
   <h2 style="margin-top:0">Course hints</h2>
@@ -18167,14 +18650,10 @@ ${HTC.data.stages.map((s) => { const mine = list.filter((r) => r.stages[0] === s
   <div id="confirm"></div>
 </section>`;
 
-    HTC.ai.provider().then((p) => {
-      { const el = $("#aiState", main); el.textContent = p === "claude" ? "✓ Paired: you're in Claude, so the coach and callers use your Claude account." : "Not paired here. Follow the steps below to use your Claude."; el.className = "small " + (p === "claude" ? "ok-t" : "muted"); }
-    });
     $("#stepHints", main).addEventListener("change", (e) => { HTC.settings.stepHints = e.target.checked; HTC.saveSettings(); HTC.toast("Step-by-step hints " + (e.target.checked ? "on" : "off")); });
     $("#saveName", main).addEventListener("click", () => { HTC.state.name = $("#nm", main).value.trim(); HTC.save(); HTC.renderWho(); HTC.toast("Name saved"); });
     $$("[data-ui]", main).forEach((sel) => sel.addEventListener("change", () => { HTC.settings["ui_" + sel.dataset.ui] = sel.value; HTC.saveSettings(); HTC.applyAppearance(HTC.settings); }));
     $("[data-act=uireset]", main).addEventListener("click", () => { Object.keys(HTC.APPEARANCE).forEach((k) => delete HTC.settings["ui_" + k]); HTC.saveSettings(); HTC.applyAppearance(HTC.settings); HTC.views.options(main); });
-    $("#saveKey", main).addEventListener("click", () => { HTC.settings.chatMode = $("#chatMode", main).value; HTC.saveSettings(); HTC.toast("Saved"); HTC.views.options(main); });
     // ---- backup files ----
     const undo = $("#undoUpd", main);
     if (undo) undo.addEventListener("click", () => { try { HTC.restoreUpdateBackup(); HTC.renderWho(); $("#bkMsg", main).textContent = "Progress restored from the automatic backup."; } catch (err) { $("#bkMsg", main).textContent = err.message; } });

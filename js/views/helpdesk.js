@@ -44,7 +44,7 @@
 
   function ensureShift() {
     if (!S.world) { S.world = HTC.makeWorld(); S.shiftStart = Date.now(); S.closed = 0; }
-    while (S.queue.length < 3) S.queue.push(HTC.newTicket(null, S.world));
+    while (S.queue.length < 3) S.queue.push(HTC.newTicket(null, S.world, S.queue.concat(S.mine).map((t) => t.tpl.id)));
   }
   const active = () => S.mine.find((t) => t.id === S.activeId) || null;
 
@@ -338,7 +338,7 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
     const ch = tk.chat;
     el.innerHTML = `
 <div class="chat">
-  <div class="chat-head"><span><span class="dot"></span>${esc(tk.text.requester.name)} · ${esc(tk.text.requester.title)}</span><span class="small muted" data-mode></span></div>
+  <div class="chat-head"><span><span class="dot"></span>${esc(tk.text.requester.name)} · ${esc(tk.text.requester.title)}</span></div>
   <div class="chat-log" id="clog" aria-live="polite"></div>
   <div class="typing" id="typing" hidden>${esc(tk.text.requester.first)} is typing…</div>
   <div class="chat-input">
@@ -347,7 +347,6 @@ ${tk.training ? `<div class="panel" id="guide"></div>` : ""}
   </div>
 </div>
 <p class="small muted">Verification codes and temporary passwords are sent from the Directory.</p>`;
-    HTC.caller.mode().then((m) => { const x = $("[data-mode]", el); if (x) x.textContent = m === "ai" ? "AI caller: ask anything" : "Scripted caller (turn on AI in Settings for free-form chat)"; });
     const log = $("#clog", el);
     const paint = () => {
       log.innerHTML = ch.msgs.map((m) => m.from === "sys" ? `<div class="msg sys">${esc(m.text)}</div>` : `<div class="msg ${m.from}"><span class="from">${m.from === "me" ? "You" : esc(tk.text.requester.first)}</span>${esc(m.text)}</div>`).join("");
@@ -869,20 +868,13 @@ ${ui.pendingPc ? `<div class="hint"><p>Connecting to <strong>${esc(ui.pendingPc)
       : `<li><button class="reveal" data-h="step" ${i === ui.stepsShown ? "" : "disabled"}><span class="n">${i + 1}</span>${i === ui.stepsShown ? "Click to reveal step " + (i + 1) : "Hidden · reveal step " + i + " first"}</button></li>`).join("")}</ol>
 <div class="row" style="margin-top:10px">${tk.solutionShown ? "" : `<button class="btn small" data-h="sol">Show the solution</button>`}</div>
 ${tk.solutionShown ? `<div class="hint" style="margin-top:10px"><strong>Solution:</strong> ${esc(t.solution)}</div><div class="panel" style="margin-top:10px">${HTC.sopHtml(HTC.sopFor(t.id))}</div>` : ""}
-<p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>
-<div id="ai"></div>`;
+<p class="small muted" style="margin-top:12px">Exam objectives: ${t.obj.map(esc).join(" · ")}</p>`;
     const b = $("[data-h=hint]:not([disabled])", el);
     if (b) b.addEventListener("click", () => { ui.showHints++; used(); renderHints(el, tk); changed(); });
     const st = $("[data-h=step]:not([disabled])", el);
     if (st) st.addEventListener("click", () => { ui.stepsShown++; used(); renderHints(el, tk); changed(); });
     const s = $("[data-h=sol]", el);
     if (s) s.addEventListener("click", () => { tk.solutionShown = true; renderHints(el, tk); });
-    HTC.aiBox($("#ai", el), () => {
-      const acts = HTC.ticketView(tk).log.map((a) => a.t + (a.cmd ? " " + a.cmd : "") + (a.u ? " " + a.u : "")).join("; ") || "nothing yet";
-      return "Ticket: " + tk.text.title + "\nUser's message: " + tk.text.body + "\nActions the trainee has taken so far: " + acts +
-        "\nThe trainee talks to the user in Company Chat and verifies identity with employee ID, manager and a one-time code sent from Directory." +
-        "\nTools: Ticket Queue, Company Chat, Directory, Remote Desktop (system, network, command prompt, printers, drives, display, Software Center, storage), Server Room (services on dc01, fs01, print01, web01), PC Shelf (loaner laptops), Asset Management (warranty claims), Mail Admin (mailbox size, online archive), Mail Security (quarantine), Documentation. Escalation teams: " + HTC.data.TEAMS.join(", ") + ".";
-    });
   }
 
   // ---------- result ----------

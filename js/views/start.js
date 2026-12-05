@@ -9,7 +9,7 @@
     ["Work tickets like the real job", "Open a ticket from the Help Desk queue. Chat with the user (no phone calls), verify who they are, then fix it with the Directory and Remote Desktop tools, or escalate it."],
     ["Learn from every ticket", "When you close a ticket you get a score and the official procedure for it. Ticket records keeps your chat, actions and notes so you can review them later."],
     ["Learn Linux, Python and Cisco from zero", "Each lesson is Learn first, then Practice right after in a realistic terminal. Every few lessons, a project puts it all together."],
-    ["Your progress saves itself", "It's kept in this browser (and your Claude account, if you opened this inside Claude). Settings has backup, your name and optional AI."],
+    ["Your progress saves itself", "It's kept in this browser (and your Claude account, if you opened this inside Claude). Settings has backup, your name and appearance."],
   ];
 
   function showTour(i) {
@@ -67,7 +67,7 @@
 <tr><td></td><td><a href="#records">Ticket records</a></td><td>Review past tickets next to the procedure they should follow</td></tr>
 <tr><td>Learn</td><td><a href="#learn">All courses</a>: <a href="#linux">Linux</a> · <a href="#windows">Windows PowerShell</a> · <a href="#macos">Mac Terminal</a> · <a href="#ccna">Networking</a> · <a href="#python">Python</a> · <a href="#git">Git and GitHub</a> · <a href="#docker">Docker</a> · <a href="#kubernetes">Kubernetes</a></td><td>Courses from zero on a journey map: lessons one step at a time, a recap quiz and a project per unit, and a capstone per course</td></tr>
 <tr><td>Reference</td><td><a href="#procedures">Policies and procedures</a></td><td>The organization's rules, a procedure for every ticket type, how scoring works</td></tr>
-<tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, AI, backup, reset</td></tr>
+<tr><td>You</td><td><a href="#profile">Profile</a> · <a href="#options">Settings</a></td><td>Progress and certificates · name, appearance, backup, reset</td></tr>
 </tbody></table></div>
 
 <h2>How the courses work</h2>
@@ -87,14 +87,13 @@
       <li><strong>Python is real.</strong> It runs in your browser using Pyodide (downloaded the first time you run code).</li>
       <li><strong>Content is separate from code.</strong> Tickets, procedures and lessons are plain data files, so adding a lesson doesn't mean touching the engine.</li>
       <li><strong>Your progress</strong> is saved in your browser. Opened inside Claude, it also syncs to your account.</li>
-      <li><strong>AI is optional.</strong> Without it, the caller chat uses scripted replies and everything still works.</li>
     </ul>
-    <p class="small muted">Free and open source for learners. Full technical guide: <code>docs/ARCHITECTURE.md</code> in the GitHub repository.</p>
+    <p class="small muted">Free and open source for learners. Want to help build it? Open <a href="contribute.html">the contributor guide</a>: a map of every file and a ticket builder. Full technical guide: <code>docs/ARCHITECTURE.md</code>.</p>
   </div>
   <div class="example" style="margin:0;white-space:pre;overflow-x:auto">index.html            <span class="d">the page and menu</span>
-css/styles.css        <span class="d">dark theme and layout</span>
+css/styles.css        <span class="d">themes and layout</span>
 js/
-  util, state, ai     <span class="d">helpers, saving progress, optional AI</span>
+  util, state, auth   <span class="d">helpers, saving progress, sign-in</span>
   data/               <span class="d">content: tickets, policies, courses</span>
   sim/                <span class="d">simulators: terminal, linux (+ macos,</span>
                       <span class="d">git, docker, kube), powershell, ios,</span>

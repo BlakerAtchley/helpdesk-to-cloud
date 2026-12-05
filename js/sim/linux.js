@@ -289,7 +289,6 @@
   const pad = (t, n) => (String(t) + " ".repeat(n)).slice(0, n);
   const lpad = (t, n) => String(t).padStart(n);
   const ok = (text, status) => ({ text: text == null ? "" : text, status: status || 0 });
-  const NEEDS_ROOT = (what) => ({ err: what + ": Permission denied (are you root? try sudo)" });
 
   // ---------- processes and services ----------
   function svcStart(s, name) {

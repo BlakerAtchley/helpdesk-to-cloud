@@ -4,13 +4,13 @@ A free, hands-on IT career simulator. Start on the help desk working realistic t
 
 Built by a career changer, for anyone breaking into tech who wants practice that feels like the job, not just flashcards.
 
-> **Status:** Draft 10 (version 1.10.5; see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
+> **Status:** Version 1.11.0 (see the [changelog](CHANGELOG.md)). The Help Desk stage and full beginner courses in Linux, Python, Networking, Windows PowerShell, Mac Terminal, Git, Docker and Kubernetes are playable. Later stages are planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## What you can do
 
 - **Start with a guided training ticket.** A short tour and a first ticket with a checklist that ticks itself off as you work.
 - **Work a help desk shift.** A workstation with a tool bar (Ticket Queue, Company Chat, Directory, Remote Desktop, Server Room, PC Shelf, Asset Management, Mail Admin, Mail Security, Documentation) and the ticket you're working on beside it. Hold up to four tickets at once.
-  - 24 ticket types with randomized people and computers: passwords, lockouts, MFA, access, networking, DNS, printers, drives, Group Policy, displays, software, disk space, a stopped print server, a dead laptop under warranty, a full mailbox, quarantined email, phishing and outages.
+  - 45 ticket types with randomized people and computers: passwords, lockouts, MFA, new hires, transfers and leavers, networking, DHCP and DNS, printers, drives, Group Policy, displays and projectors, software, disk space, stopped servers, broken and stolen laptops, mailboxes and inbox rules, quarantined email, hacked mailboxes, phishing, found USB drives and outages. The queue never repeats a ticket type that's open or one of your last eight.
   - Talk to users in chat. Verify identity with employee ID, manager and a one-time code sent to their phone. Temporary passwords are generated and sent for you.
   - Classify with two plain questions (how many people? can they work?) instead of memorizing a matrix.
 - **Remote into the user's PC** on a Windows 11-style desktop: Start menu with search, taskbar, File Explorer, Settings (system, display, network, printers, storage), Command Prompt and Software Center.
@@ -60,10 +60,6 @@ No install and no build step.
 
 Progress saves automatically in your browser (the top bar shows when it last saved). In **Settings → Your progress and data** you can download a backup file, restore one, or reset a single category (Help Desk, one course, XP and streak, or settings) without touching the rest.
 
-### Optional AI
-
-The simulator works fully without AI. To turn on AI hints and AI-played callers, **pair your Claude**: sign in to Claude in a browser tab and open the simulator there (Settings → Pair your Claude). AI then runs on your own Claude account. No API keys are used or stored.
-
 ## How it's built
 
 No server, no database, no build step: plain HTML, CSS and JavaScript that run in the browser, so beginners can read it and contribute. Content (tickets, policies, lessons) lives in data files separate from the simulators and screens.
@@ -73,7 +69,6 @@ index.html            the page and menu
 css/styles.css        themes, backgrounds and layout
 js/util.js            helpers (escaping, toast, temporary passwords)
 js/state.js           progress storage (localStorage, optional Claude account sync)
-js/ai.js              optional AI (hint coach and AI caller)
 js/data/              content: career stages, tickets + grading, policies + procedures,
                       how-to articles, quiz, subnetting drills, and the three courses
 js/sim/               simulators: shared terminal, Linux shell, Cisco router and
@@ -88,7 +83,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit togethe
 
 ## Contributing
 
-New tickets, lessons and fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+New tickets, lessons and fixes are welcome. Start with **`contribute.html`**: open it in a browser for a map of every file, step-by-step guides for common changes, and a ticket builder that writes the code for you. Then read [CONTRIBUTING.md](CONTRIBUTING.md), the code rules in [AGENTS.md](AGENTS.md) (we follow [ponytail](https://github.com/DietrichGebert/ponytail): the least code that works) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

@@ -6,6 +6,9 @@ By contributing, you agree that your code is licensed under the PolyForm Noncomm
 
 ## Getting started
 
+Open `contribute.html` in a browser first: it maps every file, walks through common changes, and has a ticket builder. Code rules are in `AGENTS.md`.
+
+
 1. Fork the repo and clone your fork.
 2. Open `index.html` in a browser. There's no build step.
 3. Make your change on a new branch, for example `ticket/vpn-not-connecting`.

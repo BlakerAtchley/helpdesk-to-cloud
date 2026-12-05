@@ -2,7 +2,7 @@
 // - Everywhere: the browser's localStorage (one person, one browser), or memory if it's blocked.
 // - When opened as a Claude artifact: also the artifact's private per-person
 //   database, keyed to the viewer's Claude account, so history follows each person across devices.
-// Settings (including any AI key) stay in localStorage only and never sync.
+// Settings stay in localStorage only and never sync.
 (function (HTC) {
   "use strict";
 
@@ -59,7 +59,7 @@
 
   // ---- Keep progress through updates ----
   // The app version. Bump it with every release (see CONTRIBUTING.md); a change triggers the backup below.
-  HTC.VERSION = "1.10.5";
+  HTC.VERSION = "1.11.0";
   const BACKUP_KEY = KEY + ":backup";
   let loaded = readLocal(KEY);
   // A signed-in Claude or owner account with nothing saved yet adopts the progress this browser saved
@@ -88,9 +88,9 @@
     HTC.save();
   };
   if (HTC.updatedFrom) setTimeout(() => HTC.toast && HTC.toast("Updated to v" + HTC.VERSION + ". Your progress carried over."), 900);
-  HTC.settings = Object.assign({ chatMode: "auto" }, readLocal(SETTINGS_KEY) || {});
-  // API keys are no longer supported (AI pairs with the learner's Claude account): drop any saved one.
-  if ("aiKey" in HTC.settings || "aiModel" in HTC.settings) { delete HTC.settings.aiKey; delete HTC.settings.aiModel; writeLocal(SETTINGS_KEY, HTC.settings); }
+  HTC.settings = Object.assign({}, readLocal(SETTINGS_KEY) || {});
+  // AI was removed in 1.11.0: drop settings older versions saved for it.
+  if (["aiKey", "aiModel", "chatMode"].some((k) => k in HTC.settings)) { ["aiKey", "aiModel", "chatMode"].forEach((k) => delete HTC.settings[k]); writeLocal(SETTINGS_KEY, HTC.settings); }
 
   // ---- optional cloud copy (Claude artifact only) ----
   let remote = null; // { ref } once connected
@@ -193,7 +193,7 @@
     const f = fresh();
     if (cat === "helpdesk") HTC.state.helpdesk = f.helpdesk;
     else if (cat === "xp") { HTC.state.xp = 0; HTC.state.streak = f.streak; HTC.state.activity = {}; HTC.state.badges = {}; }
-    else if (cat === "settings") { HTC.settings = { chatMode: "auto" }; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
+    else if (cat === "settings") { HTC.settings = {}; HTC.saveSettings(); if (HTC.applyAppearance) HTC.applyAppearance(HTC.settings); return; }
     else HTC.state.tracks[cat] = {};
     HTC.save();
   };
