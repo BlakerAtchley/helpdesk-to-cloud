@@ -7,7 +7,6 @@
   const H = "/home/student";
   const ran = (l, re) => !!l && re.test(l.cmd);
   const out = (l, re) => !!l && re.test(l.out || "");
-  const okRun = (l, re) => ran(l, re) && l.status === 0;
   const ex = (lines) => `<div class="example">${lines}</div>`;
   const P = "<span class=\"g\">student@web01</span>:~$ ";
   const repo = (s, p) => GT().repoAt(s, p || H + "/home-lab");

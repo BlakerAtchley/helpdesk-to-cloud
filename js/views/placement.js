@@ -35,7 +35,6 @@
     cloudsec: { courses: [["kubernetes", "Kubernetes: Secrets, RBAC-style access, troubleshooting"], ["docker", "Docker: images and registries"], ["python", "Python: automation capstones"], ["git", "Git: push protection and pull requests"]], practice: ["Every capstone, from memory, until mastered", "Practice rounds until every lesson shows ★"] },
   };
 
-  const stageIds = () => HTC.data.stages.map((s) => s.id);
   /** Stage index the learner is placed at (0 = Help Desk). */
   HTC.placementStage = () => { const p = HTC.state.placement; return p && typeof p.stage === "number" ? p.stage : 0; };
   HTC.studyPlanHtml = () => {
@@ -137,5 +136,4 @@ ${HTC.studyPlanHtml()}<div class="row"><a class="btn primary" href="#career">See
     };
     next();
   }
-  HTC.placementStageIds = stageIds;
 })(window.HTC);

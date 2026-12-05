@@ -42,6 +42,7 @@ Each unit is a few Learn → Practice lessons followed by a project.
 - [x] Placement questionnaire and per-stage study plan (Draft 8)
 - [x] Adaptive placement check, study sessions, courses by stage, free resources, sign-in and admin (Draft 9)
 - [x] Owner account, Claude pairing, appearance themes and layout, sign-in name rules (Draft 10)
+- [x] 45 help desk tickets with no repeats, top-tier certificates, learning ranks and chart, contributor guide; AI removed (1.11.0)
 - [ ] Host on Azure Static Web Apps with GitHub sign-in and the `admin` role assigned to the owner
 - [ ] Accessibility audit (screen reader pass, keyboard-only pass)
 - [ ] Automated tests (Playwright) run in GitHub Actions

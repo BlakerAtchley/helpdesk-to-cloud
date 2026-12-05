@@ -14,7 +14,7 @@ All the code shares one global object, `window.HTC`:
 | `HTC.sim` | Simulators: terminal, Linux, Cisco IOS, Windows command prompt, Python |
 | `HTC.views` | One function per page; each draws its page into `<main>` |
 | `HTC.state` | The learner's saved progress |
-| `HTC.settings` | Settings such as the optional AI key (kept in this browser only, never synced) |
+| `HTC.settings` | Appearance and hint settings (kept in this browser only, never synced) |
 
 Why a global instead of modules? So the app opens from a double-clicked file (`file://`), from GitHub Pages, and as a Claude artifact, with nothing to install.
 
@@ -25,13 +25,15 @@ index.html            page frame, grouped menu, and the script list (order matte
 css/styles.css        dark theme; the comment at the top explains the design choices
 js/
   util.js             HTC.esc (escape HTML), $, toast, copy, HTC.tempPassword
-  state.js            load/save progress; optional sync to a Claude account
-  ai.js               optional AI, paired with the learner's own Claude account (no API keys)
+  state.js            load/save progress, XP rules and titles; optional sync to a Claude account
+  certificate.js      draws every certificate (SVG border, seal, print layout)
+  contribute.js       the contributor guide page (contribute.html)
   data/
     career.js         the six stages and their certifications; course descriptions
     kb.js             how-to articles
     policies.js       IT policies (POL-xx) and one procedure per ticket type (SOP-xxx-xx)
-    tickets.js        24 ticket templates, the fake company generator, and grading
+    tickets.js        the fake company generator, the first 24 tickets, and grading
+    tickets-2.js      21 more tickets, each with its caller's answers and a `sop` name
     quiz.js           Help Desk knowledge check
     subnet.js         IPv4 math, subnetting question generator, worked solutions
     course-linux.js   Linux course, units 1-2
@@ -86,10 +88,9 @@ js/
 
 `caller.js` answers as the user.
 
-- **AI on:** it sends a role-play prompt (who they are, what they know, whether the problem is fixed yet) to `HTC.ai.ask`.
-- **AI off:** it matches the learner's message against simple patterns (employee ID, manager, computer name, "try again now"...) and replies from a per-ticket fact list.
+It matches the learner's message against patterns (employee ID, manager, computer name, cables and lights, "try again now"...) and replies from the ticket's facts (`FACTS`, `PHYS`), so every answer fits the ticket. (An optional AI caller was removed in 1.11.0: its replies were too generic to train on.)
 
-Both modes record what the learner asked for in `tk.chat.learned`, which the Directory uses during identity verification.
+It records what the learner asked for in `tk.chat.learned`, which the Directory uses during identity verification.
 
 ## How a lesson works
 
@@ -128,9 +129,7 @@ A course is a list of units; a unit is a list of items. Each item is a lesson or
 
 ### Adding a ticket type
 
-1. Add a template to `T` in `js/data/tickets.js` with `setup`, `check`, `hints`, `solution`, `kb` and `obj`.
-2. Add its caller facts to `FACTS` in `js/sim/caller.js`.
-3. Add its procedure to `HTC.data.sops` in `js/data/policies.js`.
+Use the ticket builder in `contribute.html`, or copy a block in `js/data/tickets-2.js`. One block holds everything: `setup`, `check`, `hints`, `solution`, `facts` (what the caller says) and `sop` (the procedure's name; its steps are built from `solution`). New tickets should use actions the tools already log (see the list in `tickets-2.js`), so no engine code changes.
 
 ## How a CCNA lab works
 

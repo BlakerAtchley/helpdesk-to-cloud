@@ -15,7 +15,6 @@
 
   const allItems = (c) => c.units.flatMap((u, ui) => u.items.map((it) => Object.assign({ unit: u.title, unitIndex: ui }, it)));
   const isDone = (track, id) => !!(HTC.state.tracks[track] || {})[id];
-  const stripTags = (h) => String(h).replace(/<[^>]+>/g, "");
   // Mastery: a lesson is mastered after 2 clean runs (no hints, solutions or "type it for me"); a project after 1.
   const NEED = (it) => (it.kind === "project" ? 1 : 2);
   const recOf = (track, id) => (HTC.state.tracks[track] || {})[id];
@@ -409,8 +408,7 @@ ${!finished && S.step < steps.length - 1 ? `<p class="small muted">${steps.lengt
 ${!finished && HTC.explain ? HTC.explain.recallHtml(steps.map((st) => st.answer), simName) : ""}
 ${S.round > 1 ? `<p class="small muted">Practice round ${S.round}. Try it from memory: a clean run counts toward mastery.</p>` : ""}
 ${hintToggle()}
-<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>
-<div id="ai"></div>`;
+<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="reset">Reset the lab</button></div>`;
       $$("[data-hint]", pane).forEach((b) => b.addEventListener("click", () => { S.hints[b.dataset.hint] = true; S.clean = false; ctx.paintChallenge(); }));
       $$("[data-ans]", pane).forEach((b) => b.addEventListener("click", () => { S.answers[b.dataset.ans] = true; S.clean = false; ctx.paintChallenge(); }));
       $$("[data-type]", pane).forEach((b) => b.addEventListener("click", () => { S.clean = false; api.type(steps[b.dataset.type].answer); }));
@@ -419,9 +417,6 @@ ${hintToggle()}
       if (HTC.explain) HTC.explain.wire(pane);
       wireHintToggle(pane, ctx.paintChallenge);
       if (finished) finish($("#doneBox", pane));
-      HTC.aiBox($("#ai", pane), () => "Course: " + ctx.track + " for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags((steps[S.step] || { text: "all tasks done" }).text) +
-        ". Recent commands: " + (isLab ? S.lab.devices.flatMap((d) => (d.state.history || []).slice(-3).map((h) => d.id + ": " + h)).join(" ; ") : (S.sim.history || []).slice(-6).join(" ; ")) +
-        ". This is a simulated " + (isLab ? "Cisco network lab (switches, routers and PCs; click a device for its console)" : "Ubuntu Bash shell") + ". Give a hint, never the full answer.");
     };
   }
 
@@ -548,14 +543,13 @@ ${hintsOn() ? hs.map((h) => `<div class="callout" style="margin:8px 0"><p style=
 ${hintToggle()}
 <div class="row">${hintsOn() && S.hintN < hints.length ? `<button class="btn small" data-act="hint">Next hint (${S.hintN + 1} of ${hints.length})</button>` : ""}${!hintsOn() || S.answer ? "" : `<button class="btn small ghost" data-act="answer">Show a solution</button>`}<button class="btn small ghost" data-act="reset">Start over</button></div>
 ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button class="btn small" data-act="use">Put it in the editor</button>` : ""}
-<div id="doneBox"></div><div id="ai"></div>`;
+<div id="doneBox"></div>`;
       const h = $("[data-act=hint]", pane); if (h) h.addEventListener("click", () => { S.hintN++; S.clean = false; ctx.paintChallenge(); });
       const a = $("[data-act=answer]", pane); if (a) a.addEventListener("click", () => { S.answer = true; S.clean = false; ctx.paintChallenge(); });
       const u = $("[data-act=use]", pane); if (u) u.addEventListener("click", () => { showMain(); ta.value = S.code = p.answer; paintGutter(); });
       $("[data-act=reset]", pane).addEventListener("click", () => { showMain(); ta.value = S.code = item.starter; S.part = 0; S.passed = false; S.results = null; paintGutter(); paintTests(); ctx.paintChallenge(); });
       wireHintToggle(pane, ctx.paintChallenge);
       if (S.passed) finish($("#doneBox", pane));
-      HTC.aiBox($("#ai", pane), () => "Course: Python for complete beginners. Lesson: " + item.title + ". Current task: " + stripTags(p.task || item.brief) + "\nLearner's code:\n" + S.code + (S.results && S.results.results ? "\nFailing tests: " + S.results.results.filter((t) => !t.ok).map((t) => t.msg).join("; ") : "") + "\nGive a hint, never the full answer.");
     };
   }
 
@@ -579,12 +573,14 @@ ${hintsOn() && S.answer ? `<div class="example">${esc(p.answer)}</div><button cl
   <p class="small" style="margin:8px 0">${esc(info.blurb)}</p>
   <div class="meter good"><i style="width:${Math.round((doneN / items.length) * 100)}%"></i></div>
   <div class="row spread" style="margin-top:10px"><span class="small muted">${doneN} of ${items.length} done${next ? " · next: " + esc(next.title.replace(/^(Project|Capstone): /, "")) : " · complete"}</span>
-  <button class="btn small ${doneN ? "" : "primary"}" data-go="${t}" ${next ? `data-id="${next.id}"` : ""}>${!next ? "Review" : doneN ? "Continue" : "Start"}</button></div>
+  <span class="row">${!next ? `<button class="btn small" data-ccert="${t}">Certificate</button>` : ""}<button class="btn small ${doneN ? "" : "primary"}" data-go="${t}" ${next ? `data-id="${next.id}"` : ""}>${!next ? "Review" : doneN ? "Continue" : "Start"}</button></span></div>
 </article>`;
     };
+    const L = HTC.learnStats && HTC.learnStats();
     main.innerHTML = `
 <div class="pagehead"><div><h1>Courses</h1><p class="lead">Hands-on practice for every skill on the path, each in its own simulated environment. Lessons are short and one step at a time; every unit ends with a recap and a project, and every course ends with a big capstone.</p></div><div>${statBar()}</div></div>
-<div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on), a button that can type the command or fill the editor for you, and an AI coach that gives hints rather than answers.</p></div>
+<div class="callout" style="margin-bottom:18px"><p style="margin:0"><strong>Help when you want it.</strong> Every challenge has step-by-step hints (off until you turn them on) and a button that can type the command or fill the editor for you.</p></div>
+${L ? learnPath(L) : ""}
 ${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
       const mine = HTC.tracks.filter((t) => HTC.stageOfCourse(t) === s.id);
       const also = (HTC.data.stageCourses[s.id] || []).filter(([t]) => !mine.includes(t));
@@ -592,9 +588,29 @@ ${HTC.stageOfCourse ? HTC.data.stages.map((s) => {
 ${mine.length ? `<div class="course-grid">${mine.map(card).join("")}</div>` : ""}
 ${also.length ? `<p class="small" style="margin:8px 0 0"><strong>Also used at this stage:</strong> ${also.map(([t, why]) => `<a href="#${t}">${esc(why)}</a>`).join(" · ")}</p>` : ""}</section>`;
     }).join("") : GROUPS.map(([g, ts]) => `<h2>${esc(g)}</h2><div class="course-grid">${ts.map(card).join("")}</div>`).join("")}`;
+    $$("[data-ccert]", main).forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("course", b.dataset.ccert)));
+    $$("[data-rcert]", main).forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("rank", b.dataset.rcert)));
     $$("[data-go]", main).forEach((b) => b.addEventListener("click", () => { const t = b.dataset.go; if (b.dataset.id) open(t, b.dataset.id); else SESS[t] = { view: "map" }; location.hash = "#" + t; }));
   };
+  /** The learning path: rank, next reward, the rank ladder and progress by course. */
+  function learnPath(L) {
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const reward = (tier) => (tier ? "Badge + " + tier + " certificate" : "Starting rank");
+    return `<section class="panel learn-path">
+  <div class="lp-head">
+    <div><p class="small muted" style="margin:0">Your learning rank</p><h2 style="margin:2px 0">${esc(L.rank.name)}</h2>
+      <p class="small" style="margin:0">${L.done} of ${L.total} lessons and projects · ${L.mastered} exercises mastered · ${L.units} units complete</p></div>
+    <div class="lp-next">${L.next ? `<p class="small" style="margin:0 0 6px"><strong>${L.next.min - L.done}</strong> more to <strong>${esc(L.next.name)}</strong> (${esc(reward(L.next.tier))})</p><div class="meter good"><i style="width:${pct(L.done - L.rank.min, L.next.min - L.rank.min)}%"></i></div>` : `<p class="small" style="margin:0">Top rank reached.</p>`}</div>
+  </div>
+  <ol class="lp-ladder">${L.ranks.map(([min, name, tier], i) => `<li class="${i < L.rank.i ? "got" : i === L.rank.i ? "now" : ""}"><strong>${esc(name)}</strong><span class="small muted">${min} done</span><span class="small">${esc(reward(tier))}</span>${tier && i <= L.rank.i ? `<button class="btn small" data-rcert="${esc(name)}">Certificate</button>` : ""}</li>`).join("")}</ol>
+  <details class="lp-chart"><summary>Progress by course</summary>
+    <div class="lp-bars" role="list">${L.courses.filter((c) => c.n).map((c) => `<div class="lp-bar" role="listitem"><a href="#${c.t}">${esc(c.title)}</a>
+      <div class="lp-track" title="${c.d} of ${c.n} finished, ${c.m} of ${c.p} mastered"><i class="d" style="width:${pct(c.d, c.n)}%"></i><i class="m" style="width:${Math.round((pct(c.m, c.p) * pct(c.d, c.n)) / 100)}%"></i></div>
+      <span class="small muted">${c.d}/${c.n}</span></div>`).join("")}</div>
+    <p class="small muted" style="margin:8px 0 0"><span class="key d"></span> finished <span class="key m"></span> mastered (done again cleanly without hints)</p>
+  </details>
+</section>`;
+  }
   HTC.tracks.forEach((t) => (HTC.views[t] = (main) => render(main, t)));
   HTC.courseOpen = (track, id, phase) => open(track, id, phase);
-  HTC.courseMap = (track) => { SESS[track] = { view: "map" }; };
 })(window.HTC);

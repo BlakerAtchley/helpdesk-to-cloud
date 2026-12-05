@@ -12,6 +12,35 @@
   const tickets = () => HTC.state.helpdesk.history.filter((x) => !x.training);
   const LEVEL = HTC.LEVEL || 500; // XP per level (set with the titles in state.js)
 
+  // ---- Learn ranks: one ladder for all courses, by items finished. Each rank is a badge;
+  // from Practitioner up it also unlocks a certificate. ----
+  const LEARN_RANKS = [[0, "Novice"], [15, "Apprentice", "bronze"], [50, "Practitioner", "bronze"], [100, "Specialist", "silver"], [175, "Expert", "gold"], [250, "Master", "platinum"]];
+  /** Everything the Learn rewards need, worked out from saved progress. */
+  HTC.learnStats = () => {
+    const tracks = HTC.tracks || Object.keys(HTC.state.tracks), M = HTC.learnMastery;
+    const courses = tracks.map((t) => {
+      const c = HTC.data.courses[t], its = items(t), prac = M ? its.filter(M.practicable) : [];
+      return { t, title: title(t), n: its.length, d: its.filter((i) => done(t, i.id)).length, m: M ? prac.filter((i) => M.isMastered(t, i)).length : 0, p: prac.length,
+        units: c ? c.units.filter((u) => u.items.every((i) => done(t, i.id))).length : 0, cap: its.some((i) => i.capstone && done(t, i.id)) };
+    });
+    const sum = (k) => courses.reduce((a, c) => a + c[k], 0), d = sum("d");
+    const i = LEARN_RANKS.filter(([min]) => d >= min).length - 1, next = LEARN_RANKS[i + 1] || null;
+    return { courses, done: d, total: sum("n"), mastered: sum("m"), practicable: sum("p"), units: sum("units"),
+      rank: { i, min: LEARN_RANKS[i][0], name: LEARN_RANKS[i][1], tier: LEARN_RANKS[i][2] }, next: next && { min: next[0], name: next[1], tier: next[2] }, ranks: LEARN_RANKS };
+  };
+  /** Course or rank certificate for the Learn side. */
+  HTC.learnCertificate = (kind, key) => {
+    const L = HTC.learnStats();
+    if (kind === "course") {
+      const c = L.courses.find((x) => x.t === key);
+      HTC.certificate({ title: c.title, kind: "Course certificate", tier: c.m === c.p ? "platinum" : "gold",
+        detail: "for completing all " + c.n + " lessons, projects and challenges of the " + c.title + " course in a simulated hands-on environment" + (c.m === c.p ? ", with every exercise mastered without hints." : ".") });
+    } else {
+      const r = LEARN_RANKS.find((x) => x[1] === key);
+      HTC.certificate({ title: key + " learner", kind: "Learning rank certificate", tier: r[2], detail: "for finishing " + L.done + " hands-on lessons and projects across " + L.courses.filter((c) => c.d).length + " courses, reaching the rank of " + key + "." });
+    }
+  };
+
   /** Certificates for resolved tickets, a ladder like a real service desk career. */
   const CERTS = [
     [5, "First Line Support"], [20, "Service Desk Analyst"], [50, "Senior Service Desk Analyst"],
@@ -47,6 +76,10 @@
       ["xp-5000", "5,000 XP", "Earn 5,000 XP", HTC.state.xp >= 5000],
       ["xp-15000", "15,000 XP", "Earn 15,000 XP", HTC.state.xp >= 15000],
     ];
+    const L = HTC.learnStats();
+    LEARN_RANKS.slice(1).forEach(([min, name]) => list.push(["learn-" + name.toLowerCase(), name + " learner", "Finish " + min + " lessons and projects", L.done >= min]));
+    list.push(["units-10", "Unit by unit", "Finish 10 whole units", L.units >= 10], ["mastered-25", "Muscle memory", "Master 25 exercises (clean runs, no hints)", L.mastered >= 25],
+      ["mastered-100", "Second nature", "Master 100 exercises", L.mastered >= 100], ["practicals", "Real-world ready", "Finish all 8 Linux practicals", items("linux").filter((i) => i.practical).every((i) => done("linux", i.id))]);
     tracks.forEach((t) => { const its = items(t); if (its.length) list.push(["course-" + t, title(t) + " graduate", "Finish every item in " + title(t), its.every((i) => done(t, i.id))]); });
     return list.map(([id, name, need, ok]) => ({ id, name, need, ok }));
   }
@@ -135,12 +168,11 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
   };
 
   function wireCerts(main) {
+    main.querySelectorAll("[data-ccert]").forEach((b) => b.addEventListener("click", () => HTC.learnCertificate("course", b.dataset.ccert)));
     main.querySelectorAll("[data-cert]").forEach((b) => b.addEventListener("click", () => {
-      const name = b.dataset.cert;
-      const w = window.open("", "_blank");
-      if (!w) return HTC.toast("Allow pop-ups to view the certificate");
-      w.document.write(`<!doctype html><title>${esc(name)}</title><body style="font-family:Georgia,serif;text-align:center;padding:60px;border:12px double #b8860b;margin:30px"><p style="letter-spacing:.2em">HELPDESK TO CLOUD · PRACTICE CERTIFICATE</p><h1 style="font-size:40px;margin:10px 0">${esc(name)}</h1><p>awarded to</p><h2>${esc(HTC.state.name || "Technician")}</h2><p>for resolving ${CERTS.find((c) => c[1] === name)[0]}+ simulated help desk tickets with a passing score.</p><p style="color:#666">${new Date().toLocaleDateString()} · Practice achievement, not an industry credential.</p></body>`);
-      w.document.close();
+      const name = b.dataset.cert, i = CERTS.findIndex((c) => c[1] === name), n = CERTS[i][0];
+      HTC.certificate({ title: name, kind: "Help desk certificate", tier: ["bronze", "bronze", "silver", "silver", "gold", "platinum"][i],
+        detail: "for resolving " + n + " help desk tickets with a passing score: verifying identity, classifying, fixing and documenting each one." });
     }));
   }
 
@@ -183,6 +215,7 @@ ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${v >= 80 ? 
 <div class="stat-row" style="margin-top:14px">
   <div class="stat"><span class="small muted">Help desk rank</span><strong>${esc(hd.rank)}</strong><span class="small muted">${passed.length} tickets passed</span></div>
   <div class="stat"><span class="small muted">Desk certificate</span><strong>${cert ? esc(cert[1]) : "None yet"}</strong><span class="small muted">${nextCert ? "Next at " + nextCert[0] + " tickets" : "All earned"}</span></div>
+  <div class="stat"><span class="small muted">Learn rank</span><strong>${esc(HTC.learnStats().rank.name)}</strong><span class="small muted"><a href="#learn">See the ladder</a></span></div>
   <div class="stat"><span class="small muted">Courses finished</span><strong>${finished}<span class="small muted"> / ${rows.length}</span></strong><span class="small muted">${caps} capstone${caps === 1 ? "" : "s"}</span></div>
   <div class="stat"><span class="small muted">Badges</span><strong>${earned.length}<span class="small muted"> / ${badges.length}</span></strong><span class="small muted">${st.streak.days}-day streak</span></div>
   ${placed ? `<div class="stat"><span class="small muted">Career stage</span><strong>${esc(placed.title)}</strong><span class="small muted">From your placement</span></div>` : ""}
@@ -199,8 +232,8 @@ ${hd.mastered ? `<p class="callout good">Help Desk stage mastered.</p>` : ""}
 </details>
 
 <details class="pgroup" open><summary><h2>Courses</h2></summary>
-<table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th></tr></thead><tbody>
-${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td></tr>`).join("")}
+<table><thead><tr><th>Course</th><th class="num">Finished</th><th class="num">Mastered</th><th>Capstone</th><th>Certificate</th></tr></thead><tbody>
+${rows.map((r) => `<tr><td><a href="#${r.t}">${esc(title(r.t))}</a></td><td class="num">${r.d} / ${r.n}</td><td class="num">${r.m} / ${r.p}</td><td>${r.cap ? "✓ Done" : "—"}</td><td>${r.n && r.d === r.n ? `<button class="btn small" data-ccert="${r.t}">View</button>` : `<span class="small muted">${r.n - r.d} to go</span>`}</td></tr>`).join("")}
 </tbody></table>
 </details>
 

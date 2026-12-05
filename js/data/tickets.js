@@ -723,22 +723,28 @@
   });
 
   HTC.data.ticketTemplates = T;
+  // More templates live in tickets-2.js and use these same helpers.
+  HTC.ticketKit = { T, pick, randInt, free, staffOnly, pcOf, userOf, callerSays, GROUPS, CATALOG, NOT_APPROVED };
 
   // ---------- ticket creation ----------
   const PRI = { High: { High: "P1", Medium: "P2", Low: "P3" }, Medium: { High: "P2", Medium: "P3", Low: "P4" }, Low: { High: "P3", Medium: "P4", Low: "P4" } };
   HTC.priorityFor = (impact, urgency) => PRI[impact][urgency];
 
-  /** Build a playable ticket. Pass a template id to pick one, or nothing for a weighted random pick. */
-  HTC.newTicket = (tplId, world) => {
+  /**
+   * Build a playable ticket. Pass a template id to pick one, or nothing for a random pick that
+   * skips types already open (`avoid`) and the last 8 you closed, then favors the ones you've done least.
+   */
+  HTC.newTicket = (tplId, world, avoid) => {
     let tpl;
     if (tplId) tpl = T.find((t) => t.id === tplId);
     if (!tpl) {
-      // favor templates the trainee has done least, so every category gets practice
-      const counts = {};
-      HTC.state.helpdesk.history.forEach((h) => (counts[h.tpl] = (counts[h.tpl] || 0) + 1));
-      const min = Math.min(...T.map((t) => counts[t.id] || 0));
-      const pool = T.filter((t) => (counts[t.id] || 0) <= min + 1);
-      tpl = pick(pool);
+      const hist = HTC.state.helpdesk.history, counts = {};
+      hist.forEach((h) => (counts[h.tpl] = (counts[h.tpl] || 0) + 1));
+      const skip = new Set((avoid || []).concat(hist.slice(-8).map((h) => h.tpl)));
+      const fresh = T.filter((t) => !skip.has(t.id));
+      const base = fresh.length ? fresh : T;
+      const min = Math.min(...base.map((t) => counts[t.id] || 0));
+      tpl = pick(base.filter((t) => (counts[t.id] || 0) <= min + 1));
     }
     const t = Object.create(tpl); // per-ticket fields (target, app, clicked…) live on this copy
     world = world || makeWorld();

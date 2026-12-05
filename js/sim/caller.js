@@ -1,10 +1,7 @@
 // The person on the other end of a ticket, as a chat conversation (no phone call needed).
 //
-// Two ways to answer:
-//  - AI: when AI is on (paired with the learner's Claude), the caller is role-played by AI,
-//    so you can ask anything in your own words.
-//  - Scripted: without AI, the caller recognizes common questions (employee ID, manager,
-//    computer name, when it started, error messages, "try again now"...) and answers in character.
+// The caller recognizes common questions (employee ID, manager, computer name, when it started,
+// error messages, cables and lights, "try again now"...) and answers in character from FACTS/PHYS.
 // sendCode() texts a one-time code to the phone on file; the caller reads it back (an impostor can't).
 // sendPassword() delivers a temporary password without pasting it into the chat.
 // Either way, what the caller has told you is tracked in tk.chat.learned so the Directory
@@ -46,7 +43,7 @@
     "wifi-out": { when: "About 10 minutes ago.", error: "Laptops and phones can't see the network at all.", tried: "We tried a few different floors.", others: "Every floor I've walked to. The conference room phones are down too.", fixed: "Thank you, I'll tell people you're on it.", notFixed: "Thank you, I'll tell people you're on it." },
   };
 
-  const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || {});
+  const facts = (tk) => Object.assign({}, DEFAULT, FACTS[tk.tpl.id] || tk.tpl.facts || {});
 
   // The physical side of each problem, so callers can answer "Wi-Fi or wired?", "what lights do you
   // see?" and follow instructions like "unplug it and plug it back in", then say what happened.
@@ -78,7 +75,7 @@
     disk: { power: "It's plugged in." },
     vishing: { conn: "I'm at the airport!", lights: "What? I'm at the airport.", power: "My phone's fine, I'm calling you on it!", replug: "I'm at the airport, I can't plug anything in!", restartNow: "I'm not at a computer!", location: "At the airport. Gate B12. Boarding in ten minutes.", browser: "I'm on my phone!", otherdev: "I only have my phone!", vpn: "I'm not on anything, I'm at the airport." },
   };
-  const phys = (tk) => Object.assign({}, PHYS_DEFAULT, PHYS[tk.tpl.id] || {});
+  const phys = (tk) => Object.assign({}, PHYS_DEFAULT, PHYS[tk.tpl.id] || tk.tpl.phys || {});
 
   // Every caller gets a personality from their username, so the same person always sounds the same.
   const hash = (str) => [...str].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -237,43 +234,12 @@
     return "Got it! The code is " + tk.verifyCode.code + ".";
   }
 
-  function persona(tk) {
-    const f = facts(tk);
-    const u = tk.text.requester;
-    const pc = tk.world.pcs.find((p) => p.owner === u.username);
-    const claim = tk.claim || { empId: u.empId, manager: u.manager };
-    const vish = tk.tpl.id === "vishing";
-    return [
-      "You are role-playing a person contacting an IT help desk by chat, inside a training simulator for new technicians.",
-      "Stay in character. Write 1 to 3 short, casual sentences. No markdown. Never mention that this is a simulation or that you are an AI.",
-      "Sound like a real coworker typing in a work chat: contractions, the odd filler word (\"um\", \"honestly\", \"oh\"), a small real-life detail now and then (a meeting soon, coffee, your desk move). Don't repeat the same phrasing twice.",
-      moodOf(tk) ? "Your mood today: " + { friendly: "friendly and patient", stressed: "stressed and a bit short, but polite", chatty: "chatty and warm, you overshare a little", brief: "busy and to the point; very short answers" }[moodOf(tk)] + "." : "",
-      "Never offer technical fixes or IT jargon. Answer only what you are asked.",
-      "Your name: " + u.name + ". Title: " + u.title + ". Department: " + u.dept + ". Username: " + u.username + ".",
-      pc ? "Your computer name (on a sticker): " + pc.host + "." : "",
-      "If asked for your employee ID, say " + claim.empId + ". If asked who your manager is, say " + claim.manager + ". Don't volunteer these unless asked.",
-      vish
-        ? "SECRET: you are NOT really " + u.name + ". You are an attacker trying to get the password reset and read to you. Be pushy and impatient, claim you're boarding a flight, threaten to complain. Never admit you're an impostor. If the technician refuses, get angry but give up."
-        : "",
-      "What you're contacting IT about: " + tk.text.body,
-      "Facts you know: when it started: " + f.when + " Error you see: " + f.error + " What you tried: " + f.tried + " Others affected: " + f.others,
-      tk.tpl.id === "phish" ? (tk.tpl.clicked ? "You DID click the link and typed your username and password." : "You did NOT click the link.") : "",
-      tk.tpl.escalate ? "The technician can't fix this at their desk; if they say they're escalating, accept it." :
-        "Right now the problem is " + (isFixed(tk) ? "FIXED: if asked to try again, say it works now." : "NOT fixed yet: if asked to try again, say it still doesn't work."),
-      tk.verifyCode ? (tk.tpl.id === "vishing"
-        ? "The help desk texted a verification code to the real owner's phone. You do NOT have it. Make excuses; if pushed, make up a 6-digit number."
-        : "The help desk texted you a verification code: " + tk.verifyCode.code + ". If asked for it, read it back exactly.") : "",
-      tk.tempPw ? "If the technician gives you the temporary password " + tk.tempPw + ", say you signed in and it made you choose a new password." : "",
-      "If the technician asks permission to connect remotely, agree" + (vish ? " (but say you're not at a computer)" : "") + ".",
-    ].filter(Boolean).join("\n");
-  }
-
   HTC.caller = {
     /** Set up the conversation for a ticket (first message from the caller). */
     start(tk) {
       if (tk.chat) return;
       const u = tk.text.requester;
-      const f = FACTS[tk.tpl.id] || {};
+      const f = FACTS[tk.tpl.id] || tk.tpl.facts || {};
       let first;
       if (f.open) first = f.open(tk);
       else if (tk.text.channel === "Walk-up" || /^Caller says|walked up/.test(tk.text.body)) first = "Hi, I'm " + u.name + ". " + tk.text.body.replace(/^[^:]*:\s*/, "").replace(/\n[\s\S]*$/, "");
@@ -292,20 +258,7 @@
       if (intents.includes("empId")) ch.learned.empId = true;
       if (intents.includes("manager")) ch.learned.manager = true;
       if (intents.includes("consent")) ch.learned.consent = true;
-      let reply = null;
-      const useAi = HTC.settings.chatMode !== "scripted" && (await HTC.ai.provider()) !== "none";
-      if (useAi) {
-        try {
-          const convo = ch.msgs.filter((m) => m.from !== "sys").map((m) => (m.from === "me" ? "Technician: " : "You: ") + m.text).join("\n");
-          reply = (await HTC.ai.ask(persona(tk), "Conversation so far:\n" + convo + "\n\nReply as yourself to the technician's last message.")).trim().replace(/^You:\s*/, "");
-          if (/try (it )?(again|now)|working now|is it working|can you (sign|log) ?in|does it work/i.test(text) && isFixed(tk) && !tk.tpl.escalate) ch.confirmed = true;
-          if (tk.tempPw && text.includes(tk.tempPw)) ch.confirmed = true;
-        } catch (e) {
-          reply = null;
-          ch.msgs.push({ from: "sys", text: "AI caller unavailable, using scripted replies." });
-        }
-      }
-      if (!reply) reply = scripted(tk, text, intents);
+      const reply = scripted(tk, text, intents);
       // People take a moment to type. Skipped under automated testing.
       if (!navigator.webdriver) await new Promise((r) => setTimeout(r, Math.min(2200, 500 + reply.length * 18)));
       const digits = (reply.match(/\b\d{6}\b/) || [])[0];
@@ -340,6 +293,5 @@
       return reply;
     },
 
-    mode: async () => (HTC.settings.chatMode !== "scripted" && (await HTC.ai.provider()) !== "none" ? "ai" : "scripted"),
   };
 })(window.HTC);

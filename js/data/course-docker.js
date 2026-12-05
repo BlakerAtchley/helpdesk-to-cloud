@@ -257,7 +257,7 @@ ${ex(P + "docker compose up -d     <span class=\"d\">← build, create a network
             id: "dk-c1", kind: "project", capstone: true, title: "Capstone: Containerize and ship the ticket tracker", minutes: 30, obj: "Whole course · AZ-104 containers and ACR · AZ-204",
             brief: `<p>The team's ticket tracker is a small Python app in <code>~/tracker-app</code>. Make it a proper containerized app, the way it would ship to Azure:</p>
 <ol><li>Write a <code>Dockerfile</code> on <code>python:3.12-slim</code>: work in <code>/app</code>, copy the app in, expose 8000, run <code>python app.py</code>.</li><li>Write a <code>compose.yaml</code> with the app (port 8090, <code>TEAM: service-desk</code>), a <code>redis:7</code> cache, and a named volume <code>cache-data</code> mounted at <code>/data</code> in the cache.</li><li>Bring it up, test it, and read the logs.</li><li>Build a versioned image <code>labregistry.azurecr.io/ticket-tracker:1.0</code>, sign in to Azure and the registry, push it.</li><li>Shut the stack down cleanly.</li></ol>
-<p>Stuck? Turn on step-by-step hints: each step can show you the command or fill the editor. The AI coach can explain any error you see.</p>`,
+<p>Stuck? Turn on step-by-step hints: each step can show you the command or fill the editor.</p>`,
             setup: (s) => { ready(s); ticketApp(s, H + "/tracker-app"); sh(s, ["cd ~/tracker-app"]); },
             steps: [
               { text: "Look at <code>app.py</code>. Which environment variable does it need?", check: (s) => s.lastRead === H + "/tracker-app/app.py", answer: "cat app.py", hint: "cat app.py", why: "TEAM. os.environ[\"TEAM\"] crashes the app if it's missing." },

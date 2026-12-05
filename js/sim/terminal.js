@@ -34,7 +34,6 @@
     }
     return html;
   }
-  HTC.ansi = ansi;
   HTC.stripAnsi = (t) => String(t).replace(/\x1b\[[\d;]*m/g, "");
 
   /** Longest common start of several strings, for Tab completion. */

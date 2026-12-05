@@ -22,7 +22,6 @@ window.HTC = window.HTC || { data: {}, sim: {}, views: {} };
     return a;
   };
   HTC.randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-  HTC.uid = () => Math.random().toString(36).slice(2, 9);
 
   HTC.fmtDate = (iso) => {
     try {
